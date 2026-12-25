@@ -53,7 +53,7 @@ def load() -> dict[int, Word]:
 _VECTOR_ROWS = (
     "1410 3010 ---- 1700 0614 3610 3200 1300 1104 1304 1010 3000 1500 3014 3204 3110",
     "3604 ---- ---- 1214 ---- 1004 3304 ---- 1210 3114 ---- 3104 1310 1514 ---- 0614",
-    "3710 ---- ---- ---- 3400 3504 3100 ---- 1304 3214 ---- ---- 3404 ---- 2714 2710",
+    "3710 ---- ---- ---- 3400 3504 3100 ---- 1304 3214 ---- ---- 3404 ---- 0714 2710",
     "0014 1400 ---- 1110 ---- ---- ---- ---- 3500 ---- ---- ---- 3410 ---- ---- 2010",
 )
 VECTORS = {
@@ -87,9 +87,21 @@ CONSTANTS = {
     for p, row in _CONSTANT_ROWS.items()
     for s, token in enumerate(row.split()) if token != "-"
 }
+
+# The chart names each pointer but gives no complete table of RIA bits.
+# At 24-16 and 24-11, start with the last printed digit of pi or ln(10).
 INDIRECT = {addr("0216"): addr("0215"), addr("1517"): addr("1516")}
+
+# At 30-05 (sheet 16), G0, G1, D0, ... D9 index decimal rotations
+# i = 0..11. Infer each destination from the printed digit streams for
+# 10**i * atan(10**-i) and, on the primed row, 10**i * ln(1 + 10**-i).
+# Several pencilled labels conflict with the digits. For example 15-12
+# marked D5 would fetch part of ln(10). Addresses of identical runs of
+# nines are uncertain. D'4 and D'5 use the same closest printed stream.
+# These symbolic stream selections still need verification against a PCB.
 for p, row in [
-    (0o16, "1310 1615 1515 1003 1004 1512 1612 1005 1400 1100"),
-    (0o17, "1317 1301 1302 1003 1004 1512 1612 1307 1102 1102"),
+    (0o16, "1117 1017 1006 1715 1615 1003 1002 1500 1612 1100 1400 1300"),
+    (0o17, "1217 1317 1417 1305 1407 1103 1406 1406 1102 1302 1405 1301"),
 ]:
-    INDIRECT.update({p << 4 | s: addr(a) for s, a in enumerate(row.split())})
+    for s, target in zip((0o16, 0o17, *range(10)), row.split(), strict=True):
+        INDIRECT[p << 4 | s] = addr(target)

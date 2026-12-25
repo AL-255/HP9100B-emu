@@ -15,6 +15,7 @@ class Unmapped(RuntimeError):
 
 
 MAIN = rom.load()
+NEXT = {u: u ^ toggle_mask(u) for u in ROPE}
 CALLS = {
     "@DISPLAY": 0o70, "@TV": 0o71, "@SIGN": 0o72, "@ADD": 0o73,
     "@CONT": 0o75, "@CONST": 0o76, "@STEP": 0o77,
@@ -78,19 +79,20 @@ class Machine:
             return 0o04
         vector = addr(step.removeprefix("RTN "))
         self.b = vector & 63
-        self.pc = vector
         return 0o14
 
     def _constant(self):
         if self.pc not in rom.CONSTANTS:
             raise Unmapped(f"constant {label(self.pc)}")
-        self.b, self._repeat = rom.CONSTANTS[self.pc]
+        digit, run = rom.CONSTANTS[self.pc]
+        # F25:F24 carry the repeat count. 01 runs until D9.
+        self.b = digit | {1: 0, 2: 48, 3: 32, 16: 16}[run]
 
     def tick(self):
         """Advance one clock. The two ROM addresses are observable before each edge."""
         u = self.control
         lines = ROPE[u]
-        nxt = u ^ toggle_mask(u)
+        nxt = NEXT[u]
         if u == 0 and not self.pins["YRUN"]:
             nxt = 0o57
         elif u in (0, 0o50):
@@ -155,11 +157,12 @@ class Machine:
         elif u == 0o34:
             self._constant()
         elif u == 0o64:
-            self._repeat -= 1
             if met(self, "YDNE"):
                 nxt = 0o55
-            elif not self._repeat:
+            elif not self.b & 48:
                 nxt = 0o54
+            # ISC2 drives J24, K24 if F25, and K25 if F24.
+            self.b = (self.b & 15) | (16, 16, 48, 0)[self.b >> 4]
             self.c = (self.c + 1) & 15
         elif u == 0o55:
             self.pc = addr("0701")
@@ -172,9 +175,7 @@ class Machine:
             if u == 0o31:
                 self.pc = (self.pc & ~0xc0) | ((self.b & 12) << 4)
             self.b = 63
-        elif u == 0o32:
-            self.b |= 32
-        elif u == 0o56:
+        elif u in (0o56, 0o14):
             self.pc = (self.pc & ~63) | self.b
         elif u == 0o24:
             nxt = self._program_step()
@@ -191,6 +192,8 @@ class Machine:
             data = self.core.destructive_read(self.w, self.c, (self.f >> 2) & 1)
             if "ISAN" in lines:
                 self.b &= data
+            if u == 0o32:
+                self.b |= 32  # ISC4 asserts J25 during the director read
             if u == 0o51 and self.f & 1:
                 self.b ^= 16
         if "IWTM" in lines:
@@ -212,6 +215,10 @@ class Machine:
         """Pulse a key at SDXT and run until the next keyboard poll."""
         code = CODES[key]
         poll = addr("0301")
+        self.run_until(poll, limit)
+        # Allow a released-key display pass between presses. The firmware
+        # clears the carry left by SPMD when it reaches state 0001.
+        self.tick()
         self.run_until(poll, limit)
         self.key = code
         self.pins["YKDN"] = True

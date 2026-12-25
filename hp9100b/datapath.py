@@ -8,7 +8,7 @@ def apply(cpu, signals, target):
     b, c, w, e, f = cpu.b, cpu.c & 15, cpu.w, cpu.e, cpu.f
     s = cpu.pc & 15
     # Bit operations and transfers all sample old outputs, even on exchanges.
-    nb, nc, nw, ne, nf = b, c, w, e, f
+    nb, nc, nw, ne, nf = b, cpu.c, w, e, f
     for op in signals:
         match op:
             case "IRDR": nb |= 15
