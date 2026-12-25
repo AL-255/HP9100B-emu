@@ -18,7 +18,6 @@ export function mountBoardUI() {
   #inspector select { border:0; border-radius:7px; padding:8px; color:inherit; flex:1; min-width:0;
     font:bold 14px Arial,sans-serif; text-align:center; background:#254859; cursor:pointer }
   #inspector p,#boardTip p { display:block; margin:8px 0 0; color:#edf5fa; font-size:13px; line-height:1.45 }
-  body[data-interface=panel] #boardUI { display:none }
   body[data-interface=model] #inspector { top:92px }
   @media(max-width:1000px) {
     body[data-interface=model] #views button { font-size:12px; padding:0 8px }

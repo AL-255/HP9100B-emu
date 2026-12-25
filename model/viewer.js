@@ -87,11 +87,13 @@ for (const type of ['press','release','change','display']) model.addEventListene
 // A preset fits both landscape and portrait screens.
 const views = {
   overview: [-.64,.37,.062,.052,.721,.438],
+  keyboard: [0,.72,.104,.136,.46,.287],
   rear: [Math.PI,.27,.085,-.07,.59,.43]
 }
 const openViews = {
   overview: [-.43,.37,.207,-.069,.71,.794],
   inside: [-.29,.48,.163,-.145,.55,.448],
+  keyboard: [0,.99,.09,.127,.46,.285],
   rear: [Math.PI,.24,.235,-.08,.68,.768]
 }
 const lidButton = document.querySelector('#lid')
@@ -146,7 +148,7 @@ function selectView(name,id) {
   if (name === 'manual') name = null
   if (name === 'boards') priorView = view
   view = name
-  if (hint) hint.textContent = model.lidOpen && !['boards','rear'].includes(name)
+  if (hint) hint.textContent = model.lidOpen && !['boards','rear','keyboard'].includes(name)
     ? 'Hover over a board · Click to inspect' : 'Drag to orbit · Scroll to zoom'
   buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view === name)))
   if (name === 'boards') {

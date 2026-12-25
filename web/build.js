@@ -29,6 +29,5 @@ await build({
   format: 'esm', bundle: true, splitting: true, minify: true,
   outdir: 'dist', legalComments: 'inline'
 })
-await copyFile('../model/layout.js', 'dist/layout.js')
 await copyFile('../model/node_modules/three/LICENSE', 'dist/three-license.txt')
-console.log('Built firmware emulator with 3D and keypad views')
+console.log('Built 3D firmware emulator')

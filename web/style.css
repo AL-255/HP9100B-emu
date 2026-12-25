@@ -1,9 +1,9 @@
 @font-face { font-family:Michroma; src:url('./michroma.woff2') format('woff2'); font-style:normal; font-weight:400; font-display:swap }
 :root { font: 15px/1.4 system-ui, sans-serif; color: #182b32; --ink: #175369; --paper: #fffefaeb; }
 * { box-sizing: border-box }
-[hidden], body[data-interface=model] #panel, body[data-interface=panel] :is(canvas,footer,output) { display: none !important }
+[hidden] { display: none !important }
 body { margin:0; min-height:100svh; background: radial-gradient(ellipse at 50% 32%, #fdfcf6, #eaeae5 77%, #dedfdb) fixed }
-body[data-interface=model] { overflow:hidden }
+body { overflow:hidden }
 #machine { width:100%;height:100%;position:fixed;inset:0;touch-action:none;cursor:grab }
 #machine:active { cursor:grabbing }
 header, footer { position:fixed; z-index:1; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:24px 32px; pointer-events:none; gap:12px }
@@ -14,25 +14,24 @@ footer { bottom:18px; padding-bottom:16px }
 .credit a { color:var(--ink); text-decoration:none; font-weight:550; gap:5px }
 .credit a:hover,.credit a:focus-visible { text-decoration:underline; text-underline-offset:2px }
 .credit-links span { color:#899398 }
-body[data-interface=model] .credit { position:fixed; bottom:9px }
-body[data-interface=panel] .credit { margin-top:32px }
-button,select,.tools a { display:inline-flex; align-items:center; justify-content:center; gap:9px; pointer-events:auto; cursor:pointer; border:0; color:inherit; font:600 14px/1.15 system-ui, sans-serif; text-decoration:none; padding:0 16px; height:39px; background:transparent; border-radius:8px; touch-action:manipulation }
+.credit { position:fixed; bottom:9px }
+button,select { display:inline-flex; align-items:center; justify-content:center; gap:9px; pointer-events:auto; cursor:pointer; border:0; color:inherit; font:600 14px/1.15 system-ui, sans-serif; text-decoration:none; padding:0 16px; height:39px; background:transparent; border-radius:8px; touch-action:manipulation }
 button:focus-visible, a:focus-visible, select:focus-visible { outline:3px solid #3185c3; outline-offset:3px }
-button:hover,.tools a:hover { background:#1a434c10 }
+button:hover { background:#1a434c10 }
 button:active { transform:translateY(1px) }
 button[aria-pressed=true] { background:var(--ink); color:white }
 svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round }
-.tools,#accessories,.group,#switches,.example { display:flex; align-items:center; gap:9px }
+.tools,#accessories,.group,.example { display:flex; align-items:center; gap:9px }
 h1 { font:400 23px/1.2 Michroma, sans-serif; margin:0 }
 small { font:600 10px/1.5 monospace; letter-spacing:1.5px; text-transform:uppercase; color:#556164 }
-.group, #accessories button, .tools button, .tools a { background:var(--paper); border:1px solid #27363d22; box-shadow:0 2px 4px #162d3410,0 6px 18px #162d3407; border-radius:12px; pointer-events:auto }
+.group, #accessories button, .tools button { background:var(--paper); border:1px solid #27363d22; box-shadow:0 2px 4px #162d3410,0 6px 18px #162d3407; border-radius:12px; pointer-events:auto }
 .group { padding:4px; gap:2px }
-#switcher,#views { position:absolute; left:50%; transform:translateX(-50%) }
+#views { position:absolute; left:50%; transform:translateX(-50%) }
 #accessories button { height:47px }
-#accessories button:hover,.tools :is(button,a):hover { background:white; color:var(--ink) }
+#accessories button:hover,.tools button:hover { background:white; color:var(--ink) }
 #zoom button { padding:0 13px; font-size:22px; font-weight:400 }
-#save,.tools :is(button,a) { width:42px; padding:0 }
-.tools :is(button,a) { height:42px; border-radius:50% }
+#save,.tools button { width:42px; padding:0 }
+.tools button { height:42px; border-radius:50% }
 #status { font-size:13px; font-weight:550; display:flex; align-items:center; gap:8px; margin-right:10px }
 #status::before { content:""; width:8px; height:8px; background:#cb762c; border-radius:50%; box-shadow:0 0 0 4px #cb762c18 }
 #status[data-state=ready]::before { background:#328469; box-shadow:0 0 0 4px #32846919 }
@@ -51,92 +50,41 @@ dialog a { color:var(--ink) }
 .example span { margin-left:10px }
 kbd { padding:4px 10px; border-radius:5px; background:#f0efea; border:1px solid #2232; border-bottom-width:3px }
 
-body[data-interface=panel] { display:flex; flex-direction:column; align-items:center; padding:106px 24px 14px }
-body[data-interface=panel] #panel { margin:auto 0 }
-body[data-interface=panel] header { position:absolute }
-#panel { width:min(100%, 1050px); padding:clamp(16px,2.1vw,26px); background:linear-gradient(#e4e1d3,#c6c3b5); border:1px solid #9f9e94; border-radius:24px; box-shadow:inset 0 2px 2px #ffffffe0,0 5px #a09f94,0 13px #444744,0 22px 35px #28332d36 }
-.console { display:flex; align-items:center; gap:28px; background:linear-gradient(160deg,#393a37,#202221); border-radius:11px 11px 5px 5px; padding:20px 3%; margin-bottom:16px; box-shadow:inset 0 3px 7px #0007 }
-.screen { padding:12px 24px; width:49%; background:radial-gradient(ellipse,#102f30,#071419); border-radius:11px; box-shadow:0 0 0 4px #1115, inset 0 2px 14px #0009; color:#aafff9 }
-.screen div { display:flex; justify-content:space-between; align-items:center; min-height:1.35em; font-size:clamp(16px,2.1vw,26px) }
-.screen span { color:#d8b789; font:bold 14px monospace }
-samp { font:italic 1em/1.35 monospace; text-shadow:0 0 9px #22fff9a0; white-space:pre }
-#switches { flex:1; flex-wrap:wrap; justify-content:center; color:#fff7e6 }
-#switches :is(button,label) { display:flex; align-items:center; justify-content:center; gap:4px; background:#ffffff12; border:1px solid #ffffff23; border-radius:6px; min-width:27%; font:550 13px system-ui; height:38px }
-#switches button:hover { background:#ffffff24 }
-select { font:inherit; height:34px; padding:0; color:inherit }
-option { color:black }
-#banks { display:grid; grid-template-columns:3fr 3fr 4fr 3fr; gap:clamp(7px,1.5vw,20px); padding:16px; border-radius:5px 5px 12px 12px; background:#454541; box-shadow:inset 0 2px 7px #0008 }
-.bank { display:grid; grid-template-columns:repeat(3,1fr); gap:8px 5px; min-width:0 }
-.bank:nth-child(3) { grid-template-columns:repeat(4,1fr) }
-.bank button { padding:0; min-width:0; height:clamp(43px,6vh,62px); font:600 clamp(11px,1.08vw,15px)/1.05 system-ui; white-space:pre-line; border-radius:7px; color:white; background:linear-gradient(#9b876d,#83715d); box-shadow:0 3px 0 #524636,0 4px 5px #0006,inset 0 1px 2px #fff7 }
-.bank button.dark { background:linear-gradient(#696a64,#54544e); box-shadow:0 3px 0 #31332d,0 4px 5px #0006,inset 0 1px 2px #fff5 }
-.bank button.cream { background:linear-gradient(#fff9df,#eee6c8); color:#332f28; box-shadow:0 3px 0 #b4ab91,0 4px 5px #0006,inset 0 1px 2px #fff }
-.bank button.symbol { font-size:21px }
-.bank button:hover { filter:brightness(1.1) }
-.bank button:active,.bank button.pressed { transform:translateY(3px); box-shadow:inset 0 2px 3px #0002 }
+#registers { position:fixed; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+body:has(#status[data-state=error]):not([data-ready]) footer { display:none }
+body:not([data-ready]) #notice { top:50%; bottom:auto; transform:translate(-50%,-50%) }
 @media(max-width:900px) {
   header,footer { padding:16px }
   button { padding:0 11px }
-  .console { gap:12px; padding:14px }
-  .screen { padding:10px 14px }
-  #banks { padding:10px }
 }
 @media(max-width:760px) {
   h1 { font-size:20px }
   small { font-size:9px; letter-spacing:1px }
   .tools { gap:6px }
-  #switcher { top:73px }
-  body[data-interface=panel] { padding:138px 10px 14px }
-  body[data-interface=model] #boardUI #inspector { top:128px }
-  .console { flex-direction:column; gap:14px }
-  .screen { width:100% }
-  .screen div { font-size:clamp(16px,4vw,22px) }
-  #switches { width:100%; gap:4px }
-  #switches :is(button,label) { min-width:0; flex:auto; font-size:12px; padding:0 5px; height:32px }
-  #banks { grid-template-columns:3fr 4fr; gap:14px 9px }
-  .bank:nth-child(3) { grid-area:1 / 2 }
-  .bank button { min-height:42px; font-size:12px }
-  #panel { padding:10px; border-radius:16px }
-  #zoom { display:none }
+  #zoom,#save { display:none }
   #views { position:static; transform:none }
-  #save { display:none }
   footer { justify-content:center; flex-wrap:wrap-reverse; gap:8px; padding:12px 4px }
   #notice { bottom:128px }
 }
+@media(max-width:600px) {
+  .credit { flex-direction:column; font-size:clamp(10px,2.8vw,12px) }
+  .credit-links span:first-child { display:none }
+  footer { bottom:42px; padding-bottom:9px }
+}
 @media(max-width:480px) {
-  #banks { gap:10px 6px; padding:7px }
-  .bank { gap:6px 3px }
-  .bank button { font-size:10px; height:41px }
-  .bank button.symbol { font-size:18px }
-  .console { padding:10px 6px; margin-bottom:8px }
-  #switches :is(button,label) { font-size:11px; padding:0 3px }
   header { padding:12px }
-  .tools :is(button,a) { width:34px;height:34px }
+  .tools button { width:34px;height:34px }
   #status { font-size:11px; margin-right:4px }
   #views button, #lid { font-size:12px; padding:0 9px; gap:4px }
   #lid svg { display:none }
 }
-@media(max-width:600px) {
-  .credit { flex-direction:column; font-size:clamp(10px,2.85vw,12px) }
-  .credit-links span:first-child { display:none }
-  footer { bottom:38px; padding-bottom:9px }
+@media(max-width:360px) {
+  footer { bottom:60px }
 }
 @media(max-height:540px) and (orientation:landscape) {
   header,footer { padding:6px 12px }
-  #switcher { position:static; transform:none }
-  #status,small,#zoom { display:none }
-  body[data-interface=panel] { padding-top:74px }
+  small,#zoom { display:none }
   button { height:32px; font-size:12px; padding:0 8px }
-  .credit { font-size:10px; flex-direction:row }
-  body[data-interface=model] .credit { bottom:3px }
-  body[data-interface=model] #boardUI #inspector { top:54px }
+  .credit { font-size:10px; flex-direction:row; bottom:3px }
   footer { bottom:19px }
-}
-#switcher { width:max-content }
-@media(max-width:1050px) and (min-width:761px) {
-  .bank button:not(.symbol) { font-size:clamp(9px,1.12vw,12px) }
-}
-@media(max-width:370px) {
-  .bank button:not(.symbol) { font-size:9px }
-  #status { font-size:0 }
 }

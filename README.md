@@ -17,14 +17,14 @@ execution.
 
 ## Operate the 3D calculator
 
-Drag to rotate and scroll to zoom. Click **2 ↑ 3 +** and look for
+Choose **Keyboard** for a straight-on view. Click **2 ↑ 3 +** and look for
 **5** on the middle CRT row, the Y accumulator. The computer keyboard also
 works. Enter lifts the stack, Backspace clears X and Escape clears the
 calculator. Click a switch to change modes. In fixed-point mode, click
 the decimal wheel or scroll over it to change the displayed precision.
 
-**Keypad** uses the same running machine and is the default on small screens
-and browsers without WebGL 2. The power switch blanks the CRT and preserves
+The 3D calculator requires WebGL 2. Drag to rotate and scroll or pinch to
+zoom. The power switch blanks the CRT and preserves
 memory for the current session. Reloading starts a fresh machine. The
 browser runs the Python emulator in a worker using Pyodide. Fixed-point
 rounding is approximate. The card reader and printer are unavailable.
@@ -128,7 +128,7 @@ npm --prefix web start
 
 Open [localhost:9101](http://127.0.0.1:9101/). The static site in
 `web/dist` includes the runtime, firmware, 3D viewer and Michroma font.
-Rebuild after editing the sources. To exercise the model and keypad in
+Rebuild after editing the sources. To exercise the 3D calculator in
 Chromium, use a second terminal from the repository root.
 
 ```sh
