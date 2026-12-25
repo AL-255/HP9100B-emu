@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HP 9100B · Firmware emulator</title>
+  <meta name="description" content="Operate a reconstructed HP 9100B programmable desktop calculator directly in your browser.">
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body data-interface="panel">
+<header>
+  <div class="brand"><img src="./icon.svg" alt="" width="40" height="40">
+    <div><h1>HP 9100B</h1><small>Firmware emulator</small></div>
+  </div>
+  <nav id="switcher" class="group" aria-label="Interface" hidden>
+    <button id="model-view" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>3D model</button>
+    <button id="panel-view" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="2" width="18" height="20" rx="3"/><path d="M7 7h10M8 12h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/></svg>Keypad</button>
+  </nav>
+  <div class="tools">
+    <span role="status" id="status">Starting…</span>
+    <button id="guide" aria-label="Quick guide" title="Quick guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.6 2c-1.4 1.2-1.9 1.1-1.9 3m0 3h.01"/></svg></button>
+    <a href="https://github.com/AL-255/HP9100B-emu" target="_blank" rel="noopener" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 24 24"><path d="M9 21v-3c-3.2 1-4-1.8-4-1.8-.4-1-1.3-1.6-1.3-1.6M15 21v-3.5c0-1-.2-1.6-.8-2 3-.3 6.2-1.5 6.2-6.4 0-1.4-.5-2.5-1.4-3.4.2-.6.4-1.8-.2-3.2 0 0-1.3-.4-3.7 1a13 13 0 0 0-6.2 0c-2.4-1.4-3.7-1-3.7-1-.6 1.4-.4 2.6-.2 3.2a4.9 4.9 0 0 0-1.4 3.4c0 4.9 3.2 6.1 6.2 6.4-.6.4-.8 1-.8 2"/></svg></a>
+  </div>
+</header>
+
+<canvas id="machine" aria-label="HP 9100B. Drag to rotate, scroll to zoom, or press the calculator keys."></canvas>
+<output hidden></output>
+
+<main id="panel" aria-label="Calculator keypad">
+  <section class="console">
+    <div class="screen" aria-label="Display" aria-live="polite">
+      <div><span>Z</span><samp id="reg-z"></samp></div>
+      <div><span>Y</span><samp id="reg-y"></samp></div>
+      <div><span>X</span><samp id="reg-x"></samp></div>
+    </div>
+    <div id="switches">
+      <button data-switch="power" aria-label="Power">On</button>
+      <button data-switch="mode" aria-label="Run or program">Run</button>
+      <button data-switch="angle" aria-label="Angle units">Degrees</button>
+      <button data-switch="format" aria-label="Number format">Floating</button>
+      <label>Digits <select id="digits" aria-label="Decimal digits"></select></label>
+    </div>
+  </section>
+  <section id="banks" aria-label="Keys"></section>
+</main>
+
+<footer>
+  <div id="accessories">
+    <button id="lid" aria-expanded="false" aria-controls="machine"><svg viewBox="0 0 24 24"><path d="M3 14h18v6H3zM4 14 18 4l2 3"/></svg><span>Open lid</span></button>
+    <button id="save" aria-label="Export GLB" title="Export GLB"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
+  </div>
+  <nav class="group" id="views" aria-label="Camera">
+    <button data-view="overview">Overview</button>
+    <button data-view="inside" hidden>Inside</button>
+    <button data-view="keyboard">Keyboard</button>
+    <button data-view="rear">Rear</button>
+  </nav>
+  <nav class="group" id="zoom" aria-label="Zoom">
+    <button aria-label="Zoom out">−</button>
+    <button aria-label="Zoom in">+</button>
+  </nav>
+</footer>
+
+<div id="notice" role="alert" hidden></div>
+<dialog id="help" aria-labelledby="help-title">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2 id="help-title">Quick guide</h2>
+  <p>The HP 9100B keeps three registers. Enter a number in X, press ↑ to copy it to Y, then enter the second number. Arithmetic leaves the result in Y.</p>
+  <div class="example"><kbd>2</kbd><kbd>↑</kbd><kbd>3</kbd><kbd>+</kbd><span>Y = 5</span></div>
+  <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
+  <p id="orbit-help" hidden>Drag to rotate, scroll to zoom and click the switches to change settings. The keypad shares the same machine.</p>
+  <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
+  <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>
+  <a href="./notices.txt" target="_blank" rel="noopener">Software notices</a>
+</dialog>
+<noscript>Enable JavaScript to run the calculator.</noscript>
+</body>
+</html>

@@ -1,0 +1,7 @@
+This site redistributes the Pyodide core runtime from the pyodide 314.0.8
+npm package. The corresponding source, notices and MPL 2.0 license are at
+https://github.com/pyodide/pyodide/tree/314.0.8
+CPython license and incorporated third-party notices
+https://docs.python.org/3.14/license.html
+
+The 3D build includes Three.js. See three-license.txt in that build.

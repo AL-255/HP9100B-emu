@@ -28,3 +28,55 @@ jobs:
       - name: Run HP 09100-76501 through the 0–9–0 cycle
         if: matrix.python == '3.14'
         run: python -m tests.diagnostic
+
+  site:
+    name: Build and test Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            model/package-lock.json
+      - name: Install browser dependencies
+        run: npm ci --prefix web --ignore-scripts
+      - name: Install 3D viewer dependencies
+        if: hashFiles('model/viewer.js') != ''
+        run: npm ci --prefix model --ignore-scripts
+      - run: npm --prefix web run build
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Exercise the browser emulator under the Pages path
+        run: npm --prefix web test
+      - name: Upload static files
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+
+  deploy:
+    name: Publish GitHub Pages
+    needs: [firmware, site]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy tested artifact
+        id: deployment
+        uses: actions/deploy-pages@v5
