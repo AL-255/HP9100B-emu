@@ -63,6 +63,12 @@ VECTORS = {
 }
 
 
+# Preserve the printed cells. Follow the labeled returns on sheets 9
+# (P7 -> S7) and 11 (T11 -> T7). D4 returns to SDSP on sheet 2.
+PRINTED_VECTORS = VECTORS.copy()
+VECTORS.update({addr("0403"): addr("1200"), addr("0411"): addr("1204"),
+                addr("0702"): addr("0300")})
+
 # Sheet 20 constants. Parentheses give runs, consumed by C10. An open
 # run of nines extends to D9. There is no binary ROM dump in the repo.
 _CONSTANT_ROWS = {

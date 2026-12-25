@@ -22,7 +22,8 @@
 0210 YB0022 0112 *0100 IDCF J24
 0100 YSQC *0217 0210 J25 K24 J34 IRDR
 0115 F53 *0217 0204 ITSB IDCF K25 J50 C53
-0217 YSIN 0103 0117 IGZE J52 IRDR
+# Inferred J24 and J25 to preserve the sign and blank during refresh.
+0217 YSIN 0103 0117 IGZE J52 IRDR J24 J25
 
 # Sign, significant zero, carry and blanking.
 0117 F51+F53 0212 0202 IJBF IIEF J25
@@ -74,7 +75,7 @@
 # SPMD. A gap in the scan obscures the middle line at 03-04.
 # C52 K41 J44 J34 are provisional, based on the loop and the two
 # program-counter cells at +5 in the factory core map.
-0304 F52 0314 0304 ITBC IESF C52 K41 J44 J34 J24 J25 IRDR
+0304 F52 0314 0304 ITBC IESF C52 J53 K41 J44 J34 J24 J25 IRDR
 0314 F52 0307 0305 IEEC J40 J41 J42 K43
 0305 - 0314 0314 ITBC ITEW C52 IRDR J24 J25
 0307 F51 0307 0311 IMSD J51 J40 K40 J34 ISTO
