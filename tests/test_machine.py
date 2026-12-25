@@ -83,3 +83,13 @@ class KeyboardTests(unittest.TestCase):
             self.assertEqual(cpu.core.display("X"), "-1.23  +00")
         cpu.press("CHS")
         self.assertEqual(cpu.core.display("X"), "+1.23  +00")
+
+    def test_decimal_entry(self):
+        self.assertEqual(keys("0 DEC 1 2 5").core.display("X"), "+1.25  -01")
+        self.assertEqual(keys("1 DEC 2 3 EXP 4 CHS 5").core.display("X"), "+1.23  -45")
+
+    def test_signs(self):
+        self.assertEqual(keys("6 CHS UP 3 /").core.display("Y"), "-2.000000000  +00")
+        cpu = keys("1 CHS UP 4 CHS RUP RDOWN")
+        self.assertEqual(cpu.core.display("X"), "-4.  +00")
+        self.assertEqual(cpu.core.display("Y"), "-1.  +00")
