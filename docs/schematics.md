@@ -6,9 +6,9 @@ sense amplifier numbers follow the drawings.
 
 | Source | What to look for |
 | --- | --- |
-| [HP factory schematics](../ref/9100B_FactorySchematics_12pages_Jun69.pdf) | p. 1 interconnects, pp. 2–3 diode gates, p. 5 qualifier matrix, p. 6 clock and complete drive-line matrix |
-| [Tony Duell schematics](../ref/9100B-SchematicsByTonyDuell-187pages.pdf) | pp. 120–127 ROM addressing, pp. 128–136 sideboards and instruction decoders, pp. 146–149 program sequencer, pp. 150–152 qualifier terms, pp. 153–170 register inputs |
-| [HP flowcharts D-09100-90370](../ref/9100B_Flowchart_09100-90370_21pages_Aug69.pdf) | sheet 1 control states and ISCL table, sheets 2–18 main states, sheet 19 program steps, sheet 20 transfer vectors and constants |
+| HP factory schematics (June 1969) | p. 1 interconnects, pp. 2–3 diode gates, p. 5 qualifier matrix, p. 6 clock and complete drive-line matrix |
+| Tony Duell schematics (187 pages) | pp. 120–127 ROM addressing, pp. 128–136 sideboards and instruction decoders, pp. 146–149 program sequencer, pp. 150–152 qualifier terms, pp. 153–170 register inputs |
+| HP flowcharts D-09100-90370 (August 1969) | sheet 1 control states and ISCL table, sheets 2–18 main states, sheet 19 program steps, sheet 20 transfer vectors and constants |
 
 ## Two address registers
 
@@ -62,8 +62,8 @@ is `F' = J·E + ¬K·F`, with multiplication for AND and addition for OR.
 Each IC6x toroid drives **both** inputs of F6x, so the default successor is
 the current address XOR the six IC bits. For instance the start-up circuit
 forces D3 (26), then the matrix alone selects D2 (66), D4 (52), Z (61)
-and A (00). This describes the physical control sequence. The emulator
-handles the undrawn start-up transfer separately.
+and A (00). The emulator uses the inferred
+07-02 vector to select 03-00 at Z.
 
 Additional terms on the gating board affect that feedback. The following
 equations use asserted signals, with the ROM sense outputs enabled only
@@ -112,8 +112,7 @@ the F and F′ path makes these lines available. An enabled read or store
 can insert core memory cycles. LRDS includes a store request (factory
 p. 3, column H, position 76).
 
-In a special call
-the qualifier combination IQC5 and IQS7 guarantees a match. At S, IQS3…1
+In a special call the qualifier combination IQC5 and IQS7 guarantees a match. At S, IQS3…1
 clear selected low control bits from the default successor 77, choosing
 among the special programs. Other examples of the extra terms are the
 carry decision at 63 (F51 set goes to 33, clear to 37), and IC06 at 24

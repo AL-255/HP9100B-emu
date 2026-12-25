@@ -1,0 +1,112 @@
+# HP 9100B firmware emulator
+
+This is an executable reconstruction of the two interacting state machines in
+the HP 9100B. One call to `Machine.tick()` advances the control board by one
+clock. Its outputs gate the main ROM, step registers, and issue read and
+write pulses to magnetic core. Calculations, including square roots and
+transcendental functions, run through those states using decimal digits.
+
+The control ROM comes from HP's drive-line matrix. All 512 main ROM addresses
+have symbolic entries transcribed from the August 1969 flowcharts. The
+available drawings leave some bits ambiguous. **There is no verified
+512 × 64 binary image or hardware timing comparison.** See the
+[reconstruction notes](docs/reconstruction.md) for the choices that affect
+execution.
+
+## Try it
+
+From the repository root, use Python 3.10 or newer. The emulator and tests
+use only the standard library.
+
+```sh
+python3 -m hp9100b 12 UP 3 +
+python3 -m hp9100b 99 SQRT
+python3 -m hp9100b 35 SIN
+python3 -m hp9100b --rad 0.5 COS
+python3 -m hp9100b --program 12 UP 3 '*' STOP
+python3 -m hp9100b --keys
+```
+
+The first command leaves 15 in **Y** and 3 in **X**. On this calculator
+`UP` copies X to Y and pushes Y to Z. Binary arithmetic replaces Y and leaves
+X available for reuse. Use `DOWN` to move the result to X. The register
+readout uses a signed mantissa and a separate signed decimal exponent.
+`+1.5  +01` means 15. It shows the stored digits, including any blanking,
+without rounding the two guard digits into the display.
+
+* Each keyboard session starts with zeroed core, clocks through startup, and
+  presses `CLR`. The original core retained its contents without power.
+* `1.23` expands to `1 DEC 2 3`. Use `CHS` to change sign. `EXP` enters an
+  exponent and `EX` computes the exponential function. Quote shell
+  metacharacters such as `'*'` and `'Y->()'`.
+* `--program` switches to PROGRAM, enters the keys using the learn routine,
+  switches back to RUN, presses `END` to rewind, and presses `CONT`. Include a
+  terminating `STOP` or `END` in the program. A wait for the keyboard is
+  limited to 500,000 clocks by default. Use `--limit N` for longer programs.
+* Degrees are selected by default. `--rad` selects radians.
+
+## Follow the clocks
+
+```sh
+python3 -m hp9100b --trace --clocks 8
+python3 -m hp9100b --trace 9 UP 9 + 2>addition.trace
+```
+
+`--clocks` starts at the power-up circuit with no key presses. The trace goes
+to standard error, one line per clock before the edge. The first column
+counts clocks in decimal. The next two are the octal control address and
+the main ROM address. HP writes the latter as **two separate octal fields**
+`PPSS`, with five primary bits and four secondary bits. Then come B, C,
+W, F, E and the active rope lines. A vertical bar at state 00 introduces
+the main qualifier and candidate instructions. An inhibited exit skips
+those instructions.
+
+```python
+from hp9100b.machine import Machine
+from hp9100b.rom import addr
+
+cpu = Machine()
+cpu.run_until(addr("0301"))          # keyboard poll
+for key in ("CLR", "9", "UP", "9", "+"):
+    cpu.press(key)
+print(cpu.core.display("Y"))         # +1.8  +01
+print(cpu.core.read_register("Y"))   # D0..D9, E0, E1, G0, G1
+
+cpu.pins["YRUN"] = False             # PROGRAM
+cpu.press("2")
+cpu.pins["YRUN"] = True              # RUN
+cpu.press("END")
+cpu.press("STEP")
+```
+
+## Check the reconstruction
+
+```sh
+python3 -m unittest
+python3 -m tests.diagnostic
+```
+
+The unit and integration suite includes the January 1971 service manual's
+performance checks for arithmetic, trigonometry, logarithms, accumulators,
+coordinates, storage and nested returns. The longer command loads the
+two sides of HP diagnostic 09100-76501 into core and runs in radians.
+It checks the three pauses for each digit from 0 through 9 and the
+return to 0. One pass takes about 42 million emulated clocks.
+
+## Sources and limits
+
+* [Board wiring and control ROM](docs/schematics.md) documents the two
+  address registers, toroids, qualifier matrix and core sequencing.
+* [Reading the reconstructed firmware](docs/reconstruction.md) explains
+  the assembly files, return vectors, inferred signals and host inputs.
+* [Static disassembly of the supplied Windows simulator](docs/reference.md)
+  follows key dispatch and arithmetic into x87 instructions. The simulator
+  helped check key codes. Its native arithmetic cannot verify HP's
+  internal execution or guard digits.
+
+The command line inspects core directly. CRT deflection, the magnetic card
+transport, printer, plotter, and analog keyboard timing are outside the
+model. The diagnostic bypasses the card reader. Results for unusual
+nondecimal characters, switch combinations, error cases and peripheral
+instructions need further hardware comparison. The local reference PDFs and
+Windows software under `ref/` are unnecessary to run the emulator.
