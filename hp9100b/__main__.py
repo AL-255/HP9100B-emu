@@ -4,7 +4,7 @@ import argparse
 import sys
 
 from .machine import MAIN, Machine, Unmapped
-from .programs import CODES
+from .programs import KEYBOARD
 from .rope import ROPE
 
 
@@ -20,9 +20,9 @@ class Monitor(Machine):
 
 def expand(tokens):
     for token in tokens:
-        if token in CODES:
+        if token in KEYBOARD:
             yield token
-        elif token.upper() in CODES:
+        elif token.upper() in KEYBOARD:
             yield token.upper()
         elif token and all(ch in ".0123456789" for ch in token):
             for ch in token:
@@ -42,24 +42,35 @@ def main(argv=None):
     parser.add_argument("--clocks", type=int, metavar="N",
                         help="run N clocks from power-up, without pressing keys")
     parser.add_argument("--rad", action="store_true", help="assert the radians switch")
+    parser.add_argument("--program", action="store_true",
+                        help="enter keys in PROGRAM mode, rewind with END and run with CONT")
+    parser.add_argument("--limit", type=int, default=500_000, metavar="N",
+                        help="maximum clocks per wait for a key or program (default 500000)")
     args = parser.parse_args(argv)
     if args.list_keys:
-        for name, code in CODES.items():
+        for name, code in KEYBOARD.items():
             print(f"{code:02o} {name}")
         return
     cpu = Monitor() if args.trace else Machine()
     cpu.pins["YRAD"] = args.rad
     try:
         if args.clocks is not None:
-            if args.keys or args.clocks < 0:
+            if args.keys or args.program or args.clocks < 0:
                 parser.error("--clocks requires a nonnegative count and no keys")
             for _ in range(args.clocks):
                 cpu.tick()
         else:
             sequence = list(expand(args.keys))
-            cpu.press("CLR")
+            cpu.press("CLR", args.limit)
+            if args.program:
+                cpu.press("END", args.limit)
+                cpu.pins["YRUN"] = False
             for key in sequence:
-                cpu.press(key)
+                cpu.press(key, args.limit)
+            if args.program:
+                cpu.pins["YRUN"] = True
+                cpu.press("END", args.limit)
+                cpu.press("CONT", args.limit)
     except (ValueError, TimeoutError, Unmapped, KeyError) as exc:
         parser.exit(1, f"{exc}\nStopped at {cpu}\n")
     print(cpu)

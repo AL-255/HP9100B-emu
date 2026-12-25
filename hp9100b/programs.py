@@ -27,6 +27,9 @@ _KEY_ROWS = (
 CODES: dict[str, int] = {
     name: code for code, name in enumerate(" ".join(_KEY_ROWS).split())
 }
+# At SDXT the STEP PROGRAM key (51) enters SLRN before ordinary dispatch.
+# Sequences in the PCB ROM bypass SDXT and use the same code for ln(10).
+KEYBOARD = {("STEP" if key == "LN10" else key): code for key, code in CODES.items()}
 
 # Columns 00..07 on the first line of each row, 10..17 on the second.
 # Preserve the unlabelled 3501 in cell 37:00. The ACC- path on sheet 12

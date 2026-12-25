@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from . import bcd, datapath, rom
 from .memory import CoreMemory
-from .programs import PROGRAMS, CODES
+from .programs import PROGRAMS, CODES, KEYBOARD
 from .qualifiers import met
 from .rom import addr, label
 from .rope import ROPE, toggle_mask
@@ -36,6 +36,7 @@ class Machine:
     wheel: int = 0
     pins: dict = field(default_factory=lambda: {
         "YRUN": True, "YCHA": True, "YCOD": True, "YCPS": False,
+        "YGNPS": True, "YSKIC": True,
     })
     ticks: int = 0
     error: bool = False
@@ -213,7 +214,7 @@ class Machine:
 
     def press(self, key: str, limit=500000):
         """Pulse a key at SDXT and run until the next keyboard poll."""
-        code = CODES[key]
+        code = KEYBOARD[key]
         poll = addr("0301")
         self.run_until(poll, limit)
         # Allow a released-key display pass between presses. The firmware
@@ -222,10 +223,18 @@ class Machine:
         self.run_until(poll, limit)
         self.key = code
         self.pins["YKDN"] = True
+        self.pins["YSKIC"] = False
         try:
             self.tick()
             self.run_until(addr("0003"), limit)
+            if not self.pins["YRUN"]:
+                # PROGRAM keeps the key down to LL12 on sheet 8. Let
+                # ITKB latch the code once before releasing the switch.
+                self.run_until(addr("2603"), limit)
+                self.tick()
+                self.run_until(addr("2603"), limit)
         finally:
             self.pins["YKDN"] = False
+            self.pins["YSKIC"] = True
             self.key = 0o77
         self.run_until(poll, limit)
