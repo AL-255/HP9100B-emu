@@ -3,8 +3,12 @@
 from copy import deepcopy
 import json
 
-from hp9100b.machine import Machine, Unmapped
+from hp9100b.machine import MAIN, Machine, Unmapped
 from hp9100b.programs import KEYBOARD
+from hp9100b.rom import addr, label
+from hp9100b.rope import ROPE
+
+POLL = addr("0301")
 
 
 def _fixed(core, name, places):
@@ -42,6 +46,10 @@ class Controller:
         self.cpu.press("CLR")
         self.settings = dict(angle=False, format=False, power=True, mode=True, digits=2)
         self.cpu.wheel = self.settings["digits"]
+        self.stepping = False
+        self._checkpoint = None
+        self._cycle = self._key = None
+        self._main = self.cpu.pc
 
     def _change(self, name, value):
         if name == "digits":
@@ -65,12 +73,81 @@ class Controller:
             key = "HYPER"
         if key not in KEYBOARD:
             raise ValueError("Unknown calculator key.")
+        if self.stepping:
+            if self._cycle is not None:
+                return "Finish the current key before pressing another."
+            self._save()
+            self._cycle = self.cpu.key_cycle(key)
+            # Synchronize to the released-key poll, exactly as press() does.
+            # Pause before the first clock with the new key down.
+            self._target = next(self._cycle)
+            self._key = key
+            self._main = self.cpu.pc
+            self._deadline = self.cpu.ticks + 500000
+            return ""
         # An unbounded program can time out during a destructive read.
         # Publish the new state only once the firmware reaches a key poll.
         pending = deepcopy(self.cpu)
         pending.press(key)
         self.cpu = pending
         return ""
+
+    def _save(self):
+        if self._checkpoint is None:
+            self._checkpoint = deepcopy(self.cpu)
+            self._deadline = self.cpu.ticks + 500000
+
+    def _rollback(self):
+        if self._checkpoint is None:
+            return
+        if self._cycle is not None:
+            self._cycle.close()
+        self.cpu = self._checkpoint
+        self._checkpoint = self._cycle = self._key = None
+        self._main = self.cpu.pc
+        self._change("digits", self.settings["digits"])
+
+    def _clock(self):
+        cpu = self.cpu
+        if cpu.ticks >= self._deadline:
+            raise TimeoutError
+        cpu.tick()
+        if cpu.control != 0:
+            return
+        # The ROM address also holds constants, counters and return vectors
+        # between A clocks. Keep the calling box selected during those clocks.
+        self._main = cpu.pc
+        if self._cycle is not None and cpu.pc == self._target:
+            self._target = next(self._cycle, None)
+            if self._target is None:
+                self._cycle = self._key = None
+        if cpu.pc == POLL and self._cycle is None:
+            self._checkpoint = None
+
+    def _step(self, level):
+        if not self.stepping or not self.settings["power"]:
+            return "Enable power and single-step mode first."
+        self._save()
+        self._clock()
+        if level == "main":
+            while self.cpu.control != 0:
+                self._clock()
+        return ""
+
+    def _finish(self):
+        # Leaving the debugger halfway through a read must let the write-back
+        # and key release run before accepting an ordinary press.
+        while self._checkpoint is not None:
+            self._clock()
+
+    def _flow(self):
+        if not self.stepping:
+            return None
+        cpu = self.cpu
+        word = MAIN[self._main]
+        return dict(main=label(self._main), control=f"{cpu.control:02o}",
+                    pc=label(cpu.pc), key=self._key, active=self._checkpoint is not None,
+                    test=word.test, signals=word.signals, lines=ROPE[cpu.control])
 
     def _rows(self):
         if not self.settings["power"]:
@@ -104,12 +181,26 @@ class Controller:
                     self._change(name, value)
                 case {"type": "key", "id": str(key)}:
                     message = self._press(key)
+                case {"type": "debug", "enabled": bool(enabled)}:
+                    if not enabled:
+                        self._finish()
+                    elif not self.stepping:
+                        self._main = self.cpu.pc
+                    self.stepping = enabled
+                case {"type": "step", "level": ("main" | "control") as level}:
+                    message = self._step(level)
+                case {"type": "finish"}:
+                    self._finish()
                 case _:
                     message = "Invalid front panel request."
         except TimeoutError:
+            self._rollback()
             message = "Clock limit reached. Restored the state before this key."
-        except (Unmapped, KeyError, ValueError) as exc:
+        except Unmapped as exc:
+            self._rollback()
+            message = str(exc)
+        except (KeyError, ValueError) as exc:
             message = str(exc)
         return json.dumps(dict(rows=self._rows(), ticks=self.cpu.ticks,
                                error=self.settings["power"] and self.cpu.error,
-                               settings=self.settings, message=message))
+                               settings=self.settings, flow=self._flow(), message=message))

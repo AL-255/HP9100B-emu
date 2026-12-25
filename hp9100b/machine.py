@@ -216,8 +216,12 @@ class Machine:
                 raise TimeoutError(f"did not reach {label(pc)} after {limit} ticks at {self}")
             self.tick()
 
-    def press(self, key: str, limit=500000):
-        """Pulse a key at SDXT and run until the next keyboard poll."""
+    def key_cycle(self, key: str, limit=500000):
+        """Latch a key at SDXT, yielding each subsequent pin-change boundary.
+
+        Resume *after* reaching the next A clock at the yielded address.
+        PROGRAM visits LL12 twice, so equal addresses require a fresh visit.
+        """
         code = KEYBOARD[key]
         poll = addr("0301")
         self.run_until(poll, limit)
@@ -229,16 +233,24 @@ class Machine:
         self.pins["YKDN"] = True
         self.pins["YSKIC"] = False
         try:
-            self.tick()
-            self.run_until(addr("0003"), limit)
+            yield addr("0003")
             if not self.pins["YRUN"]:
                 # PROGRAM keeps the key down to LL12 on sheet 8. Let
                 # ITKB latch the code once before releasing the switch.
-                self.run_until(addr("2603"), limit)
-                self.tick()
-                self.run_until(addr("2603"), limit)
+                yield addr("2603")
+                yield addr("2603")
         finally:
             self.pins["YKDN"] = False
             self.pins["YSKIC"] = True
             self.key = 0o77
-        self.run_until(poll, limit)
+        yield poll
+
+    def press(self, key: str, limit=500000):
+        """Pulse a key at SDXT and run until the next keyboard poll."""
+        cycle = self.key_cycle(key, limit)
+        try:
+            for target in cycle:
+                self.tick()
+                self.run_until(target, limit)
+        finally:
+            cycle.close()

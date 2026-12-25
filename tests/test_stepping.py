@@ -1,0 +1,166 @@
+"""Clock boundaries for the front panel's two levels of single stepping."""
+
+import json
+import unittest
+
+from hp9100b.machine import Machine
+from hp9100b.memory import WORDS
+from hp9100b.programs import KEYBOARD
+from hp9100b.rom import addr
+from web.controller import Controller
+
+
+def core_contents(cpu):
+    """Include the two instant-access cells as well as the visible digits."""
+    return {
+        name: cpu.core.read_register(name) + (cpu.core.read(w, 16), cpu.core.read(w, 16, 1))
+        for name, w in WORDS.items()
+    }
+
+
+class SteppingTests(unittest.TestCase):
+    def setUp(self):
+        self.panel = Controller()
+
+    def send(self, kind, *, rejected=False, **fields):
+        request = json.dumps(dict(type=kind, **fields))
+        state = json.loads(self.panel.dispatch(request))
+        self.assertEqual(bool(state["message"]), rejected, state["message"])
+        return state
+
+    def assert_key(self, name):
+        cpu = self.panel.cpu
+        self.assertEqual(cpu.key, KEYBOARD[name] if name else 0o77)
+        self.assertEqual(cpu.pins["YKDN"], name is not None)
+        self.assertEqual(cpu.pins["YSKIC"], name is None)
+
+    def test_control_clocks_and_main_boundaries(self):
+        start = self.send("debug", enabled=True)
+        self.assertFalse(start["flow"]["active"])
+        for delta, main, control in [(1, "0301", "42"), (2, "0001", "00"),
+                                     (3, "0001", "40"), (4, "0001", "10")]:
+            state = self.send("step", level="control")
+            self.assertEqual(state["ticks"], start["ticks"] + delta)
+            self.assertEqual(state["flow"]["main"], main)
+            self.assertEqual(state["flow"]["control"], control)
+        self.assertIn("IRDM", state["flow"]["lines"])
+        # Finish the read already in progress. The next instruction loops
+        # to the same address, so the PC alone cannot identify a new step.
+        for delta in (6, 10):
+            state = self.send("step", level="main")
+            self.assertEqual(state["ticks"], start["ticks"] + delta)
+            self.assertEqual(state["flow"]["main"], "0001")
+            self.assertEqual(state["flow"]["control"], "00")
+
+    def test_key_latches_before_the_first_clock(self):
+        self.send("debug", enabled=True)
+        latched = self.send("key", id="7")
+        self.assertEqual(latched["flow"]["main"], "0301")
+        self.assertEqual(latched["flow"]["control"], "00")
+        self.assertEqual(latched["flow"]["key"], "7")
+        self.assertTrue(latched["flow"]["active"])
+        self.assert_key("7")
+        self.send("key", id="8", rejected=True)
+        self.assertEqual(self.send("init"), latched)
+        state = self.send("step", level="main")
+        self.assertEqual(state["ticks"], latched["ticks"] + 2)
+        self.assertEqual(state["flow"]["main"], "0003")
+        self.assertEqual(self.panel.cpu.b, 7)
+        self.assert_key(None)
+        # The address lines advance before the current store completes.
+        self.send("step", level="control")
+        flow = self.send("step", level="control")["flow"]
+        self.assertEqual((flow["main"], flow["pc"], flow["control"]), ("0003", "0010", "30"))
+        self.assertIn("ISTO", flow["signals"])
+        result = self.send("finish")
+        self.assertEqual(result["rows"][2], "+7.  +00")
+        self.assertEqual(result["flow"]["main"], "0301")
+        self.assertFalse(result["flow"]["active"])
+        self.assertIsNone(result["flow"]["key"])
+        self.assertEqual(self.send("finish"), result)
+
+    def test_exit_restores_a_destructively_read_cell(self):
+        self.send("debug", enabled=True)
+        cpu = self.panel.cpu
+        saved = cpu.core.read(0, 15)
+        self.assertNotEqual(saved, 0)
+        for _ in range(5):
+            state = self.send("step", level="control")
+        self.assertIn("IWTM", state["flow"]["lines"])
+        self.assertEqual(cpu.core.read(0, 15), 0)
+        self.assertEqual(cpu.b, saved)
+        state = self.send("debug", enabled=False)
+        self.assertIsNone(state["flow"])
+        self.assertEqual(self.panel.cpu.core.read(0, 15), saved)
+        self.assertEqual((self.panel.cpu.control, self.panel.cpu.pc), (0, addr("0301")))
+        self.assertEqual(self.send("key", id="2")["rows"][2], "+2.  +00")
+
+    def test_program_holds_the_key_for_two_visits_to_ll12(self):
+        self.send("change", id="mode", value=False)
+        self.send("debug", enabled=True)
+        self.send("key", id="2")
+        for _ in range(40):
+            first = self.send("step", level="main")
+            self.assert_key("2")
+            if first["flow"]["main"] == "2603":
+                break
+        else:
+            self.fail("PROGRAM did not reach LL12")
+        second = self.send("step", level="main")
+        self.assertEqual(second["flow"]["main"], "2603")
+        self.assertEqual(second["ticks"], first["ticks"] + 2)
+        self.assertEqual(self.panel.cpu.b, 2)
+        self.assert_key(None)
+        self.send("finish")
+        for key in ("UP", "3", "+", "STOP"):
+            self.send("key", id=key)
+            self.send("step", level="control")
+            self.send("finish")
+        result = self.send("debug", enabled=False)
+        self.assertEqual(result["rows"][0], "+0.5          00")
+        self.assertEqual(result["ticks"], 47680)
+        self.assertEqual(self.panel.cpu.core.read_register("+0")[:5], (2, 0o27, 3, 0o33, 0o41))
+        normal = Machine()
+        normal.press("CLR")
+        normal.wheel = 2
+        normal.pins["YRUN"] = False
+        for key in "2 UP 3 + STOP".split():
+            normal.press(key)
+        self.assertEqual(self.panel.cpu.ticks, normal.ticks)
+        self.assertEqual(core_contents(self.panel.cpu), core_contents(normal))
+
+    def test_timeout_rolls_back_and_releases_the_keyboard(self):
+        self.send("key", id="7")
+        before = self.send("debug", enabled=True)
+        memory = core_contents(self.panel.cpu)
+        # With no STOP in program memory CONT exceeds the clock budget.
+        self.send("key", id="CONT")
+        self.send("step", level="main")
+        result = self.send("finish", rejected=True)
+        self.assertIn("limit", result["message"].lower())
+        self.assertEqual(self.send("init"), before)
+        self.assertEqual(core_contents(self.panel.cpu), memory)
+        self.assert_key(None)
+        self.send("key", id="8")
+        self.assertEqual(self.send("finish")["rows"][2], "+7.8  +01")
+
+    def test_normal_press_and_debug_exit_have_the_same_timing(self):
+        # Counts from ordinary press() before key_cycle was introduced.
+        for stepping in (False, True):
+            with self.subTest(stepping=stepping):
+                self.assertEqual(self.send("reset")["ticks"], 14335)
+                for key, ticks in [("2", 21039), ("UP", 27998), ("3", 34698), ("+", 42261)]:
+                    if stepping:
+                        self.send("debug", enabled=True)
+                    state = self.send("key", id=key)
+                    if stepping:
+                        self.send("step", level="control")
+                        state = self.send("debug", enabled=False)
+                    self.assertEqual(state["ticks"], ticks)
+                    self.assertIsNone(state["flow"])
+                    self.assert_key(None)
+                self.assertEqual(state["rows"][1:], ["+5.  +00", "+3.  +00"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -47,7 +47,7 @@ class ChartTests(unittest.TestCase):
             with self.subTest(sheet=sheet), gzip.open(CHARTS / f"{sheet:02}.svgz") as source:
                 root = ElementTree.parse(source).getroot()
                 self.assertEqual(root.get('viewBox'), "0 0 10319 6989")
-                self.assertEqual(len(root.findall(f"{ns}g/{ns}g")), 4)
+                self.assertEqual(len(root.findall(f"{ns}g/{ns}g")), 6 if sheet == 13 else 4)
                 self.assertIn(f"Sheet {sheet}", root.findtext(ns + "title"))
                 self.assertGreater(len(list(root.iter(ns+"path"))), 100)
                 self.assertFalse({e.tag for e in root.iter()} -

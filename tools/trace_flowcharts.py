@@ -47,7 +47,9 @@ def draw(document, number, directory):
         f'<path fill="white" d="M0 0H{w}V{h}H0Z"/>\n'
         f'<g transform="translate(0 {h}) scale(.5 -.5)">\n'.encode()
     ]
-    for threshold, color in LEVELS:
+    # Preserve the very pale lettering and interrupted rules on sheet 13.
+    levels = ((246, "e8e8e8"), (235, "d7d7d7")) + LEVELS if number == 13 else LEVELS
+    for threshold, color in levels:
         svg.extend((f'<g fill="#{color}">\n'.encode(), contours(ink, threshold), b'</g>\n'))
     svg.append(b'</g>\n</svg>\n')
     path = directory / f'{number:02d}.svgz'
