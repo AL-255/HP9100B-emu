@@ -167,11 +167,14 @@ function frameView(name) {
   const t = THREE.MathUtils.smoothstep(model.lidProgress,0,1)
   const [azimuth,elevation,y,z,width,height] = (views[name] ?? views.overview).map((value,i) =>
     THREE.MathUtils.lerp(value,openViews[name][i],t))
-  const span = Math.max(width/camera.aspect, height*innerHeight/Math.max(210,innerHeight-115))
+  const viewport = canvas.clientHeight
+  const margin = viewport === innerHeight ? 115 : 8
+  const span = Math.max(width/camera.aspect, height*viewport/Math.max(1,viewport-margin))
   orbit.target.set(0,y,z)
   camera.position.setFromSphericalCoords(span/(2*Math.tan(camera.fov*Math.PI/360)),
     Math.PI/2-elevation,azimuth).add(orbit.target)
   orbit.update()
+  camera.updateMatrixWorld()
 }
 buttons.forEach(b => b.onclick = () => selectView(b.dataset.view))
 orbit.addEventListener('start',() => selectView(null))
@@ -183,10 +186,12 @@ document.querySelectorAll('#zoom button').forEach((b,i) => b.onclick = () => {
 function resize() {
   // Downsample for clean silhouettes. Multisampling can leak thin lines
   // from the edge-on CRT assembly through the sides on software renderers.
-  const budget = Math.sqrt(4_000_000/(innerWidth*innerHeight))
+  const width = canvas.clientWidth, height = canvas.clientHeight
+  if (!width || !height) return
+  const budget = Math.sqrt(4_000_000/(width*height))
   renderer.setPixelRatio(Math.max(1,Math.min(2,budget)))
-  renderer.setSize(innerWidth,innerHeight,false)
-  camera.aspect = innerWidth/innerHeight
+  renderer.setSize(width,height,false)
+  camera.aspect = width/height
   camera.updateProjectionMatrix()
   if (inspector?.active) inspector.fit()
   else selectView(view)
@@ -212,7 +217,9 @@ for (const {part} of model.controls.values()) {
 const ray = new THREE.Raycaster()
 function pick(e) {
   if (inspector?.active) return
-  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
+  const bounds = canvas.getBoundingClientRect()
+  ray.setFromCamera({x:(e.clientX-bounds.left)/bounds.width*2-1,
+    y:1-(e.clientY-bounds.top)/bounds.height*2},camera)
   let part = ray.intersectObject(model)[0]?.object
   while (part && !part.userData.kind && !part.userData.card) part = part.parent
   return part?.userData

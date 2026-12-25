@@ -1,3 +1,5 @@
+import {connectFlow} from './flow.js'
+
 const $ = selector => document.querySelector(selector)
 const status = $('#status')
 const help = $('#help')
@@ -39,6 +41,10 @@ function connect(model, worker, firstState) {
   model.setDisplay('','','')
   model.addEventListener('press', ({id}) => send({type:'key',id}))
   model.addEventListener('change', ({id,value}) => send({type:'change',id,value}))
+  const updateFlow = connectFlow(send)
+  model.addEventListener('lid', ({open}) => {
+    if (open && document.body.hasAttribute('data-stepping')) send({type:'debug', enabled:false})
+  })
 
   function display({rows, settings, error, message, ticks}) {
     const lines = rows.map(row => row.replace(/^([+-]) \./, (_,sign) => sign+'0.'))
@@ -50,7 +56,7 @@ function connect(model, worker, firstState) {
       }
       if (!settings.power) showStatus('Off','off')
       else if (error) showStatus('Error','error')
-      else showStatus(settings.mode ? 'Ready' : 'Program','ready')
+      else showStatus(document.body.hasAttribute('data-stepping') ? 'Paused' : settings.mode ? 'Ready' : 'Program','ready')
     } else showStatus('Running', 'busy')
     model.setDisplay(...lines)
     const names = settings.mode ? 'ZYX' : 'PYX'
@@ -71,6 +77,7 @@ function connect(model, worker, firstState) {
       for (const action of pending) worker.postMessage(action)
       document.body.dataset.ready = ''
     }
+    updateFlow(data)
     display(data)
   }
   worker.onmessage = ({data}) => update(data)

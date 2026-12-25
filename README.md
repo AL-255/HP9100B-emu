@@ -35,6 +35,27 @@ off power. Close it and flip the power switch to resume. The component layout is
 illustrative. See the [board notes](docs/schematics.md) for the wiring
 used by the emulator.
 
+## Follow the flowchart
+
+Choose **Single step**, then click **7**. The machine runs its normal
+released-key display pass, latches the key, and pauses at the keyboard poll
+on sheet 3. Press **Step** or Space. The main ROM goes from `03·01` to
+`00·03`. Without a key it takes the other path, to `00·01` on sheet 2.
+
+* **Main ROM** advances to the next instruction boundary. A loop can return
+  to the same box. The elapsed clock count still changes.
+* **Control** advances one clock on sheet 1. The main address stays on the
+  calling box during memory pulses, constant fetches and other internal
+  sequences. Switching levels by itself advances neither clock nor program.
+* **Finish key** runs to the next keyboard poll. Turning off **Single step**
+  also completes outstanding operations, including destructive reads. The
+  calculator's physical STEP PRGM key remains a separate program function.
+
+The sheet number opens the entire SVG. **All sheets** opens the
+[21-sheet vector PDF](https://al-255.github.io/HP9100B-emu/charts/HP9100B-flowcharts.pdf)
+at the current page. The [drawing notes](docs/flowcharts.md) describe
+the coordinate map, source fidelity and reproduction procedure.
+
 ## Run from the command line
 
 From the repository root, use Python 3.10 or newer. The emulator and tests
@@ -117,9 +138,11 @@ return to 0. One pass takes about 42 million emulated clocks.
 
 ## Build and test the website
 
-With Node.js 24, npm and Python 3 installed, run from the repository root
+With Node.js 24, npm and Python 3.14 installed, run from the repository root
+in an environment with PyMuPDF for the vector PDF build.
 
 ```sh
+python3 -m pip install PyMuPDF==2.3
 npm ci --prefix model --ignore-scripts
 npm ci --prefix web --ignore-scripts
 npm --prefix web run build

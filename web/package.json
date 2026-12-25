@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.js",
+    "build": "node build.js && python3 ../tools/vector_pdf.py charts dist/charts/HP9100B-flowcharts.pdf",
     "test": "node smoke.js",
     "start": "python3 -m http.server --bind 127.0.0.1 --directory dist 9101"
   },

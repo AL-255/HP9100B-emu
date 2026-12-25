@@ -1,0 +1,82 @@
+.tools #debug { width:auto; padding:0 15px; border-radius:12px; font-size:13px; white-space:nowrap }
+.tools #debug[aria-pressed=true],#next { color:white; background:var(--ink) }
+#debug:disabled,#stepper button:disabled { cursor:default; opacity:.55 }
+body[data-stepping] { --flow-width:min(48vw,740px) }
+body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
+#stepper {
+  position:fixed; right:0; top:50%; transform:translateY(-50%);
+  width:var(--flow-width); height:min(calc(100svh - 200px),680px);
+  display:grid; grid-template-rows:auto 1fr auto; justify-items:center;
+}
+.flow-header,.flow-footer,.step-buttons,#stepper a { display:flex; align-items:center; justify-content:center }
+.flow-header,.step-buttons { gap:14px }
+.flow-footer { flex-direction:column; gap:12px }
+#stepper button { font-size:13px; padding:0 13px; white-space:nowrap }
+#stepper b { font:600 14px monospace; letter-spacing:.04em }
+#stepper a { font-weight:600; font-size:13px; color:var(--ink); gap:5px; text-decoration:none; white-space:nowrap }
+#stepper a:hover { text-decoration:underline; text-underline-offset:3px }
+#stepper a svg { width:16px }
+#step-info { color:#4c5c61; font:13px/1.4 monospace; letter-spacing:.02em }
+#finish { background:var(--paper); border:1px solid #233c4529 }
+#stepper .step-buttons button { border-radius:10px; height:42px; padding:0 18px }
+#next:hover { background:#103e50 }
+#finish:enabled:hover { background:white }
+#cloud {
+  width:100%; min-height:0; position:relative; overflow:hidden; isolation:isolate;
+  pointer-events:none; user-select:none;
+  background:white;
+  mask-image:radial-gradient(ellipse 50% 50%,#000 48%, #000e 62%,#0005 80%,transparent),
+             radial-gradient(ellipse 33% 30% at 34% 32%,#0007 26%,transparent),
+             radial-gradient(ellipse 32% 37% at 68% 58%,#0009 23%,transparent);
+}
+#cloud::after {
+  content:""; position:absolute; inset:0; backdrop-filter:blur(4px);
+  mask-image:radial-gradient(ellipse 50% 50%,transparent 56%,#0003 70%,#000 91%);
+}
+#drawing,#focus,#loading { position:absolute; left:50%; top:50% }
+#drawing img { position:absolute; top:0; left:0; max-width:none; display:block }
+#focus,#loading { transform:translate(-50%,-50%) }
+#focus { border-radius:8px; outline:2px solid #107994; background:#57d9f42b; box-shadow:0 0 14px #136c8c26 }
+#loading { background:#fffefaed; color:#405257; padding:7px 12px; font-size:13px; border-radius:6px }
+@media(max-width:1000px) {
+  .flow-header,.step-buttons { gap:8px }
+  #stepper button,#stepper a,#stepper b { font-size:12px; gap:4px }
+  #stepper button,#stepper .step-buttons button { padding:0 9px }
+}
+@media(max-width:760px) and (orientation:portrait) {
+  body[data-stepping] { --flow-height:min(41svh,390px) }
+  body[data-stepping] #machine { top:52px; width:100%; height:calc(100svh - var(--flow-height) - 168px) }
+  #stepper { height:var(--flow-height); top:auto; right:0; bottom:110px; width:100%; transform:none }
+  body[data-stepping] #notice { bottom:50% }
+  #stepper button,#stepper .step-buttons button { height:32px }
+  .flow-footer { gap:5px }
+  #step-info { font-size:11px }
+}
+@media(max-width:760px) {
+  .tools #debug { height:36px; font-size:12px; padding:0 10px; gap:5px }
+  .tools #debug svg { width:15px }
+  #status { margin-right:4px }
+}
+@media(max-width:520px) {
+  #status { font-size:0; gap:0 }
+  .tools #debug { padding:0 8px }
+  .tools #debug svg { display:none }
+}
+@media(max-width:370px), (orientation:landscape) and (max-width:800px) {
+  .flow-header,.step-buttons { gap:5px }
+  #stepper button,#stepper .step-buttons button,#stepper a,#stepper b { font-size:11px; gap:4px }
+  #stepper button,#stepper .step-buttons button { padding:0 6px }
+  #stepper a svg { display:none }
+}
+@media(max-width:370px) and (orientation:portrait) {
+  body[data-stepping] #machine { height:calc(100svh - var(--flow-height) - 190px) }
+  #stepper { bottom:129px }
+  #status { display:none }
+}
+@media(orientation:landscape) and (max-height:565px) {
+  #stepper { height:calc(100svh - 128px) }
+  #stepper button,#stepper .step-buttons button { height:28px }
+  #stepper .group { padding:2px }
+  #step-info { font-size:11px }
+  .flow-footer { gap:3px }
+}

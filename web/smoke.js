@@ -66,7 +66,8 @@ try {
         part.localToWorld(point.set(0,0,part.userData.kind === 'switch' ? 9 : 10.5))
       }
       point.project(camera)
-      return [(1 + point.x) * innerWidth/2, (1 - point.y) * innerHeight/2]
+      const bounds = document.querySelector('#machine').getBoundingClientRect()
+      return [bounds.left + (1 + point.x) * bounds.width/2, bounds.top + (1 - point.y) * bounds.height/2]
     }, id)
     await page.touchscreen.tap(x,y)
   }
@@ -92,6 +93,30 @@ try {
   for (const key of ['Escape', '4', 'Enter', '3', '+']) await page.keyboard.press(key)
   await idle()
   assert.equal((await rows())[1], '+7.  +00')
+  const drawing = async (sheet, key) => {
+    await page.locator(`#cloud[data-sheet="${sheet}"][data-state="${key}"]`).waitFor()
+    assert.ok(await page.locator('#drawing img').last().evaluate(img => img.naturalWidth > 0))
+    assert.ok(await page.locator('#focus').isVisible())
+  }
+  await page.locator('#debug').click()
+  await drawing(3, '0301')
+  await clickControl('8')
+  await page.waitForFunction(() => document.querySelector('#step-info').textContent.includes('Key 8'))
+  await page.locator('#next').click()
+  await drawing(3, '0003')
+  await page.locator('[data-level=control]').click()
+  await drawing(1, '00')
+  await page.keyboard.press('Space')
+  await drawing(1, '44')
+  await page.locator('#finish').click()
+  await drawing(1, '00')
+  assert.equal((await rows())[2], '+8.  +00')
+  await page.locator('[data-level=main]').click()
+  await drawing(3, '0301')
+  await page.locator('#next').click()
+  await drawing(2, '0001')
+  await page.locator('#debug').click()
+  await page.locator('#stepper').waitFor({state:'hidden'})
   await page.locator('#lid').click()
   await page.locator('[data-view=boards]').click()
   await page.locator('#inspector').waitFor()
@@ -110,6 +135,14 @@ try {
   await idle()
   assert.equal((await rows())[2], '+8.  +00')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.locator('#debug').tap()
+  await drawing(3, '0301')
+  await clickControl('9')
+  await page.locator('#next').tap()
+  await drawing(3, '0003')
+  await page.locator('#debug').tap()
+  await idle()
+  assert.equal((await rows())[2], '+8.9  +01')
   await page.close()
 
   // Give a clear explanation when 3D rendering is unavailable.
