@@ -32,7 +32,7 @@ class Machine:
     w: int = 0                    # word
     f: int = 0                    # F54..50
     e: int = 0                    # F73..70
-    key: int = 0
+    key: int = 0o77
     wheel: int = 0
     pins: dict = field(default_factory=lambda: {
         "YRUN": True, "YCHA": True, "YCOD": True, "YCPS": False,
@@ -93,7 +93,7 @@ class Machine:
         u = self.control
         lines = ROPE[u]
         nxt = NEXT[u]
-        if u == 0 and not self.pins["YRUN"]:
+        if u == 0 and self.pins.get("LNRUN"):
             nxt = 0o57
         elif u in (0, 0o50):
             nxt = self._select()
@@ -227,4 +227,5 @@ class Machine:
             self.run_until(addr("0003"), limit)
         finally:
             self.pins["YKDN"] = False
+            self.key = 0o77
         self.run_until(poll, limit)

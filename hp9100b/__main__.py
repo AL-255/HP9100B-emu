@@ -57,7 +57,7 @@ def main(argv=None):
                 cpu.tick()
         else:
             sequence = list(expand(args.keys))
-            cpu.press("CLRX")
+            cpu.press("CLR")
             for key in sequence:
                 cpu.press(key)
     except (ValueError, TimeoutError, Unmapped, KeyError) as exc:

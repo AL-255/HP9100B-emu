@@ -112,8 +112,9 @@
 3215 F51 3303 *3310 IESF J51 J52 K40 J41 J24 J25 IRDR
 3302 - 3300 3300 ITBS ITCB IEEC J24 J34 J40 J41
 3313 - 2714 2714
-# K52 and ISTO inferred from L21. M21 must write the XY step into T IA1.
-3311 @STEP 3010 2714 IDBF K24 K25 K52 ISTO
+# M21 needs the same store as L21. Infer a shared tail at 3300.
+# The preceding IDBF changes the starting step from 3011 to 3010.
+3311 - 3300 3300 IDBF K24 K25
 3300 @STEP 3011 2714 K24 K25 K52 ISTO
 
 # Sheet 15, SARC. Convert polar, ARC SIN or ARC COS to ARC TAN.

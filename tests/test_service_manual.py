@@ -90,3 +90,30 @@ class ServiceManualTests(unittest.TestCase):
         self.assertEqual(seen, [addr(p) for p in
                          ("2203", "2202", "2201", "2200", "2211", "2210")])
         self.assertEqual(cpu.core.read(3, 16), 0o47)
+
+    def test_33_inverse_hyperbolic(self):
+        for key, number in [("SIN", "5"), ("COS", "5"), ("TAN", "4")]:
+            with self.subTest(key=key):
+                cpu = Machine()
+                enter(cpu, f"CLRX {number} HYPER {key} ARC HYPER {key}")
+                self.check_register(cpu, "X", f"+{number}.000000000  +00")
+
+    def test_34_accumulators(self):
+        cpu = Machine()
+        enter(cpu, "CLR PI UP ACC+ ACC- RCL")
+        for name in ("X", "Y"):
+            self.check_register(cpu, name, "+0.000000000  +00")
+
+    def test_39_nested_subroutines(self):
+        cpu = Machine()
+        cpu.press("END")
+        calls = ["GOTO SUBRTN " + word + " 0" for word in ("1", "- 2", "+ 3", "4", "5")]
+        expected = ["+1", "-2", "+3", "+4", "+5", "+4", "+3", "-2", "+1", "+0"]
+        for sequence, result in zip(calls + ["SUBRTN"] * 5, expected, strict=True):
+            enter(cpu, sequence)
+            cpu.pins["YRUN"] = False
+            for _ in range(3):
+                cpu.tick()
+                cpu.run_until(addr("0301"))
+            self.assertTrue(cpu.core.display("P").startswith(result + ".0"))
+            cpu.pins["YRUN"] = True
