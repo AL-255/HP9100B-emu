@@ -39,7 +39,7 @@ class Machine:
         "YGNPS": True, "YSKIC": True,
     })
     ticks: int = 0
-    error: bool = False
+    error: bool = True  # service manual p. 11, reset by the first key
 
     def __str__(self):
         return (f"{self.ticks:7} {self.control:02o} {label(self.pc)} "
@@ -78,6 +78,9 @@ class Machine:
         if step in CODES:
             self.b = CODES[step]
             return 0o04
+        # At 3700 the chart prints the vector address without "RTN".
+        if not step.startswith("RTN ") and self.pc != addr("3700"):
+            raise Unmapped(f"expected a key or return at {label(self.pc)}, found vector {step}")
         vector = addr(step.removeprefix("RTN "))
         self.b = vector & 63
         return 0o14
@@ -118,8 +121,9 @@ class Machine:
             self.pc = (self.pc & ~63) | self.b
         elif u == 0o61:  # Z, RTV
             target = rom.VECTORS.get(self.pc)
-            if target is None and self.pc in PROGRAMS:
-                target = addr(PROGRAMS[self.pc])
+            field = PROGRAMS.get(self.pc, "")
+            if target is None and len(field) == 4 and field.isdigit():
+                target = addr(field)
             if target is None:
                 raise Unmapped(f"transfer vector {label(self.pc)}")
             self.pc = target

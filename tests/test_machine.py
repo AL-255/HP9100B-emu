@@ -93,3 +93,18 @@ class KeyboardTests(unittest.TestCase):
         cpu = keys("1 CHS UP 4 CHS RUP RDOWN")
         self.assertEqual(cpu.core.display("X"), "-4.  +00")
         self.assertEqual(cpu.core.display("Y"), "-1.  +00")
+
+    def test_division_error_and_reset(self):
+        cpu = Machine()
+        self.assertTrue(cpu.error)
+        for key in ["CLR", "1", "UP", "0"]:
+            cpu.press(key)
+            self.assertFalse(cpu.error)
+        cpu.press("/")
+        self.assertTrue(cpu.error)
+        self.assertEqual(cpu.core.display("Y"), "+9.999999999  +99")
+        cpu.press("CLRX")
+        self.assertFalse(cpu.error)
+
+    def test_log_domain_path(self):
+        self.assertEqual(keys("0 LN").core.display("X"), "-9.999999999  +99")

@@ -1,6 +1,8 @@
 # HP D-09100-90370 sheet 9, SACC. Input T has already received X.
 # SDIV requires F50 set at 0504, despite shading on sheet 9.
-0716 F51 0502 0504 J41 J50
+# Infer K51 after the branch test. A stale division selector otherwise
+# prevents the F43+F51 miss at 0711 from ever setting the error lamp.
+0716 F51 0502 0504 J41 J50 K51
 0502 - 1217 1217 J24 J25 J40 IRDR
 1217 YBFZ 1205 1204 J24 J25 K51 K40 IRDR
 1205 YBFZ 1206 *1214 IMSD J40 IDEF J24 J25 IRDR
