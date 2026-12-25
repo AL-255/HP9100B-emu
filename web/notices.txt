@@ -4,4 +4,9 @@ https://github.com/pyodide/pyodide/tree/314.0.8
 CPython license and incorporated third-party notices
 https://docs.python.org/3.14/license.html
 
-The 3D build includes Three.js. See three-license.txt in that build.
+Three.js is distributed under the MIT license. See three-license.txt.
+
+Michroma, copyright 2011 The Michroma Project Authors, is distributed
+under the SIL Open Font License 1.1. See michroma-license.txt.
+
+Creative Commons icon from https://creativecommons.org/mission/downloads/

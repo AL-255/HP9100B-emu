@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HP 9100B · Firmware emulator</title>
+  <title>HP9100B Virtual Museum</title>
   <meta name="description" content="Operate a reconstructed HP 9100B programmable desktop calculator directly in your browser.">
   <link rel="icon" href="./icon.svg">
+  <link rel="preload" href="./michroma.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body data-interface="panel">
 <header>
   <div class="brand"><img src="./icon.svg" alt="" width="40" height="40">
-    <div><h1>HP 9100B</h1><small>Firmware emulator</small></div>
+    <div><h1>HP9100B</h1><small>Firmware emulator</small></div>
   </div>
   <nav id="switcher" class="group" aria-label="Interface" hidden>
     <button id="model-view" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>3D model</button>
@@ -21,7 +22,6 @@
   <div class="tools">
     <span role="status" id="status">Starting…</span>
     <button id="guide" aria-label="Quick guide" title="Quick guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.6 2c-1.4 1.2-1.9 1.1-1.9 3m0 3h.01"/></svg></button>
-    <a href="https://github.com/AL-255/HP9100B-emu" target="_blank" rel="noopener" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 24 24"><path d="M9 21v-3c-3.2 1-4-1.8-4-1.8-.4-1-1.3-1.6-1.3-1.6M15 21v-3.5c0-1-.2-1.6-.8-2 3-.3 6.2-1.5 6.2-6.4 0-1.4-.5-2.5-1.4-3.4.2-.6.4-1.8-.2-3.2 0 0-1.3-.4-3.7 1a13 13 0 0 0-6.2 0c-2.4-1.4-3.7-1-3.7-1-.6 1.4-.4 2.6-.2 3.2a4.9 4.9 0 0 0-1.4 3.4c0 4.9 3.2 6.1 6.2 6.4-.6.4-.8 1-.8 2"/></svg></a>
   </div>
 </header>
 
@@ -62,6 +62,14 @@
     <button aria-label="Zoom in">+</button>
   </nav>
 </footer>
+<div class="credit">
+  <span>HP9100B Virtual Museum by AL-255 (<a href="mailto:thelithcore@gmail.com">thelithcore@gmail.com</a>)</span>
+  <span class="credit-links"><span aria-hidden="true">|</span>
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener" target="_blank">CC-BY-SA <img src="./cc.svg" width="16" height="16" alt="Creative Commons"></a>
+    <span aria-hidden="true">|</span>
+    <a href="https://github.com/AL-255/HP9100B-emu" target="_blank" rel="noopener">Github</a>
+  </span>
+</div>
 
 <div id="notice" role="alert" hidden></div>
 <dialog id="help" aria-labelledby="help-title">
@@ -70,7 +78,7 @@
   <p>The HP 9100B keeps three registers. Enter a number in X, press ↑ to copy it to Y, then enter the second number. Arithmetic leaves the result in Y.</p>
   <div class="example"><kbd>2</kbd><kbd>↑</kbd><kbd>3</kbd><kbd>+</kbd><span>Y = 5</span></div>
   <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
-  <p id="orbit-help" hidden>Drag to rotate, scroll to zoom and click the switches to change settings. The keypad shares the same machine.</p>
+  <p id="orbit-help" hidden>Drag to rotate, scroll to zoom and choose Keyboard for a closer view. Click switches to change settings and scroll the decimal wheel to set precision. The keypad shares the same machine. Open the lid and choose Boards to inspect the circuitry.</p>
   <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
   <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>
   <a href="./notices.txt" target="_blank" rel="noopener">Software notices</a>

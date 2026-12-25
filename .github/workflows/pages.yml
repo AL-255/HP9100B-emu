@@ -47,7 +47,6 @@ jobs:
       - name: Install browser dependencies
         run: npm ci --prefix web --ignore-scripts
       - name: Install 3D viewer dependencies
-        if: hashFiles('model/viewer.js') != ''
         run: npm ci --prefix model --ignore-scripts
       - run: npm --prefix web run build
       - name: Install Chromium

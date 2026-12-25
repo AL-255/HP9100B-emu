@@ -1,0 +1,165 @@
+import * as THREE from 'three'
+import { addCase } from './case.js'
+import { addBase } from './base.js'
+import { addKeyboard } from './keyboard.js'
+import { addDisplay } from './display.js'
+import { group } from './parts.js'
+
+const lidAngle = -THREE.MathUtils.degToRad(86)
+const lidSeconds = 1.05
+const ease = t => t*t*(3-2*t)
+
+// Neither the geometry nor the key travel depends on emulator state or a
+// particular renderer. Public dimensions are in metres, like the GLB.
+export class HP9100B extends THREE.Group {
+  constructor() {
+    super()
+    this.name = 'HP 9100B'
+    this.scale.setScalar(.001)
+    this.controls = new Map()
+    this.settings = {angle:false, format:false, power:true, mode:true, digits:2}
+    this.rows = ['','','']
+    addBase(this)
+    addKeyboard(this)
+
+    // Keep all fabrication coordinates in the closed position, relative
+    // to a pivot through the centreline of the rear piano hinge.
+    this.hinge = group(this,'Lid hinge',0,34,-243.05)
+    const lid = this.lid = group(this.hinge,'Upper assembly',0,-34,243.05)
+    this.interior = null
+    this.loading = null
+    this.lidOpen = false
+    this.lidProgress = 0
+    addCase(lid)
+    this.paintCRT = addDisplay(this,lid)
+    this.setDisplay(...this.rows)
+  }
+
+  setLidOpen(open) {
+    open = Boolean(open)
+    if (!open) this.loading = null
+    if (this.lidOpen === open) return Promise.resolve()
+    if (open && !this.interior) {
+      if (this.loading) return this.loading
+      // A close request while the module is in flight cancels construction.
+      const task = import('./interior.js').then(({buildInterior}) => {
+        if (this.loading !== task) return
+        this.interior = buildInterior(this,this.lid)
+        this.moveLid(true)
+      }).finally(() => {
+        if (this.loading === task) this.loading = null
+      })
+      this.loading = task
+      return task
+    }
+    this.moveLid(open)
+    return Promise.resolve()
+  }
+
+  moveLid(open) {
+    this.lidOpen = open
+    if (!open && this.lidProgress === 0) this.unloadInterior()
+    this.dispatchEvent({type:'lid',open:this.lidOpen})
+  }
+
+  unloadInterior() {
+    this.interior?.dispose()
+    this.interior = null
+  }
+
+  animationClips() {
+    const samples = Array.from({length:31},(_,i) => i/30)
+    const axis = new THREE.Vector3(1,0,0)
+    const rotations = samples.map(t =>
+      new THREE.Quaternion().setFromAxisAngle(axis,lidAngle*ease(t)).toArray())
+    const clip = (name,values) => new THREE.AnimationClip(name,lidSeconds,[
+      new THREE.QuaternionKeyframeTrack(this.hinge.uuid+'.quaternion',
+        samples.map(t => t*lidSeconds),values.flat())
+    ])
+    return [...this.keyClips(),clip('Open lid',rotations),clip('Close lid',rotations.slice().reverse())]
+  }
+
+  register(part, id, kind, legend, stroke = 5) {
+    part.name = id === '/' ? 'Divide' : id
+    part.userData = {id, kind, legend}
+    const rest = part.position.z
+    this.controls.set(id, {part, rest, stroke, held:false, down:false, travel:0})
+    if (kind !== 'button') this.setControl(id,this.settings[id],false)
+  }
+
+  setDisplay(z,y,x) {
+    this.rows = [z,y,x]
+    this.paintCRT(this.rows,this.settings.power)
+    this.dispatchEvent({type:'display'})
+  }
+
+  setControl(id, value, emit = true) {
+    const {part} = this.controls.get(id)
+    if (part.userData.kind === 'wheel') {
+      value = THREE.MathUtils.euclideanModulo(Math.round(value),10)
+      part.rotation.x = -value*Math.PI/5
+    } else if (part.userData.kind === 'switch') {
+      value = Boolean(value)
+      part.rotation.y = value ? .47 : -.47
+    } else {
+      throw new Error('Use press/release for momentary keys')
+    }
+    this.settings[id] = value
+    if (id === 'power' && this.paintCRT) this.setDisplay(...this.rows)
+    if (emit) this.dispatchEvent({type:'change', id, value})
+  }
+
+  press(id) {
+    const control = this.controls.get(id)
+    if (!control || control.held) return
+    const {kind} = control.part.userData
+    if (kind === 'switch') return this.setControl(id,!this.settings[id])
+    if (kind === 'wheel') return this.setControl(id,this.settings[id]+1)
+    control.held = true
+    control.down = true
+    this.dispatchEvent({type:'press',id})
+  }
+
+  release(id) {
+    const control = this.controls.get(id)
+    if (!control?.held) return
+    control.held = false
+    this.dispatchEvent({type:'release',id})
+  }
+
+  // GLB animation tracks target the same local axes and travel as the viewer.
+  keyClips() {
+    const clips = []
+    for (const {part, rest, stroke} of this.controls.values()) {
+      if (part.userData.kind !== 'button') continue
+      const {x,y} = part.position
+      const track = new THREE.VectorKeyframeTrack(part.uuid+'.position',
+        [0,.045,.13,.215], [x,y,rest, x,y,rest-stroke, x,y,rest-stroke, x,y,rest])
+      clips.push(new THREE.AnimationClip('Press '+part.name,-1,[track]))
+    }
+    return clips
+  }
+
+  // Finish the downstroke even if the entire click happened between frames.
+  update(seconds) {
+    const goal = this.lidOpen ? 1 : 0
+    const delta = seconds/lidSeconds
+    this.lidProgress += THREE.MathUtils.clamp(goal-this.lidProgress,-delta,delta)
+    this.hinge.rotation.x = lidAngle*ease(this.lidProgress)
+    if (!goal && this.lidProgress === 0 && this.interior) this.unloadInterior()
+    let moving = this.lidProgress !== goal
+    for (const control of this.controls.values()) {
+      const {part, held, rest, stroke} = control
+      if (part.userData.kind !== 'button') continue
+      if (held || control.down) {
+        control.travel = Math.min(1,control.travel+seconds/.045)
+        control.down = control.travel < 1
+      } else {
+        control.travel = Math.max(0,control.travel-seconds/.085)
+      }
+      part.position.z = rest-control.travel*stroke
+      moving ||= control.down || (!held && control.travel > 0)
+    }
+    return moving
+  }
+}

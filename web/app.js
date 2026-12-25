@@ -1,3 +1,5 @@
+import {banks} from './layout.js'
+
 const $ = selector => document.querySelector(selector)
 const body = document.body
 const status = $('#status')
@@ -7,22 +9,6 @@ const worker = new Worker('./worker.js', {type: 'module'})
 let model, state, timer
 let pending = 0
 
-const banks = [
-  'POLAR ABS ARC RECT INT HYPER RCL EX SIN ACC- LN COS ACC+ LOG TAN',
-  'a b XY c d RDOWN e f RUP Y->() Y<>() DOWN STO X<-() UP',
-  'SQRT CHS EXP CLRX / 7 8 9 * 4 5 6 - 1 2 3 + 0 DEC PI',
-  'CLR IFFLAG SETFLAG FMT X<Y PAUSE PRINT X=Y STOP SUBRTN X>Y END CONT GOTO STEP'
-]
-const legends = {
-  POLAR:'TO\nPOLAR', RECT:'TO\nRECT', EX:'eˣ', ABS:'|y|', INT:'int x', HYPER:'hyper',
-  ARC:'arc', LN:'ln x', LOG:'log x', SIN:'sin x', COS:'cos x', TAN:'tan x',
-  'ACC+':'ACC\n+', 'ACC-':'ACC\n−', XY:'x⇄y', RDOWN:'ROLL\n↓', RUP:'ROLL\n↑',
-  'Y->()':'y→( )', 'Y<>()':'y⇄( )', STO:'x→( )', 'X<-()':'x←( )', DOWN:'↓', UP:'↑',
-  SQRT:'√x', CHS:'CHG\nSIGN', EXP:'ENTER\nEXP', CLRX:'CLEAR\nx', CLR:'CLEAR',
-  '/':'÷', '*':'×', '-':'−', DEC:'•', PI:'π', IFFLAG:'IF\nFLAG', SETFLAG:'SET\nFLAG',
-  GOTO:'GO TO\n( )( )', STEP:'STEP\nPRGM', SUBRTN:'SUB\nRETURN', PRINT:'PRINT\nSPACE',
-  'X=Y':'IF\nx=y', 'X>Y':'IF\nx>y', 'X<Y':'IF\nx<y'
-}
 const switches = {
   power:['Off','On'], mode:['Program','Run'], angle:['Degrees','Radians'],
   format:['Floating','Fixed']
@@ -32,15 +18,14 @@ const keys = new Map()
 addEventListener("click", event => {
   if (event.detail) event.target.closest("button")?.blur()
 })
-for (const [bankIndex, names] of banks.entries()) {
+for (const rows of banks) {
   const bank = document.createElement('div')
   bank.className = 'bank'
-  for (const [i,id] of names.split(' ').entries()) {
+  for (const [id,legend,color] of rows.flat()) {
     const key = document.createElement('button')
     key.dataset.key = id
-    key.textContent = legends[id] ?? id
-    if (bankIndex === 1) key.className = i < 9 && i%3 !== 2 ? 'cream' : 'dark'
-    if (bankIndex === 2) key.className = i%4 ? 'cream' : 'dark'
+    key.textContent = legend
+    key.className = color === 'ivory' ? 'cream' : color
     if (key.textContent.length === 1 || id === 'SQRT') key.classList.add('symbol')
     key.onclick = () => send({type:'key', id})
     bank.append(key)
@@ -77,7 +62,8 @@ function send(action) {
 function update() {
   if (!state) return
   const {rows, error, settings} = state
-  const lines = rows.map(row => row.replace('+ .','+0.'))
+  const lines = rows.map(row => row.replace(/^([+-]) \./, (_,sign) => sign+'0.'))
+  $('.screen span').textContent = settings.mode ? 'Z' : 'P'
   for (const [i,name] of ['z','y','x'].entries()) $('#reg-'+name).textContent = lines[i]
   for (const [id,value] of Object.entries(settings)) {
     if (id === 'digits') $('#digits').value = value
@@ -128,7 +114,6 @@ addEventListener('keydown', event => {
 },true)
 
 async function connectViewer() {
-  if (!document.documentElement.hasAttribute('data-model')) return
   if (!$('#machine').getContext('webgl2', {alpha:true,antialias:false})) return
   const viewer = await import('./viewer.js')
   model = viewer.model
