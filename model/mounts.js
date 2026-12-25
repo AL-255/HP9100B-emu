@@ -41,12 +41,12 @@ export function addLidMounts(lid) {
   const enamel = material(0xd7d5c6,.54,.1)
   const dark = material(0x3c3b32,.63)
   const steel = material(0xa8aaaa,.32,.58)
-  // Folded shield under the shelf. Its two flanges wrap over the CRT
-  // mounting frame and the upper edge of the card transport.
+  // Folded shield under the shelf. The dark lip wraps around the edge
+  // of the plate and stands slightly proud of the steel on both sides.
   const shield = group(frame,'Shelf shield',0,98,50)
   shield.rotation.x = -Math.atan(.1)
   box(shield,steel,366,2,69,0,0,0,.65)
-  box(shield,dark,365,10,12,0,-4,29,1.25)
+  box(shield,dark,365,10.5,12,0,-4,29,1.25)
   box(shield,dark,347,5,7,0,-2,-32,1)
   for (const x of [-156,28,158]) {
     box(shield,steel,11,4,61,x,-2,-3,.8)
@@ -74,7 +74,7 @@ export function addLidMounts(lid) {
   for (const side of [-1,1]) {
     box(frame,enamel,10,45,11,side*194,58.5,71,2)
     boss(side*194,41,71)
-    box(frame,enamel,10,61,12,side*193,67,-135,2)
+    box(frame,enamel,10,59,12,side*193,68,-135,2)
     boss(side*193,41,-135)
     boss(side*167,162,-132)
     box(frame,steel,3,36,40,side*186,53,-146,1)

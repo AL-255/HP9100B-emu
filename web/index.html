@@ -12,9 +12,7 @@
 </head>
 <body data-interface="panel">
 <header>
-  <div class="brand"><img src="./icon.svg" alt="" width="40" height="40">
-    <div><h1>HP9100B</h1><small>Firmware emulator</small></div>
-  </div>
+  <div class="brand"><h1>HP9100B</h1><small>Firmware emulator</small></div>
   <nav id="switcher" class="group" aria-label="Interface" hidden>
     <button id="model-view" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>3D model</button>
     <button id="panel-view" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="2" width="18" height="20" rx="3"/><path d="M7 7h10M8 12h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/></svg>Keypad</button>
@@ -54,7 +52,6 @@
   <nav class="group" id="views" aria-label="Camera">
     <button data-view="overview">Overview</button>
     <button data-view="inside" hidden>Inside</button>
-    <button data-view="keyboard">Keyboard</button>
     <button data-view="rear">Rear</button>
   </nav>
   <nav class="group" id="zoom" aria-label="Zoom">
@@ -78,7 +75,7 @@
   <p>The HP 9100B keeps three registers. Enter a number in X, press ↑ to copy it to Y, then enter the second number. Arithmetic leaves the result in Y.</p>
   <div class="example"><kbd>2</kbd><kbd>↑</kbd><kbd>3</kbd><kbd>+</kbd><span>Y = 5</span></div>
   <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
-  <p id="orbit-help" hidden>Drag to rotate, scroll to zoom and choose Keyboard for a closer view. Click switches to change settings and scroll the decimal wheel to set precision. The keypad shares the same machine. Open the lid and choose Boards to inspect the circuitry.</p>
+  <p id="orbit-help" hidden>Drag to rotate and scroll to zoom. Click a key on the model to operate it. Click switches to change settings and scroll the decimal wheel to set precision. The keypad shares the same machine. Opening the lid turns off power. Choose Boards to inspect the circuitry, then close the lid and switch power on again.</p>
   <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
   <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>
   <a href="./notices.txt" target="_blank" rel="noopener">Software notices</a>

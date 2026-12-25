@@ -66,7 +66,9 @@ export function addDisplay(model, lid) {
   const black = material(0x090a0c, .75)
   const bezel = material(0x101114, .53,.3)
   const hood = group(lid,'Display hood',0,4,-13)
-  box(hood,black,350,94,6,0,145,31,2)
+  // Keep the front at Z=21. The casting already closes the back at Z=15,
+  // so recess this plate's rear face to Z=17 to leave a single visible skin.
+  box(hood,black,350,94,4,0,145,32,2)
   box(hood,black,331,14,16,0,189,46,2)
   // A dark baffle behind the ribs shields the CRT from overhead light.
   box(hood,black,328,11,2,0,192,56,.5)
@@ -127,7 +129,7 @@ function addShelf(model, hood, bezel, black) {
   for (const [id,x] of [['RECORD',68],['ENTER',152]]) {
     const button = group(shelf,id,x,0,2)
     box(button,tan,16.5,9,5,0,0,1,1)
-    label(button,id,14,3.8,0,0,3.55,'#fff6e2')
+    label(button,id,14,3.8,0,0,3.65,'#fff6e2')
     model.register(button,id,'button',id,2.1)
   }
 
@@ -135,8 +137,8 @@ function addShelf(model, hood, bezel, black) {
   const silver = material(0xb5b6b0,.33,.56)
   box(badge,silver,61,9,.6,0,0,0,.25)
   box(badge,black,60,8,.3,0,0,.32)
-  box(badge,material(0x246089),8,8,.3,-26,0,.38)
-  label(badge,'hp',7,7,-26,0,.62,'white',{font:'bold italic 66px serif'})
+  box(badge,material(0x246089),7.6,7.6,.3,-26,0,.46)
+  label(badge,'hp',7,7,-26,0,.75,'white',{font:'bold italic 66px serif'})
   label(badge,'HEWLETT • PACKARD',38,3.8,-2,1.55,.56,'white')
   label(badge,'9100B    CALCULATOR',38,3.4,-2,-1.75,.56,'white')
 }

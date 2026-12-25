@@ -7,7 +7,7 @@ const help = $('#help')
 const notice = $('#notice')
 const worker = new Worker('./worker.js', {type: 'module'})
 let model, state, timer
-let pending = 0
+const pending = []
 
 const switches = {
   power:['Off','On'], mode:['Program','Run'], angle:['Degrees','Radians'],
@@ -35,9 +35,11 @@ for (const rows of banks) {
 }
 for (const control of document.querySelectorAll('[data-switch]')) {
   const id = control.dataset.switch
-  control.onclick = () => send({type:'change', id, value:!state?.settings[id]})
+  control.onclick = () => send({type:'change', id, value:control.dataset.value !== 'true'})
+  setControl(id, id === 'power' || id === 'mode')
 }
 for (let i=0; i<=9; i++) $('#digits').add(new Option(i,i))
+$('#digits').value = '2'
 $('#digits').onchange = event => send({type:'change', id:'digits', value:+event.target.value})
 
 function showMessage(text) {
@@ -53,10 +55,25 @@ function showStatus(text, kind) {
 }
 
 function send(action) {
-  if (!state) return showMessage('The emulator is starting. Try again in a moment.')
-  pending++
+  if (!state && status.dataset.state === 'error') return
+  // Buffer input while the Python runtime loads. The worker processes it
+  // in order, including switch changes interleaved with keystrokes.
+  pending.push(action)
+  if (action.type === 'change') setControl(action.id, action.value)
+  if (!state) return
   showStatus('Running', 'busy')
   worker.postMessage(action)
+}
+
+function setControl(id, value) {
+  if (id === 'digits') $('#digits').value = value
+  else {
+    const button = $('[data-switch="'+id+'"]')
+    button.dataset.value = value
+    button.textContent = switches[id][+value]
+    button.title = 'Switch to ' + switches[id][+!value]
+  }
+  if (model && model.settings[id] !== value) model.setControl(id,value,false)
 }
 
 function update() {
@@ -65,17 +82,12 @@ function update() {
   const lines = rows.map(row => row.replace(/^([+-]) \./, (_,sign) => sign+'0.'))
   $('.screen span').textContent = settings.mode ? 'Z' : 'P'
   for (const [i,name] of ['z','y','x'].entries()) $('#reg-'+name).textContent = lines[i]
-  for (const [id,value] of Object.entries(settings)) {
-    if (id === 'digits') $('#digits').value = value
-    else {
-      const button = $('[data-switch="'+id+'"]')
-      button.textContent = switches[id][+value]
-      button.title = 'Switch to ' + switches[id][+!value]
-    }
-    if (model && model.settings[id] !== value) model.setControl(id,value,false)
-  }
+  // A response to an earlier key must not move a switch back mid-turn.
+  const controls = {...settings}
+  for (const action of pending) if (action.type === 'change') controls[action.id] = action.value
+  for (const [id,value] of Object.entries(controls)) setControl(id,value)
   if (model) model.setDisplay(...lines)
-  if (!pending) {
+  if (!pending.length) {
     if (!settings.power) showStatus('Off','off')
     else if (error) showStatus('Error','error')
     else showStatus(settings.mode ? 'Ready' : 'Program','ready')
@@ -140,7 +152,11 @@ worker.onmessage = async ({data}) => {
   if (data.failed) return failed()
   await viewerReady
   $('#orbit-help').hidden = !model
-  pending = Math.max(0,pending-1)
+  if (state) pending.shift()
+  else if (pending.length) {
+    showStatus('Running', 'busy')
+    for (const action of pending) worker.postMessage(action)
+  }
   state = data
   update()
   showMessage(data.message)

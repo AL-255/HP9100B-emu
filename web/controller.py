@@ -76,12 +76,20 @@ class Controller:
         if not self.settings["power"]:
             return ["", "", ""]
         core = self.cpu.core
-        names = "ZYX" if self.settings["mode"] else "PYX"
-        return [
-            _fixed(core, name, self.cpu.wheel)
-            if self.settings["format"] and name != "P" else core.display(name)
-            for name in names
-        ]
+
+        def number(name):
+            if self.settings["format"]:
+                return _fixed(core, name, self.cpu.wheel)
+            return core.display(name)
+
+        if self.settings["mode"]:
+            top = number("Z")
+        else:
+            # PROGRAM displays the signed address and the octal key code.
+            # The intervening positions of P are blanked on the CRT.
+            program = core.display("P")
+            top = program[:4] + " " * 10 + program[-2:]
+        return [top, number("Y"), number("X")]
 
     def dispatch(self, message_json: str) -> str:
         """Handle a JSON request and return a complete panel snapshot."""

@@ -14,7 +14,7 @@ const renderer = new THREE.WebGLRenderer({canvas, context, alpha:true, antialias
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(27, 1, .015, 10)
+export const camera = new THREE.PerspectiveCamera(27, 1, .015, 10)
 const orbit = new OrbitControls(camera,canvas)
 orbit.minDistance = .32
 orbit.maxDistance = 5
@@ -77,8 +77,8 @@ function invalidate() {
     fill.intensity = .47*opening
     scene.environmentIntensity = .27+.105*opening
     last = now
-    renderer.render(scene,camera)
-    inspector?.draw(renderer)
+    if (inspector) inspector.draw(renderer,now)
+    else renderer.render(scene,camera)
   })
 }
 orbit.addEventListener('change',invalidate)
@@ -87,13 +87,11 @@ for (const type of ['press','release','change','display']) model.addEventListene
 // A preset fits both landscape and portrait screens.
 const views = {
   overview: [-.64,.37,.062,.052,.721,.438],
-  keyboard: [0,.72,.104,.136,.46,.287],
   rear: [Math.PI,.27,.085,-.07,.59,.43]
 }
 const openViews = {
   overview: [-.43,.37,.207,-.069,.71,.794],
   inside: [-.29,.48,.163,-.145,.55,.448],
-  keyboard: [0,.99,.09,.127,.46,.285],
   rear: [Math.PI,.24,.235,-.08,.68,.768]
 }
 const lidButton = document.querySelector('#lid')
@@ -106,6 +104,8 @@ const hint = document.querySelector('#hint')
 lidButton.onclick = async () => {
   lidButton.disabled = true
   try {
+    if (inspector?.active) await new Promise(resolve => inspector.putBack(resolve))
+    if (!model.lidOpen) lidButton.querySelector('span').textContent = 'Opening…'
     await model.setLidOpen(!model.lidOpen)
   } catch (error) {
     console.error(error)
@@ -135,12 +135,18 @@ model.addEventListener('lid', ({open}) => {
 })
 
 const buttons = document.querySelectorAll('[data-view]')
-let view = 'overview'
+let view = 'overview', priorView
 function selectView(name,id) {
-  if (!name && inspector?.active) return
+  if (name === 'return') name = priorView ?? 'manual'
+  if (inspector?.active) {
+    if (!name || name === 'boards') return
+    return inspector.putBack(() => selectView(name))
+  }
   if (name === 'boards' && !inspector) return
+  if (name === 'manual') name = null
+  if (name === 'boards') priorView = view
   view = name
-  if (hint) hint.textContent = model.lidOpen && !['boards','rear','keyboard'].includes(name)
+  if (hint) hint.textContent = model.lidOpen && !['boards','rear'].includes(name)
     ? 'Hover over a board · Click to inspect' : 'Drag to orbit · Scroll to zoom'
   buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view === name)))
   if (name === 'boards') {
@@ -148,7 +154,7 @@ function selectView(name,id) {
     model.updateMatrixWorld()
     return inspector.show(id)
   }
-  inspector?.leave()
+  inspector?.highlight(null)
   if (name) {
     frameView(name)
     invalidate()
@@ -180,7 +186,8 @@ function resize() {
   renderer.setSize(innerWidth,innerHeight,false)
   camera.aspect = innerWidth/innerHeight
   camera.updateProjectionMatrix()
-  selectView(view)
+  if (inspector?.active) inspector.fit()
+  else selectView(view)
   invalidate()
 }
 addEventListener('resize',resize)
@@ -270,8 +277,16 @@ canvas.addEventListener('click', e => {
 for (const event of ['pointerup','pointercancel','lostpointercapture']) {
   canvas.addEventListener(event,e => release(e.pointerId),true)
 }
+let galleryWheel = 0
 canvas.addEventListener('wheel',e => {
   hideTip()
+  if (inspector?.active && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if (e.timeStamp-galleryWheel > 350) inspector.step(Math.sign(e.deltaX))
+    galleryWheel = e.timeStamp
+    return
+  }
   if (pick(e)?.kind !== 'wheel') return
   e.preventDefault()
   e.stopImmediatePropagation()
@@ -283,7 +298,7 @@ addEventListener('keydown',e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.target.tagName === 'SELECT') return
   if (inspector?.active) {
-    if (e.key === 'Escape') selectView('inside')
+    if (e.key === 'Escape') selectView('return')
     if (e.key === 'ArrowLeft') inspector.step(-1)
     if (e.key === 'ArrowRight') inspector.step(1)
     return

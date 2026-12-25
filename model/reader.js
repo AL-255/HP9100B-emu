@@ -2,13 +2,13 @@
 // just behind the keyboard. Its logic board faces the rear of the machine.
 // Component banks after PA4TIM's cardreaderlogic.jpg and AnalogMiko's photo 11.
 import * as THREE from 'three'
-import { box, cylinder, group, material, mesh } from './parts.js'
+import { box, cylinder, group, label, material, mesh } from './parts.js'
 import { circuit } from './pcb.js'
 
 export function addReader(base) {
   const b = circuit(base,'A40','Magnetic card reader',
     'Reads programs from magnetic cards and records them back onto a card. The motor pulls the card past the magnetic head.','-Z')
-  const {card,laminate,block,pin,pad,can,track,axial,foil,silver,red,black,sand} = b
+  const {card,laminate,block,pin,pad,can,track,axial,finger,silver,red,black,sand} = b
   card.position.set(-50,64,76)
   card.rotation.y = Math.PI
 
@@ -25,7 +25,7 @@ export function addReader(base) {
   laminate(-25,-27,62,6)
   for (let i=0; i<20; i++) {
     const x=-53.5+3*i
-    block(foil,x,-26,.08,2.3,7,.15)
+    finger(x,-26,2.3,7)
     track(x,-23,x+i*.4-4,-18)
     pad(x,-22)
   }
@@ -37,7 +37,7 @@ export function addReader(base) {
       track(x+32,y+3,x+36,y)
     }
   }
-  for (const [x,y,n] of [[-104,-12,13],[-88,-2,10],[-30,-12,10],[14,-12,24],[52,-1,16],[-93,12,12],[4,11,8]]) {
+  for (const [x,y,n] of [[-104,-12,13],[-88,-2,10],[-30,-12,10],[14,-12,24],[52,-1,15],[-93,12,12],[4,11,8]]) {
     for (let i=0;i<n;i++) axial(x+i*4,y,i%3?sand:black,5,1)
   }
   for (const [x,y,n] of [[-107,-21,9],[-103,4,9],[-31,0,9],[53,6,9]]) {
@@ -46,6 +46,7 @@ export function addReader(base) {
   for (const x of [-41,-17,5,24,46,65,91,103]) can(x,18,3.6,silver)
   for (const x of [-106,-100,-27,-7,38,76]) axial(x,15,red,9,2.5,'y',false)
   axial(-37,-7,silver,16,3.1,'y',false)
+  label(card,'MADE IN U.S.A.',19,2.9,83,-22,.2,'#fae4a3')
   for (const x of [-101,98]) pin(silver,x,0,1.3,2,2.5)
   b.finish()
 

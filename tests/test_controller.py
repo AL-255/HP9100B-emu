@@ -47,7 +47,11 @@ class PanelTests(unittest.TestCase):
 
     def test_learn_step_and_continue(self):
         self.send("change", id="mode", value=False)
-        self.assertTrue(self.keys("2 UP 3 + STOP")["rows"][0].startswith("+0.5"))
+        self.assertEqual(self.keys("2 UP 3 + STOP")["rows"][0], "+0.5          00")
+        self.send("change", id="mode", value=True)
+        self.keys("END")
+        self.assertEqual(self.send("change", id="mode", value=False)["rows"][0], "+0.0          02")
+        self.assertEqual(self.keys("STEP")["rows"][0], "+0.1          27")
         self.send("change", id="mode", value=True)
         self.assertEqual(self.keys("END STEP")["rows"][2], "+2.  +00")
         self.assertEqual(self.keys("CONT")["rows"][1], "+5.  +00")

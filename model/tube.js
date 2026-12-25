@@ -63,7 +63,7 @@ export function addTube(hood) {
   // Two folded saddles span the lid, tucked behind the tube and socket.
   for (const [y,z] of [[-70,-22],[-186,4]]) {
     bar(deck,steel,-57,y,z,191,14,3)
-    bar(deck,bright,-57,y+6,z-4,191,2,8)
+    bar(deck,bright,-57,y+6.4,z-4.5,189.2,2,8)
     for (const x of [-145,30]) {
       bar(deck,steel,x,y,z-4,14,13,8)
       fastener(deck,x,y,z+2)
@@ -87,7 +87,7 @@ export function addTube(hood) {
   const supply = group(deck,'A20 Power supply',94,-8,-22)
   supply.rotation.x = -.201
   box(supply,steel,108,177,3,0,-81,0,1.2)
-  for (const x of [-53,53]) bar(supply,steel,x,-81,-9.5,2,177,21)
+  for (const x of [-52.8,52.8]) bar(supply,steel,x,-81,-10.4,2,175,20)
   for (const x of [-47,47]) {
     for (const y of [-9,-154]) drum(supply,steel,x,y,-10,4,19)
   }
@@ -95,7 +95,7 @@ export function addTube(hood) {
   for (const y of [-31,-80,-129]) bar(supply,black,-51,y,1.6,2.4,27,.5)
   bar(supply,black,-16,-28,1.6,3.4,31,.5)
   for (const [i,text] of ['CAUTION','USE INSULATED','SCREWDRIVER FOR','ADJUSTMENTS'].entries()) {
-    label(supply,text,28,i ? 3.6 : 4.8,-34,-10-i*4.1,1.95,i ? '#232425' : '#8c3631')
+    label(supply,text,28,i ? 3.6 : 4.8,-34,-10-i*4.4,1.95,i ? '#232425' : '#8c3631')
   }
   addHighVoltage(supply)
   label(supply,'FOCUS',18,4,17,-9,1.95,'#232425')
@@ -105,7 +105,7 @@ export function addTube(hood) {
     [26,21,28,steel],[40,22,3,bright],[43,20,3,steel],[45,17,1,bright]]) {
     drum(capacitor,mat,0,0,z,r,h)
   }
-  bar(capacitor,steel,0,0,2,62,9,4)
+  bar(capacitor,steel,0,0,2.2,62,9,4)
   for (const x of [-28,28]) fastener(capacitor,x,0,5)
   for (const [i,x] of [-37,-17,3].entries()) {
     drum(supply,black,x,-103,6,7,9)
@@ -115,8 +115,13 @@ export function addTube(hood) {
   }
   box(supply,grey,64,48,21,0,-144,12,4)
   for (const x of [-26,26]) fastener(supply,x,-127,23)
-  bar(supply,black,46,-54.5,25,8,6,47)
-  bar(supply,steel,46,-50,25,9,3,47)
+  // XA21 bolts directly onto the metal deck. The connector tongue seats
+  // in this socket along the normal to the panel.
+  bar(supply,black,46,-86,4.5,8,37,6)
+  for (const y of [-108,-64]) {
+    bar(supply,steel,46,y,3.15,9,7,3.3)
+    fastener(supply,46,y,5)
+  }
   addRegulator(supply)
 
   // A tied loom connects the neck socket to the two vertical boards.
@@ -145,7 +150,10 @@ function trimmers(b,x,y,side=1) {
     pin(black,x+dx,y+side*2.5,6,4,.9,'y')
     pin(red,x+dx,y+side*4.5,6,3.8,3.4,'y')
     block(black,x+dx,y+side*6.23,6,5,.15,.8)
-    for (const d of [-3,0,3]) pad(x+dx+d,y-side*4)
+    for (const d of [-3,0,3]) {
+      pad(x+dx+d,y-side*4)
+      block(silver,x+dx+d,y-side*3,1.35,.72,2.5,1.8)
+    }
   }
 }
 
@@ -157,14 +165,14 @@ function addDeflection(tube,vertical) {
       'Moves the CRT beam up and down. Its three adjustments set character height, vertical position and spacing between the X, Y and Z registers.','-X')
     : circuit(tube,'A15','Horizontal deflection amplifier',
       'Steers the CRT beam from left to right to draw each register. Its three adjustments set line length, horizontal position and the right edge of the display.','-X')
-  const {card,laminate,axial,can,track,block,pad,foil,silver,sand,black,green,red} = b
+  const {card,laminate,axial,can,track,finger,pad,silver,sand,black,green,red} = b
   card.position.set(vertical?-40:40,-141,-1)
   card.rotation.set(0,-Math.PI/2,-Math.PI/2)
   laminate(0,0,90,44)
   laminate(0,-24.5,41,5)
   for (let i=-7;i<=7;i++) {
     const x = i*2.6
-    block(foil,x,-24.3,.09,1.95,5,.18)
+    finger(x,-24.3,1.95,5)
     pad(x,-21)
     track(x,-21,x+i*.85,-17)
   }
@@ -180,7 +188,11 @@ function addDeflection(tube,vertical) {
   track(31,18,33,12)
   for (const x of [-32,-22,-12]) track(x,13,x+3,9)
   axial(-40,-4,sand,19,3.9,'y',false)
-  for (const x of vertical ? [2,15,27,36] : [23,35]) can(x,5,3.65,silver)
+  const marking = [vertical ? material(0xe6bd42):red,material(0x684477),material(0xda7538),b.foil]
+  for (const x of vertical ? [2,15,27,36] : [23,35]) {
+    can(x,5,3.65,silver)
+    label(card,'2N3440',5.7,1.45,x,5.5,6.23,'#484039').rotation.z = x*.05
+  }
   for (const x of [-34,-26,-18,-10]) can(x,-16,1.85)
   if (vertical) {
     for (const x of [-34,-23,-15,2,27]) can(x,x>0?14:7,1.9)
@@ -190,8 +202,8 @@ function addDeflection(tube,vertical) {
       axial(x,-8,x<-6?sand:green,7,x<-6?.95:1.55)
     }
     axial(-23,-7,red,8,1.4,'y',false)
-    axial(37,-9,red,13,2.45)
-    axial(24,-9,red,13,2.45)
+    const oxide = material(0x8f2d1d,.37)
+    for (const x of [24,37]) axial(x,-9,oxide,13,2.45,'y',marking)
     for (const x of [18,30,41]) axial(x,-9,black,9,1)
   } else {
     for (const x of [-34,-26,-18,-10]) can(x,5,2)
@@ -201,7 +213,7 @@ function addDeflection(tube,vertical) {
       axial(x,10,sand,6,1.12)
       axial(x,-11,x===4?silver:green,9,1.45)
     }
-    for (const x of [24,35]) axial(x,-10,green,14,2.25)
+    for (const x of [24,35]) axial(x,-10,green,14,2.25,'y',marking)
     axial(30,-11,red,7,1.15)
     axial(-6,-15,red,5,1.18,'y',false)
   }
@@ -209,22 +221,25 @@ function addDeflection(tube,vertical) {
   const ink = '#fae4a3'
   label(card,vertical?'VERT':'HORIZ',10,2.6,38,19.7,.17,ink)
   label(card,'DEFL',10,2.6,38,17.1,.17,ink)
+  label(card,vertical?'UP':'RIGHT',5,1.5,37,-20.8,.16,ink)
+  label(card,vertical?'DN':'LEFT',5,1.5,42,-20.8,.16,ink)
+  label(card,vertical?'09100-66516':'09100-66515',19,2.6,32,19,-1.76,ink).rotation.y = Math.PI
   b.finish()
 }
 
-// A21 is upright beside the large can, with fingers on the short side
-// of the deck connector. Its component layout follows figure 23.
+// A21's gold fingers (+X on the bare card) point into A20 (-Z), with
+// the trimmers (-Y on the card) exposed at the top (+Y). See figure 23.
 function addRegulator(supply) {
   const b = circuit(supply,'A21','Low-voltage power supply',
     'Regulates the −15 V supply for the calculator. Two more trimmers set the high voltage and correct astigmatism in the CRT spot.','-X')
-  const {card,laminate,block,pad,axial,track,can,foil,silver,red,black,sand} = b
-  card.position.set(46,-79,32)
-  card.rotation.set(0,-Math.PI/2,Math.PI/2)
+  const {card,laminate,finger,pad,axial,track,can,silver,red,black,sand} = b
+  card.position.set(46,-79,28.5)
+  card.rotation.set(0,-Math.PI/2,Math.PI)
   laminate(0,0,43,61)
   laminate(24,7,5,34)
   for (let i=-7;i<=7;i++) {
     const y=7+2.17*i
-    block(foil,24,y,.09,4.8,1.65,.18)
+    finger(24,y,4.8,1.65)
     track(21.5,y,16,y+i*.44)
     pad(16,y+i*.44)
   }
@@ -233,6 +248,8 @@ function addRegulator(supply) {
     label(card,text,8,2.4,(i-1)*10,-29.3,.2,'#fae4a3')
   }
   label(card,'09100-66521',19,2.8,-19.5,19,.2,'#fae4a3').rotation.z = Math.PI/2
+  label(card,'MADE IN U.S.A.',17,2.2,-19.5,0,.2,'#fae4a3').rotation.z = Math.PI/2
+  label(card,'TP1',6,2,-17,-19,.2,'#fae4a3')
   for (const x of [-18,-6,6,13]) track(x,-22,x,26)
   for (const y of [-18,-5,14,23]) {
     track(-18,y,-6,y)
@@ -269,16 +286,26 @@ function addHighVoltage(supply) {
     pin(black,x,y,2.1,1.2,.2)
   }
   for (const [x,y] of [[19,27],[-22,-26]]) {
+    for (const dy of [-2.5,0,2.5]) b.pad(x+6.5,y+dy)
     pin(foil,x,y,2.5,5.8,5)
     pin(silver,x,y,5.3,5.3,.6)
+    pin(foil,x,y,5.7,2,.4)
+    block(black,x,y,5.93,3.7,.54,.1,.56)
     pin(black,x,y,-7,5.3,12)
     block(silver,x,y,-13.1,5,.25,.25)
   }
   for (const [x,y,axis] of [[-32,-2,'y'],[-32,-18,'y'],[28,16,'x'],[36,16,'x'],[32,-20,'x']]) {
     block(silver,x,y,2.1,axis==='x'?6:12,axis==='x'?12:6,4)
     pin(rust,x,y,8.8,8.6,4.6,axis)
+    for (const s of [-1,1]) b.pad(x+(axis==='x'?0:s*7),y+(axis==='x'?s*7:0))
   }
   pin(foil,-6,12,6,12,12)
+  pin(material(0x9c6034),-6,12,12.3,10,.9)
+  for (let i=0;i<7;i++) {
+    const x = -17+i*3.5
+    b.pad(x,23)
+    track(x,23,x,15)
+  }
   block(black,-6,12,13.5,46,8,5)
   for (const x of [-30,18]) {
     pin(black,x,12,8,3.8,15)
@@ -292,6 +319,16 @@ function addHighVoltage(supply) {
   axial(-9,29,red,11,2.6,'x',false)
   axial(11,-33,blue,37,2.1,'x',false)
   for (const x of [-6,28]) pin(blue,x,-33,2.67,2.5,1.8,'x')
+  // Insulated jumpers bridge the open areas around the transformer.
+  const orange = material(0xe57027,.4)
+  for (const path of [
+    [[-20,-10,.5],[-17,-9,4],[-8,-8,6],[1,-8,6],[8,-9,1]],
+    [[22,-10,.5],[25,0,4],[25,6,4],[22,15,4],[17,25,1]]
+  ]) {
+    const curve = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p)))
+    mesh(card,new THREE.TubeGeometry(curve,16,.62,6),orange)
+    for (const [x,y] of [path[0],path.at(-1)]) b.pad(x,y)
+  }
   b.can(-30,27,4.8,silver)
   for (let i=0;i<6;i++) block(black,-30,27,5,1,16,7,i*Math.PI/6)
   b.finish()

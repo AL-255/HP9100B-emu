@@ -1,5 +1,7 @@
 # HP 9100B firmware emulator
 
+[Open the HP9100B Virtual Museum](https://al-255.github.io/HP9100B-emu/)
+
 This is an executable reconstruction of the two interacting state machines in
 the HP 9100B. One call to `Machine.tick()` advances the control board by one
 clock. Its outputs gate the main ROM, step registers, and issue read and
@@ -13,7 +15,27 @@ available drawings leave some bits ambiguous. **There is no verified
 [reconstruction notes](docs/reconstruction.md) for the choices that affect
 execution.
 
-## Try it
+## Operate the 3D calculator
+
+Drag to rotate and scroll to zoom. Click **2 ↑ 3 +** and look for
+**5** on the middle CRT row, the Y accumulator. The computer keyboard also
+works. Enter lifts the stack, Backspace clears X and Escape clears the
+calculator. Click a switch to change modes. In fixed-point mode, click
+the decimal wheel or scroll over it to change the displayed precision.
+
+**Keypad** uses the same running machine and is the default on small screens
+and browsers without WebGL 2. The power switch blanks the CRT and preserves
+memory for the current session. Reloading starts a fresh machine. The
+browser runs the Python emulator in a worker using Pyodide. Fixed-point
+rounding is approximate. The card reader and printer are unavailable.
+
+To explore the hardware, choose **Open lid**, then **Boards**. Select an
+assembly or click a board in the open machine. Opening the lid switches
+off power. Close it and flip the power switch to resume. The component layout is
+illustrative. See the [board notes](docs/schematics.md) for the wiring
+used by the emulator.
+
+## Run from the command line
 
 From the repository root, use Python 3.10 or newer. The emulator and tests
 use only the standard library.
@@ -92,6 +114,33 @@ coordinates, storage and nested returns. The longer command loads the
 two sides of HP diagnostic 09100-76501 into core and runs in radians.
 It checks the three pauses for each digit from 0 through 9 and the
 return to 0. One pass takes about 42 million emulated clocks.
+
+## Build and test the website
+
+With Node.js 24, npm and Python 3 installed, run from the repository root
+
+```sh
+npm ci --prefix model --ignore-scripts
+npm ci --prefix web --ignore-scripts
+npm --prefix web run build
+npm --prefix web start
+```
+
+Open [localhost:9101](http://127.0.0.1:9101/). The static site in
+`web/dist` includes the runtime, firmware, 3D viewer and Michroma font.
+Rebuild after editing the sources. To exercise the model and keypad in
+Chromium, use a second terminal from the repository root.
+
+```sh
+cd web
+npx playwright install --only-shell chromium
+npm test
+SITE_URL=https://al-255.github.io/HP9100B-emu/ npm test
+```
+
+[GitHub Actions](https://github.com/AL-255/HP9100B-emu/actions/workflows/pages.yml)
+runs the Python tests, HP diagnostic and browser checks on pull requests and
+pushes to `main`. Only successful builds from `main` publish to GitHub Pages.
 
 ## Sources and limits
 

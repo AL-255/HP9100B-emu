@@ -39,6 +39,9 @@ export class HP9100B extends THREE.Group {
     open = Boolean(open)
     if (!open) this.loading = null
     if (this.lidOpen === open) return Promise.resolve()
+    // Operate the same switch used by the front panel so the CRT and
+    // attached controller see the power change before the hood rises.
+    if (open && this.settings.power) this.setControl('power',false)
     if (open && !this.interior) {
       if (this.loading) return this.loading
       // A close request while the module is in flight cancels construction.
@@ -72,11 +75,23 @@ export class HP9100B extends THREE.Group {
     const axis = new THREE.Vector3(1,0,0)
     const rotations = samples.map(t =>
       new THREE.Quaternion().setFromAxisAngle(axis,lidAngle*ease(t)).toArray())
-    const clip = (name,values) => new THREE.AnimationClip(name,lidSeconds,[
-      new THREE.QuaternionKeyframeTrack(this.hinge.uuid+'.quaternion',
-        samples.map(t => t*lidSeconds),values.flat())
-    ])
-    return [...this.keyClips(),clip('Open lid',rotations),clip('Close lid',rotations.slice().reverse())]
+    const power = this.controls.get('power').part
+    const off = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-.47)
+    const screen = this.getObjectByName('Phosphor')
+    const clip = (name,values,opening) => {
+      // GLB has no switch handler. Hide the phosphor plane behind the black
+      // backing plate and animate the paddle as part of the lid action.
+      const start = opening && this.settings.power
+      return new THREE.AnimationClip(name,lidSeconds,[
+        new THREE.QuaternionKeyframeTrack(this.hinge.uuid+'.quaternion',
+          samples.map(t => t*lidSeconds),values.flat()),
+        new THREE.QuaternionKeyframeTrack(power.uuid+'.quaternion',[0,.08],
+          [...(start ? power.quaternion : off).toArray(),...off.toArray()]),
+        new THREE.VectorKeyframeTrack(screen.uuid+'.scale',[0,.04],
+          [start ? 1 : 0,start ? 1 : 0,1, 0,0,1],THREE.InterpolateDiscrete)
+      ])
+    }
+    return [...this.keyClips(),clip('Open lid',rotations,true),clip('Close lid',rotations.slice().reverse(),false)]
   }
 
   register(part, id, kind, legend, stroke = 5) {

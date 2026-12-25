@@ -49,23 +49,35 @@ try {
   assert.ok(await page.evaluate(async () => (await document.fonts.load('23px Michroma')).length))
   assert.equal(await page.locator('.credit a').last().getAttribute('href'), 'https://github.com/AL-255/HP9100B-emu')
 
-  // Click the actual meshes in the straight-on camera preset. Check the
-  // texture input as well as the independent text readout on the keypad.
+  assert.equal(await page.locator('[data-view=keyboard], header img').count(), 0)
+  // Project control surfaces into the default Overview camera. Use real
+  // pointer input to exercise picking and key travel at the chosen angle.
   const rows = () => page.evaluate(async () => (await import('./viewer.js')).model.rows)
   const idle = () => page.waitForFunction(() => document.querySelector('#status').textContent !== 'Running')
-  await page.locator('[data-view=keyboard]').click()
-  // The camera matrices used for picking are updated on the next render.
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-  for (const [x,y] of [[741,434], [560,471], [787,433], [650,472]]) {
-    await page.mouse.click(x,y) // 2 ↑ 3 +
+  const clickControl = async id => {
+    const [x,y] = await page.evaluate(async id => {
+      const {model,camera} = await import('./viewer.js')
+      const {part} = model.controls.get(id)
+      const point = part.position.clone()
+      if (id === 'digits') {
+        point.z += 22 // Top of the wheel, independent of rotation.
+        part.parent.localToWorld(point)
+      } else {
+        part.localToWorld(point.set(0,0,part.userData.kind === 'switch' ? 9 : 10.5))
+      }
+      point.project(camera)
+      return [(1 + point.x) * innerWidth/2, (1 - point.y) * innerHeight/2]
+    }, id)
+    await page.mouse.click(x,y)
   }
+  for (const id of ['2','UP','3','+']) await clickControl(id)
   await idle()
   assert.equal((await rows())[1], '+5.  +00')
-  await page.mouse.click(516,300) // Fixed point
-  await page.mouse.click(998,388) // Decimal wheel
+  await clickControl('format')
+  await clickControl('digits')
   await idle()
   assert.deepEqual(await rows(), ['+0.000', '+5.000', '+3.000'])
-  await page.mouse.click(732,302) // Power
+  await clickControl('power')
   await idle()
   assert.deepEqual(await rows(), ['', '', ''])
   await page.locator('#panel-view').click()
@@ -86,9 +98,39 @@ try {
   assert.ok(await page.locator('#inspector select option').count())
   await page.locator('#lid').click()
   await page.locator('#lid[aria-expanded=false]').waitFor()
+  await idle()
+  assert.deepEqual(await rows(), ['', '', ''])
+  await page.locator('#panel-view').click()
+  await page.locator('[data-switch=power]').click()
+  await idle()
   assert.equal((await rows())[1], '+7.  +00')
+  await page.close()
+
+  // Buffer a calculation during startup on a phone with WebGL disabled.
+  const phone = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true})
+  phone.on('pageerror', error => failures.push(error.message))
+  await phone.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : getContext.call(this, type, ...args)
+    }
+  })
+  let resume
+  const paused = new Promise(resolve => { resume = resolve })
+  await phone.route('**/firmware.json', async route => {
+    await paused
+    await route.continue()
+  })
+  await phone.goto(url, {waitUntil:'domcontentloaded'})
+  await phone.locator('[data-key="8"]').tap()
+  await phone.locator('[data-switch=format]').tap()
+  resume()
+  await phone.waitForFunction(() => document.querySelector('#reg-x').textContent === '+8.00')
+  assert.equal(await phone.locator('body').getAttribute('data-interface'), 'panel')
+  assert.equal(await phone.locator('#switcher').isVisible(), false)
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   assert.deepEqual(failures, [])
-  console.log('Passed 3D keys, switches, CRT, keypad, keyboard and lid checks at', url)
+  console.log('Passed 3D keys, switches, CRT, keypad, keyboard, lid and phone checks at', url)
 } finally {
   await browser?.close()
   if (server.listening) server.close()
