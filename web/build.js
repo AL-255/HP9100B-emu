@@ -35,7 +35,7 @@ for (const file of await readdir('../hp9100b')) {
 }
 await writeFile('dist/firmware.json', JSON.stringify(firmware))
 
-// Keep the lid electronics, board inspector and exporter lazy in the Pages build.
+// Load the electronics and GLB exporter only when requested.
 await build({
   absWorkingDir: process.cwd(), entryPoints: ['../model/viewer.js'],
   format: 'esm', bundle: true, splitting: true, minify: true,

@@ -62,7 +62,7 @@ scene.add(model)
 model.setDisplay('6.666666666 -01','1.732050807  00','3.141592653  00')
 
 // Only render on camera changes, input and mechanical travel.
-let pending = false, last = 0, inspector
+let pending = false, last = 0
 function invalidate() {
   if (pending) return
   pending = true
@@ -77,8 +77,7 @@ function invalidate() {
     fill.intensity = .47*opening
     scene.environmentIntensity = .27+.105*opening
     last = now
-    if (inspector) inspector.draw(renderer,now)
-    else renderer.render(scene,camera)
+    renderer.render(scene,camera)
   })
 }
 orbit.addEventListener('change',invalidate)
@@ -97,16 +96,9 @@ const openViews = {
   rear: [Math.PI,.24,.235,-.08,.68,.768]
 }
 const lidButton = document.querySelector('#lid')
-const boardButton = document.createElement('button')
-boardButton.dataset.view = 'boards'
-boardButton.textContent = 'Boards'
-boardButton.hidden = true
-document.querySelector('[data-view=inside]').after(boardButton)
-const hint = document.querySelector('#hint')
 lidButton.onclick = async () => {
   lidButton.disabled = true
   try {
-    if (inspector?.active) await new Promise(resolve => inspector.putBack(resolve))
     if (!model.lidOpen) lidButton.querySelector('span').textContent = 'Opening…'
     await model.setLidOpen(!model.lidOpen)
   } catch (error) {
@@ -118,17 +110,6 @@ lidButton.onclick = async () => {
 }
 model.addEventListener('lid', ({open}) => {
   hideTip()
-  inspector?.dispose()
-  inspector = null
-  boardButton.hidden = true
-  if (open) {
-    const {cards} = model.interior
-    import('./inspect.js').then(({createInspector}) => {
-      if (!model.lidOpen || model.interior?.cards !== cards || !cards.size || inspector) return
-      inspector = createInspector({cards,scene,camera,orbit,invalidate,selectView})
-      boardButton.hidden = false
-    })
-  }
   lidButton.querySelector('span').textContent = open ? 'Close lid' : 'Open lid'
   lidButton.setAttribute('aria-expanded',String(open))
   document.querySelector('[data-view=inside]').hidden = !open
@@ -137,26 +118,10 @@ model.addEventListener('lid', ({open}) => {
 })
 
 const buttons = document.querySelectorAll('[data-view]')
-let view = 'overview', priorView
-function selectView(name,id) {
-  if (name === 'return') name = priorView ?? 'manual'
-  if (inspector?.active) {
-    if (!name || name === 'boards') return
-    return inspector.putBack(() => selectView(name))
-  }
-  if (name === 'boards' && !inspector) return
-  if (name === 'manual') name = null
-  if (name === 'boards') priorView = view
+let view = 'overview'
+function selectView(name) {
   view = name
-  if (hint) hint.textContent = model.lidOpen && !['boards','rear','keyboard'].includes(name)
-    ? 'Hover over a board · Click to inspect' : 'Drag to orbit · Scroll to zoom'
   buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view === name)))
-  if (name === 'boards') {
-    if (model.lidProgress < 1) model.update(2)
-    model.updateMatrixWorld()
-    return inspector.show(id)
-  }
-  inspector?.highlight(null)
   if (name) {
     frameView(name)
     invalidate()
@@ -193,8 +158,7 @@ function resize() {
   renderer.setSize(width,height,false)
   camera.aspect = width/height
   camera.updateProjectionMatrix()
-  if (inspector?.active) inspector.fit()
-  else selectView(view)
+  selectView(view)
   invalidate()
 }
 addEventListener('resize',resize)
@@ -216,12 +180,11 @@ for (const {part} of model.controls.values()) {
 // Only the foremost surface can be actuated, including after orbiting behind the case.
 const ray = new THREE.Raycaster()
 function pick(e) {
-  if (inspector?.active) return
   const bounds = canvas.getBoundingClientRect()
   ray.setFromCamera({x:(e.clientX-bounds.left)/bounds.width*2-1,
     y:1-(e.clientY-bounds.top)/bounds.height*2},camera)
   let part = ray.intersectObject(model)[0]?.object
-  while (part && !part.userData.kind && !part.userData.card) part = part.parent
+  while (part && !part.userData.kind) part = part.parent
   return part?.userData
 }
 
@@ -239,7 +202,6 @@ function release(source) {
 const tip = document.querySelector('output')
 function hideTip() {
   tip.hidden = true
-  inspector?.highlight(null)
   canvas.style.cursor = ''
 }
 orbit.addEventListener('change',hideTip)
@@ -247,13 +209,6 @@ canvas.addEventListener('pointermove', e => {
   if (e.buttons || e.pointerType === 'touch') return
   const hit = pick(e)
   if (!hit) return hideTip()
-  if (hit.card) {
-    if (!inspector || model.lidProgress < 1) return hideTip()
-    tip.hidden = true
-    canvas.style.cursor = 'pointer'
-    return inspector.highlight(hit.card,e)
-  }
-  inspector?.highlight(null)
   canvas.style.cursor = 'pointer'
   tip.textContent = hit.legend.replace('\n',' ')
   tip.hidden = false
@@ -261,41 +216,21 @@ canvas.addEventListener('pointermove', e => {
   tip.style.top = Math.max(48,e.clientY-12)+'px'
 })
 canvas.addEventListener('pointerleave',hideTip)
-let boardPress
 canvas.addEventListener('pointerdown', e => {
   hideTip()
-  boardPress = null
   if (e.button !== 0) return
   const hit = pick(e)
-  if (!hit) return
-  if (hit.card) {
-    if (inspector && model.lidProgress === 1 && e.isPrimary)
-      boardPress = {id:hit.card.id, x:e.clientX,y:e.clientY}
-    return // Leave dragging available to OrbitControls.
-  }
+  if (!hit?.kind) return
   e.stopImmediatePropagation()
   canvas.setPointerCapture(e.pointerId)
   if (hit.kind === 'wheel' && e.shiftKey) model.setControl('digits',model.settings.digits-1)
   else hold(e.pointerId,hit.id)
 },true)
-canvas.addEventListener('click', e => {
-  if (boardPress && Math.hypot(e.clientX-boardPress.x,e.clientY-boardPress.y) < 5 &&
-      pick(e)?.card?.id === boardPress.id) selectView('boards',boardPress.id)
-  boardPress = null
-})
 for (const event of ['pointerup','pointercancel','lostpointercapture']) {
   canvas.addEventListener(event,e => release(e.pointerId),true)
 }
-let galleryWheel = 0
 canvas.addEventListener('wheel',e => {
   hideTip()
-  if (inspector?.active && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-    e.preventDefault()
-    e.stopImmediatePropagation()
-    if (e.timeStamp-galleryWheel > 350) inspector.step(Math.sign(e.deltaX))
-    galleryWheel = e.timeStamp
-    return
-  }
   if (pick(e)?.kind !== 'wheel') return
   e.preventDefault()
   e.stopImmediatePropagation()
@@ -306,12 +241,6 @@ const keys = {Enter:'UP', Escape:'CLR', Backspace:'CLRX', '.':'DEC', '+':'+', '-
 addEventListener('keydown',e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.target.tagName === 'SELECT') return
-  if (inspector?.active) {
-    if (e.key === 'Escape') selectView('return')
-    if (e.key === 'ArrowLeft') inspector.step(-1)
-    if (e.key === 'ArrowRight') inspector.step(1)
-    return
-  }
   if (e.target.tagName === 'BUTTON' && e.key === 'Enter') return
   const id = /^[0-9a-f]$/.test(e.key) ? e.key : keys[e.key]
   if (!id) return
@@ -326,7 +255,19 @@ document.querySelector('#save').onclick = async () => {
   // A closed export is deliberately exterior-only. Never load electronics
   // as a side effect of saving a model.
   const animations = model.interior ? model.animationClips() : model.keyClips()
-  const data = await new GLTFExporter().parseAsync(model,{binary:true,animations})
+  const exporter = new GLTFExporter()
+  // Three r164 writes the internal name "channel" for packed PBR maps.
+  // Use the glTF texCoord property, as it already does for diffuse maps.
+  exporter.register(() => ({
+    writeMaterial(_,def) {
+      const map = def.pbrMetallicRoughness?.metallicRoughnessTexture
+      if (map?.channel !== undefined) {
+        map.texCoord = map.channel
+        delete map.channel
+      }
+    }
+  }))
+  const data = await exporter.parseAsync(model,{binary:true,animations})
   const a = document.createElement('a')
   a.download = 'HP9100B.glb'
   a.href = URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}))

@@ -29,10 +29,10 @@ memory for the current session. Reloading starts a fresh machine. The
 browser runs the Python emulator in a worker using Pyodide. Fixed-point
 rounding is approximate. The card reader and printer are unavailable.
 
-To explore the hardware, choose **Open lid**, then **Boards**. Select an
-assembly or click a board in the open machine. Opening the lid switches
-off power. Close it and flip the power switch to resume. The component layout is
-illustrative. See the [board notes](docs/schematics.md) for the wiring
+To explore the hardware, choose **Open lid**, then **Inside**. Drag to
+orbit the assembled chassis, or zoom in to see the boards in place. Opening
+the lid switches off power. Close it and flip the power switch to resume.
+The component layout is illustrative. See the [board notes](docs/schematics.md) for the wiring
 used by the emulator.
 
 ## Follow the flowchart

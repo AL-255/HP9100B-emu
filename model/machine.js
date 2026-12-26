@@ -31,7 +31,7 @@ export class HP9100B extends THREE.Group {
     this.lidOpen = false
     this.lidProgress = 0
     addCase(lid)
-    this.paintCRT = addDisplay(this,lid)
+    this.crt = addDisplay(this,lid)
     this.setDisplay(...this.rows)
   }
 
@@ -41,7 +41,12 @@ export class HP9100B extends THREE.Group {
     if (this.lidOpen === open) return Promise.resolve()
     // Operate the same switch used by the front panel so the CRT and
     // attached controller see the power change before the hood rises.
-    if (open && this.settings.power) this.setControl('power',false)
+    if (open) {
+      // Opening interlocks the display even during residual afterglow.
+      this.crt.power(false,this.rows,true)
+      if (this.settings.power) this.setControl('power',false)
+      else this.dispatchEvent({type:'display'})
+    }
     if (open && !this.interior) {
       if (this.loading) return this.loading
       // A close request while the module is in flight cancels construction.
@@ -104,7 +109,7 @@ export class HP9100B extends THREE.Group {
 
   setDisplay(z,y,x) {
     this.rows = [z,y,x]
-    this.paintCRT(this.rows,this.settings.power)
+    this.crt.write(this.rows)
     this.dispatchEvent({type:'display'})
   }
 
@@ -120,7 +125,11 @@ export class HP9100B extends THREE.Group {
       throw new Error('Use press/release for momentary keys')
     }
     this.settings[id] = value
-    if (id === 'power' && this.paintCRT) this.setDisplay(...this.rows)
+    if (id === 'power' && this.crt) {
+      const instant = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      this.crt.power(value,this.rows,instant)
+      this.dispatchEvent({type:'display'})
+    }
     if (emit) this.dispatchEvent({type:'change', id, value})
   }
 
@@ -162,7 +171,7 @@ export class HP9100B extends THREE.Group {
     this.lidProgress += THREE.MathUtils.clamp(goal-this.lidProgress,-delta,delta)
     this.hinge.rotation.x = lidAngle*ease(this.lidProgress)
     if (!goal && this.lidProgress === 0 && this.interior) this.unloadInterior()
-    let moving = this.lidProgress !== goal
+    let moving = this.crt.update(seconds) || this.lidProgress !== goal
     for (const control of this.controls.values()) {
       const {part, held, rest, stroke} = control
       if (part.userData.kind !== 'button') continue

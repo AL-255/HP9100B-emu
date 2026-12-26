@@ -2,38 +2,50 @@ import * as THREE from 'three'
 import { banks } from './layout.js'
 import { box, cylinder, finish, group, label, material, mesh, plate, texture } from './parts.js'
 
-// Successive cross sections from skirt to dished finger surface. The legend
-// projects along the stem axis so it stays on the curved part when pressed.
+// The skirt fits the square switch opening. The shoulder rolls into a
+// much rounder fingertip well with a narrow polished lip. Polar sampling
+// keeps the edges continuous where the side changes into a corner.
 function keyShape() {
   const pos = [], uv = [], color = [], faces = []
-  const rings = [ // half width, corner radius, height, ambient shading
-    [9.75,2,-3,.12], [9.75,2,1,.38], [9.4,2.4,5,.81],
-    [8.8,3.1,9.7,.98], [8.55,3.25,10.45,1], [8.1,3.4,10.93,1],
-    [7.5,3.4,11.07,1], [6.4,3,10.95,1], [4,2,10.6,1], [1,.8,10.5,1]
+  // Half width, superellipse exponent, height at the axis, ambient shading.
+  const rings = [
+    [9.76,8,-3,.12],[9.76,8,.3,.32],[9.7,7.6,2.5,.57],
+    [9.55,7,4.5,.75],[9.28,6.3,6.3,.86],[8.9,5.5,7.87,.93],
+    [8.45,4.7,9.14,.97],[7.99,4.1,10.06,.99],[7.65,3.7,10.6,1],
+    [7.45,3.45,10.87,1],[7.29,3.28,11.01,1],[7.14,3.18,11.09,1],
+    [6.99,3.12,11.115,1],[6.82,3.08,11.1,1]
   ]
-  const count = 28
-  for (const [s,r,h,shade] of rings) {
+  const count = 64
+  const dish = r => 10.39 + .0146*r*r
+  for (const r of [6.58,6.2,5.6,4.9,4.1,3.3,2.5,1.7,.9,.38]) {
+    rings.push([r,2+1.05*r/6.6,dish(r),1])
+  }
+  for (const [s,exponent,h,shade] of rings) {
     const start = pos.length/3
     for (let i = 0; i < count; i++) {
-      const corner = Math.floor(i/7)
-      const angle = (corner + i%7/6)*Math.PI/2
-      const x = (corner === 0 || corner === 3 ? s-r : r-s) + r*Math.cos(angle)
-      const y = (corner < 2 ? s-r : r-s) + r*Math.sin(angle)
-      const j = start+i, k = start+(i+1)%count
-      pos.push(x, y*.97, h)
-      uv.push(.5+x/16, .5+y/16)
+      const angle = i*Math.PI*2/count
+      const a = Math.cos(angle), b = Math.sin(angle)
+      const r = s/(Math.abs(a)**exponent+Math.abs(b)**exponent)**(1/exponent)
+      const x = r*a, y = r*b
+      // A spherical well rises a little further at its four corners.
+      const crown = Math.max(0,Math.min(1,(h-8)/2.3))*(dish(r)-dish(s))
+      pos.push(x,y*.97,h+crown)
+      uv.push(.5+x/15.4,.5+y/15.4)
       color.push(shade,shade,shade)
-      if (start) faces.push(j-count,k-count,k, j-count,k,j)
+      if (start) {
+        const j = start+i, k = start+(i+1)%count
+        faces.push(j-count,k-count,k, j-count,k,j)
+      }
     }
   }
   const end = pos.length/3-count
   for (let i = 1; i < count-1; i++) {
-    faces.push(end, end+i, end+i+1, 0, i+1, i)
+    faces.push(end,end+i,end+i+1,0,i+1,i)
   }
   const shape = new THREE.BufferGeometry()
-  shape.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  shape.setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
-  shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  shape.setAttribute('position', new THREE.Float32BufferAttribute(pos,3))
+  shape.setAttribute('color', new THREE.Float32BufferAttribute(color,3))
+  shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2))
   shape.setIndex(faces)
   shape.computeVertexNormals()
   return shape
