@@ -110,6 +110,7 @@ class Controller:
     def _save(self):
         if self._checkpoint is None:
             self._checkpoint = deepcopy(self.cpu)
+            self._saved_branch = self._branch
             self._deadline = self.cpu.ticks + 500000
 
     def _rollback(self):
@@ -120,6 +121,7 @@ class Controller:
         self.cpu = self._checkpoint
         self._checkpoint = self._cycle = self._key = None
         self._main = self.cpu.pc
+        self._branch = self._saved_branch
         self._change("digits", self.settings["digits"])
 
     def _clock(self):
@@ -149,15 +151,28 @@ class Controller:
         if cpu.pc == POLL and self._cycle is None:
             self._checkpoint = None
 
-    def _step(self, level):
+    def _step(self, level, count):
+        if type(count) is not int or not 1 <= count <= 20:
+            raise ValueError("Expected an integer step count from 1 to 20.")
         if not self.stepping or not self.settings["power"]:
-            return "Switch the calculator on and open Flow Chart first."
-        self._save()
-        self._clock()
-        if level == "main":
-            while self.cpu.control != 0:
-                self._clock()
-        return ""
+            raise ValueError("Switch the calculator on and open Flow Chart first.")
+        trail = dict(control=[], main=[]) if count > 1 else None
+        for i in range(count):
+            # A keyboard poll can close a checkpoint partway through a batch.
+            self._save()
+            self._clock()
+            if level == "main":
+                while self.cpu.control != 0:
+                    self._clock()
+            if trail is not None:
+                if level == "control":
+                    trail["control"].append((f"{self.cpu.control:02o}", 0))
+                if self.cpu.control == 0:
+                    trail["main"].append((label(self._main), self._branch))
+                    # A later control tick may leave a destructive read open.
+                    if level == "control" and i + 1 < count:
+                        self._capture_display()
+        return trail
 
     def _finish(self):
         # Leaving the debugger halfway through a read must let the write-back
@@ -177,12 +192,15 @@ class Controller:
                     core=cpu.core.snapshot().translate(_CORE_ALPHABET).decode("ascii"),
                     test=word.test, signals=word.signals, lines=ROPE[cpu.control])
 
-    def _rows(self):
+    def _capture_display(self):
         # Between A clocks a cell can be temporarily clear after IRDM.
         # Keep the last complete registers, including both possible top
         # rows, so switches can still change the display mid-instruction.
+        self._display = {name: self.cpu.core.read_register(name) for name in "XYZP"}
+
+    def _rows(self):
         if self.cpu.control == 0:
-            self._display = {name: self.cpu.core.read_register(name) for name in "XYZP"}
+            self._capture_display()
         if not self.settings["power"]:
             return ["", "", ""]
         places = None
@@ -201,6 +219,7 @@ class Controller:
         """Handle a JSON request and return a complete panel snapshot."""
         message = ""
         busy = False
+        trail = None
         try:
             match json.loads(message_json):
                 case {"type": "init"}:
@@ -221,8 +240,8 @@ class Controller:
                     self.stepping = enabled
                     if not enabled:
                         self._finish()
-                case {"type": "step", "level": ("main" | "control") as level}:
-                    message = self._step(level)
+                case {"type": "step", "level": ("main" | "control") as level} as request:
+                    trail = self._step(level, request.get("count", 1))
                 case {"type": "finish"}:
                     self._finish()
                 case _:
@@ -235,6 +254,9 @@ class Controller:
             message = str(exc)
         except (KeyError, ValueError) as exc:
             message = str(exc)
+        flow = self._flow()
+        if trail is not None:
+            flow["trail"] = trail
         return json.dumps(dict(rows=self._rows(), ticks=self.cpu.ticks,
                                error=self.settings["power"] and self.cpu.error,
-                               settings=self.settings, flow=self._flow(), message=message, busy=busy))
+                               settings=self.settings, flow=flow, message=message, busy=busy))

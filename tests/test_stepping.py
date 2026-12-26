@@ -54,6 +54,77 @@ class SteppingTests(unittest.TestCase):
             self.assertEqual(state["flow"]["main"], "0001")
             self.assertEqual(state["flow"]["control"], "00")
 
+    def test_step_count_validation_and_single_step_shape(self):
+        before = self.send("debug", enabled=True)
+        for count in (0, -1, 21, True, 1.5, "2", None):
+            with self.subTest(count=count):
+                self.send("step", level="control", count=count, rejected=True)
+                self.assertEqual(self.send("init"), before)
+        state = self.send("step", level="control", count=1)
+        self.assertEqual(state["ticks"], before["ticks"] + 1)
+        self.assertNotIn("trail", state["flow"])
+        self.assertNotIn("trail", self.send("step", level="main")["flow"])
+
+    def test_mixed_batches_match_single_steps_across_keyboard_polls(self):
+        for mode in (True, False):
+            self.panel = Controller()
+            single = Controller()
+            for kind, fields in [("change", dict(id="mode", value=mode)),
+                                 ("debug", dict(enabled=True)), ("key", dict(id="7"))]:
+                self.send(kind, **fields)
+                single.dispatch(json.dumps(dict(type=kind, **fields)))
+
+            # Alternate complete instructions with partial control sequences.
+            # This also exercises the consecutive 2603 visits in PROGRAM.
+            polls = 0
+            for i in range(256):
+                level, count = [("main", 20), ("control", 7),
+                                ("control", 20), ("main", 19)][i % 4]
+                command = json.dumps(dict(type="step", level=level))
+                expected = dict(control=[], main=[])
+                for _ in range(count):
+                    last = json.loads(single.dispatch(command))
+                    flow = last["flow"]
+                    if level == "control":
+                        expected["control"].append([flow["control"], 0])
+                    if flow["control"] == "00":
+                        expected["main"].append([flow["main"], flow["branch"]])
+                        polls += flow["main"] == "0301"
+                result = self.send("step", level=level, count=count)
+                self.assertEqual(result["flow"].pop("trail"), expected)
+                self.assertEqual(result, last)
+                if i == 0:
+                    refused = self.send("key", id="8", rejected=True)
+                    self.assertTrue(refused["busy"])
+                    self.assertEqual(refused["flow"], flow)
+                if polls >= 2:
+                    break
+            self.assertEqual(polls, 2)
+            self.assertIsNone(result["flow"]["key"])
+            self.assertEqual(self.send("finish"), json.loads(single.dispatch('{"type":"finish"}')))
+
+    def test_control_batch_preserves_last_completed_display(self):
+        self.send("debug", enabled=True)
+        self.send("key", id="7")
+        for _ in range(5):
+            before = self.send("step", level="control", count=20)
+        # Clock 104 writes X.D9. Clock 107 ends with the next read open.
+        after = self.send("step", level="control", count=7)
+        self.assertIn("IWTM", after["flow"]["lines"])
+        self.assertNotEqual(before["rows"][2], after["rows"][2])
+        self.assertEqual(after["rows"][2], "+7.  +00")
+        self.assertEqual(self.send("change", id="format", value=True)["rows"][2], "+7.00")
+
+    def test_failed_batch_rolls_back_without_trail(self):
+        before = self.send("debug", enabled=True)
+        self.send("key", id="7")
+        self.panel._deadline = self.panel.cpu.ticks + 3
+        result = self.send("step", level="control", count=20, rejected=True)
+        self.assertIn("limit", result["message"].lower())
+        self.assertEqual(result["flow"], before["flow"])
+        self.assertEqual(self.send("init"), before)
+        self.assert_key(None)
+
     def test_branch_is_sampled_before_rejoining_at_same_address(self):
         for flag in (0, 1):
             self.panel = Controller()
