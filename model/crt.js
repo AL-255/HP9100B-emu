@@ -46,16 +46,15 @@ export function registerGlyphs(text, program = false) {
   return marks
 }
 
-function drawRegisters(ctx, rows, program) {
-  ctx.clearRect(0,0,1024,448)
+function drawRegisters(ctx, rows, fading=false) {
   ctx.save()
   ctx.lineCap = ctx.lineJoin = 'round'
-  ctx.strokeStyle = '#83ff99'
-  ctx.shadowColor = '#35ff608c'
-  ctx.shadowBlur = 4
+  ctx.strokeStyle = fading ? '#53eb74' : '#83ff99'
+  ctx.shadowColor = fading ? '#38ff59dd' : '#35ff608c'
+  ctx.shadowBlur = fading ? 8 : 4
   ctx.lineWidth = 3
-  rows.forEach((text,row) => {
-    for (const [glyph, x] of registerGlyphs(text, program)) {
+  rows.forEach((marks,row) => {
+    for (const [glyph, x] of marks) {
       ctx.setTransform(1.49,0,-.22,1.49,148+48*x,64+130*row)
       ctx.stroke(new Path2D(paths[glyph]))
     }
@@ -82,7 +81,8 @@ export function crtDisplay(map, settings) {
   const residue = layer(1024,448)
   const halo = layer(512,224)
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
-  let powered = true, started = false, previous
+  let powered = true, started = false, previous, lit
+  const persistence = .72
   let time = 0, duration = 0, tail = 0, needsHalo = true
   let focus = 0, glow = 0, initialFocus = 0, initialGlow = 0
 
@@ -122,21 +122,43 @@ export function crtDisplay(map, settings) {
     }
   }
 
+  // A new reading excites only the positions it scans. Store the outgoing
+  // glyphs on a separate layer, retaining older traces at their current
+  // brightness even if several keys are pressed during the decay.
+  function afterglow(next) {
+    const outgoing = lit.map((marks, row) => marks.filter(([glyph, x]) =>
+      !next[row].some(([symbol, position]) => symbol === glyph && position === x)))
+    if (!outgoing.some(marks => marks.length)) return
+    if (tail) {
+      residue.globalCompositeOperation = 'destination-in'
+      residue.globalAlpha = tail / persistence
+      residue.fillRect(0,0,1024,448)
+      residue.globalCompositeOperation = 'source-over'
+    } else {
+      residue.clearRect(0,0,1024,448)
+    }
+    residue.globalAlpha = focus
+    drawRegisters(residue,outgoing,true)
+    residue.globalAlpha = 1
+    tail = persistence
+  }
+
   function write(rows) {
     if (!powered) return
     const reading = [settings.mode, ...rows].join('\n')
     // Repeated firmware clocks usually don't change a single stroke.
     if (reading === previous) return
+    const next = rows.map(text => registerGlyphs(text, !settings.mode))
     if (!started && rows.some(Boolean)) {
       started = true
       transition(true, reduced?.matches)
     } else if (previous && !reduced?.matches && focus > 0) {
-      residue.clearRect(0,0,1024,448)
-      residue.drawImage(scan.canvas,0,0)
-      tail = .55*focus
+      afterglow(next)
     }
     previous = reading
-    drawRegisters(scan,rows,!settings.mode)
+    lit = next
+    scan.clearRect(0,0,1024,448)
+    drawRegisters(scan,lit)
     needsHalo = true
     paint()
     return true
@@ -161,8 +183,8 @@ export function crtDisplay(map, settings) {
   function update(seconds) {
     if (!duration && !tail) return false
     if (tail) {
-      tail *= Math.exp(-7*seconds)
-      if (tail < .005) tail = 0
+      tail *= Math.exp(-3.5*seconds)
+      if (tail < .012) tail = 0
     }
     if (duration) {
       time += seconds

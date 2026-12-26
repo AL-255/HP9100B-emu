@@ -216,13 +216,17 @@ try {
     const ctx = model.getObjectByName('Phosphor').material.map.image.getContext('2d')
     function sample(seconds) {
       model.update(seconds)
-      return Array.from(ctx.getImageData(165,64,1,1).data)
+      return Array.from(ctx.getImageData(154,64,1,1).data)
     }
     model.setDisplay('+8.  +00','','')
     const lit = sample(4)
-    model.setDisplay('','','')
-    const ghost = sample(.05)
-    const dark = sample(1)
+    model.setDisplay('+1.  +00','','')
+    const ghost = sample(.15)
+    // The top bar of the previous 8 still glows when another digit
+    // changes. It must keep fading without resetting to full brightness.
+    model.setDisplay('+1.1  +01','','')
+    const residual = sample(.25)
+    const dark = sample(1.5)
     model.setDisplay('+8.  +00','','')
     sample(1)
     model.setControl('power',false,false)
@@ -231,11 +235,11 @@ try {
     model.setControl('power',true,false)
     const warm = sample(1.4)
     const ready = sample(2.4)
-    return {lit,ghost,dark,fading,off,warm,ready}
+    return {lit,ghost,residual,dark,fading,off,warm,ready}
   })
   assert.ok(beam.lit[1] > beam.lit[0] && beam.lit[1] > beam.lit[2])
   assert.deepEqual(beam.lit, beam.ready)
-  assert.deepEqual(beam.off, beam.dark)
+  assert.ok(beam.ghost[1] > beam.residual[1] && beam.residual[1] > beam.dark[1])
   for (const sample of [beam.ghost, beam.fading, beam.warm]) {
     assert.ok(sample[1] > beam.dark[1] && sample[1] < beam.lit[1], JSON.stringify(beam))
   }
