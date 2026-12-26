@@ -18,6 +18,8 @@ Once the lid seats, the viewer detaches the electronics from the scene. When mem
 
 The casing, dished keycaps, key travel and opening angle are visual estimates. Some boards are compressed to fit the chassis. The traces follow visible copper on the photographed faces. Component placement and obscured areas remain approximate. The model omits undocumented rear traces and internal routing. It has no electrically verified PCB layout. The underside is a plain panel with four rubber feet. The optional printer and external cables are omitted. The standalone viewer starts with sample CRT readings and has no arithmetic or magnetic card simulation.
 
+Above the diagonal crease, both side walls lean inward about 12° from vertical. The lower walls keep their original 1.6° slope.
+
 ![Closed HP 9100B rendered from the exported GLB](preview.jpg)
 
 ![Rounded keyboard edges and dished key tops](keys.jpg)

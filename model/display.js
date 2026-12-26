@@ -25,7 +25,8 @@ export function addDisplay(model, lid) {
   const hood = group(lid,'Display hood',0,4,-13)
   // Keep the front at Z=21. The casting already closes the back at Z=15,
   // so recess this plate's rear face to Z=17 to leave a single visible skin.
-  box(hood,black,350,94,4,0,145,32,2)
+  // Leave clearance at both upper corners under the sloping shoulders.
+  box(hood,black,344,94,4,0,145,32,2)
   box(hood,black,331,14,16,0,189,46,2)
   // A dark baffle behind the ribs shields the CRT from overhead light.
   box(hood,black,328,11,2,0,192,56,.5)

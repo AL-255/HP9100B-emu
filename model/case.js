@@ -5,9 +5,11 @@ const mirror = ([x,y,z]) => [-x,y,z]
 const across = p => [mirror(p),p]
 const samples = (n, fn) => Array.from({length:n+1}, (_,i) => fn(i/n))
 
-// Above the diagonal parting line each cheek leans towards the centre.
+// Keep the lower skirt at its original width. At the diagonal crease
+// the draft changes from 1.6° to just under 12° from vertical.
+const creaseY = z => 95.5 - .146*z
 function flank(y,z) {
-  const draft = .028*(y-31) + .114*Math.max(0,y + .146*z - 95.5)
+  const draft = .028*(y-31) + .18*Math.max(0,y-creaseY(z))
   return [203-draft,y,z]
 }
 
@@ -35,7 +37,7 @@ function castProfile() {
   edge(front,31,241,15.5,31,229)
   edge(front,31.3,241.7,15.5,31.3,229.6)
   edge(front,32,242,15.5,32,230)
-  edge(front,62.4,240.6,15,62.15,228.4)
+  edge(front,62.4,240.6,15,creaseY(228.4),228.4)
   edge(front,63.3,240.3,15,62.55,228)
   edge(front,71.8,234.2,14.3,63.3,221)
   edge(front,72.65,233,14.2,63.65,219.6)
@@ -65,18 +67,19 @@ function castProfile() {
     edge(x,y,z,5.25-1.25*t,y+11*normal.x,z-11*normal.y)
   }
 
-  // Fan the thin visor lip into the wider radius on the side of the lid.
+  // Roll the thin visor lip into the shoulder. Keep the outer curve
+  // inside the inclined side plane all the way around the corner.
   edge(177,161,65.6,4,157,54.5)
   const turn = rows.length
   const brow = shoulder([159,204.6,48],[162,204.45,48],flank(183,38))
   for (let i = 0; i < brow.length; i++) {
     const a = i*Math.PI/(2*(brow.length-1)), s = Math.sin(a), c = Math.cos(a)
     const lip = [159+15*c,187+15*s,60-3.2*s]
-    const rim = new THREE.Vector3(159+19*c,187+19*s,60-4.1*s)
+    const rim = new THREE.Vector3(159+17*c,187+19*s,60-4.1*s)
     const end = new THREE.Vector3(...brow.at(-1-i))
     const arc = new THREE.CubicBezierCurve3(rim,
-      rim.clone().add(new THREE.Vector3(6*c,-.5*s,-2.7*s)),
-      end.clone().add(new THREE.Vector3(-.25*c,1.8-1.3*s,9-6.3*s)), end)
+      rim.clone().add(new THREE.Vector3(4.5*c,-.5*s,-2.7*s)),
+      end.clone().add(new THREE.Vector3(-.65*c,1.8-1.3*s,9-6.3*s)), end)
     rows.push([lip,...arc.getPoints(12).map(v => v.toArray())])
   }
   const crest = rows.length-1
@@ -97,7 +100,7 @@ function castProfile() {
   edge(181.5,147,-210,3,133,-208)
   const slots = rows.length-1
   edge(181.5,144,-217,4,132,-212)
-  edge(181.5,139,-223,4,126.89,-215)
+  edge(181.5,139,-223,4,creaseY(-215),-215)
   edge(181.5,133,-227,5,125,-217)
   edge(181.5,126,-229,6,120,-218)
   edge(181.5,107,-232.9,6.5,104,-221)
@@ -123,7 +126,7 @@ function crown([x,y,z],rise) {
   })
 }
 
-function closeSide(shell, paint, edge, rear) {
+function closeSide(shell, paint, edge, rear, walls) {
   // Split at the diagonal, preserving the long, straight change in draft.
   const front = 3
   const upper = edge.slice(front,rear+1)
@@ -135,7 +138,9 @@ function closeSide(shell, paint, edge, rear) {
     geo.setAttribute('position',new THREE.Float32BufferAttribute(loop.flat(),3))
     geo.setIndex(loop[0][0] > 0 ? faces.reverse() : faces)
     geo.computeVertexNormals()
-    mesh(shell,geo,paint).receiveShadow = false
+    const wall = mesh(shell,geo,paint)
+    wall.receiveShadow = false
+    walls.add(wall)
   }
 }
 
@@ -177,6 +182,7 @@ export function addCase(root) {
   loft(shell,paint,[...lip.slice(1).map(p => crown(p,4)),...slope])
   loft(shell,paint,rows.slice(slots+2).map(([p]) => crown(p,0)))
   addFlange(shell,paint,rows[0],rows.at(-1))
+  const walls = new Set()
   for (const side of [1,-1]) {
     const reflect = row => side === 1 ? row : row.map(mirror)
     const cheek = rows.map(reflect)
@@ -188,10 +194,10 @@ export function addCase(root) {
     loft(shell,shade,aperture.map(reflect),side < 0)
     const sideRows = [...cheek.slice(0,turn),...cheek.slice(crest+1)]
     const rear = sideRows.indexOf(cheek[slots+2])
-    closeSide(shell,paint,sideRows.map(row => row.at(-1)),rear)
+    closeSide(shell,paint,sideRows.map(row => row.at(-1)),rear,walls)
   }
   addExhaust(shell,paint,rows.slice(slots,slots+3))
-  blendPatches(shell,paint)
+  blendPatches(shell,paint,walls)
   enamel(shell,paint)
   // The casting and dark CRT baffle are visible from inside when raised.
   for (const part of shell.children) part.material.side = THREE.DoubleSide
@@ -221,25 +227,35 @@ function addExhaust(shell,paint,bend) {
 
 // The roof, brow and shoulders are swept along different axes. Blend
 // normals only at matching seams, retaining the sharp diagonal on each side.
-function blendPatches(shell,paint) {
+function blendPatches(shell,paint,walls) {
   const seams = new Map()
   for (const part of shell.children) {
-    if (part.material !== paint || !part.receiveShadow) continue
+    if (part.material !== paint) continue
+    const wall = walls.has(part)
     const {position,normal} = part.geometry.attributes
     for (let i = 0; i < position.count; i++) {
       const key = new THREE.Vector3().fromBufferAttribute(position,i).toArray()
         .map(v => Math.round(v*1000)).join(',')
       if (!seams.has(key)) seams.set(key,[])
-      seams.get(key).push({normal,i,dir:new THREE.Vector3().fromBufferAttribute(normal,i)})
+      seams.get(key).push({normal,i,wall,dir:new THREE.Vector3().fromBufferAttribute(normal,i)})
     }
   }
   for (const seam of seams.values()) {
     if (seam.length === 1) continue
-    for (const {normal,i,dir} of seam) {
+    for (const {normal,i,dir,wall} of seam) {
+      if (wall) continue
+      // The shoulder ends tangent to the wall. Use that plane's normal
+      // at the join without smoothing across the diagonal crease.
       const sum = new THREE.Vector3()
-      for (const v of seam) if (dir.dot(v.dir) > .86) sum.add(v.dir)
-      sum.normalize()
-      normal.setXYZ(i,sum.x,sum.y,sum.z)
+      let tangent
+      for (const v of seam) {
+        const dot = dir.dot(v.dir)
+        if (dot <= .86) continue
+        if (!v.wall) sum.add(v.dir)
+        else if (!tangent || dot > dir.dot(tangent)) tangent = v.dir
+      }
+      const n = tangent ?? sum.normalize()
+      normal.setXYZ(i,n.x,n.y,n.z)
     }
   }
 }
