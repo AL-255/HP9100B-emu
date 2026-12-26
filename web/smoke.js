@@ -112,8 +112,8 @@ try {
     await page.getByRole('button', {name:'Flow Chart', exact:true}).click()
     await page.waitForFunction(start => Number(document.querySelector('#status').title.replace(/\D/g,'')) >= start+5, before)
     assert.equal(await stride.inputValue(), 'control')
-    assert.equal(await delay.inputValue(), '0.0167')
     assert.equal(await page.locator('#delay-value').textContent(), '0.0167 s')
+    assert.match(await delay.getAttribute('aria-valuetext'), /60 steps per second/)
     assert.equal(await slow.getAttribute('aria-pressed'), 'true')
     await slow.click()
     await idle()
@@ -130,11 +130,57 @@ try {
   assert.equal(await latches.count(), 8)
   assert.deepEqual((await latches.allTextContents()).slice(0,2), ['03','01'])
   await page.locator('#inspect').click()
+  const checkInspector = async () => {
+    const panel = await page.locator('#stepper').boundingBox()
+    const detail = await page.locator('#stepper #cpu-detail').boundingBox()
+    const chart = await page.locator('#control-cloud').boundingBox()
+    assert.ok(detail.x >= panel.x && detail.x + detail.width <= panel.x + panel.width + 1)
+    assert.ok(chart.height > 50 && detail.y >= chart.y + chart.height)
+    assert.ok(detail.y + detail.height <= panel.y + panel.height + 1)
+  }
+  await checkInspector()
   assert.equal(await page.locator('#bit-values tr').count(), 8)
   assert.equal(await page.locator('#cells td').count(), 128)
   await page.locator('#bank').selectOption('24')
   assert.equal(await page.locator('#cells td').count(), 256)
   assert.equal(await page.locator('#cells tbody th').last().textContent(), '−f')
+  // The fastest setting sends twenty control clocks in one round trip.
+  // Even when those return to the same address the inspector must refresh.
+  await delay.press('Home')
+  assert.equal(await page.locator('#delay-value').textContent(), '0.833 ms')
+  assert.match(await delay.getAttribute('aria-valuetext'), /1200 steps per second/)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  const batch = await page.evaluate(() => new Promise(resolve => {
+    const target = document.querySelector('#control-cloud')
+    const slow = document.querySelector('#slow')
+    const ticks = () => Number(document.querySelector('#status').title.replace(/\D/g,''))
+    const start = ticks()
+    const observer = new MutationObserver(() => {
+      observer.disconnect()
+      slow.click()
+      resolve({
+        count:ticks()-start,
+        paths:target.querySelectorAll('.trace path').length,
+        legs:target.querySelector('.trace path')?.getAttribute('d').split('M').length - 1,
+        control:target.dataset.state,
+        register:document.querySelectorAll('#latches dd')[6].textContent
+      })
+    })
+    observer.observe(target,{attributeFilter:['data-state']})
+    slow.click()
+  }))
+  assert.equal(batch.count,20)
+  assert.equal(batch.paths,1)
+  assert.ok(batch.legs >= 20)
+  assert.equal(batch.control,batch.register)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  const oneStep = await clocks()
+  await page.locator('#next').click()
+  await idle()
+  assert.equal(await clocks(), oneStep+1)
+  await page.locator('#finish').click()
+  await drawing(3,'0301')
+  await drawing(1,'00')
   await page.locator('#close-detail').click()
   assert.ok(await stride.isVisible())
   assert.equal(await stride.inputValue(), 'control')
@@ -183,13 +229,11 @@ try {
   await drawing(1, '44')
   // Two separate control clocks execute while the same main instruction is active.
   const start = await clocks()
-  await delay.fill('1')
+  await delay.press('End')
   assert.equal(await page.locator('#delay-value').textContent(), '1.0 s')
-  assert.equal(await delay.getAttribute('max'), '1')
-  assert.equal(await delay.getAttribute('min'), '0.0167')
   await slow.click()
   assert.equal(await slow.getAttribute('aria-pressed'), 'true')
-  await delay.fill('0.6')
+  await delay.fill('925')
   assert.equal(await page.locator('#delay-value').textContent(), '0.6 s')
   assert.ok(await page.locator('#next').isDisabled())
   await drawing(1, '30')
@@ -201,7 +245,7 @@ try {
   assert.ok(await page.locator('#next').isEnabled())
   await page.waitForTimeout(850) // Observe a full playback interval after pausing.
   assert.equal(await clocks(), paused)
-  await delay.fill('0.0167')
+  await delay.fill('400')
   assert.equal(await page.locator('#delay-value').textContent(), '0.0167 s')
   // Observe the first clock after the warning in the browser. Waiting
   // for a later visit to a particular ROM state can outlast the prompt.
@@ -262,7 +306,7 @@ try {
   await drawing(2, '0001')
   assert.match(await page.locator('#main-caption').textContent(), /Display Routine/)
   await page.emulateMedia({reducedMotion:'reduce'})
-  await delay.fill('0.8')
+  await delay.fill('967')
   await local.click()
   await page.locator('#debug').click()
   await page.locator('#stepper').waitFor({state:'hidden'})
@@ -300,7 +344,14 @@ try {
   await openFlow()
   await drawing(1, '00')
   await page.locator('#inspect').tap()
+  await checkInspector()
   assert.ok(await page.locator('#bit-values').isVisible())
+  await page.locator('#show-core').tap()
+  assert.ok(await page.locator('#bank').evaluate(el => {
+    const bank = el.getBoundingClientRect()
+    const panel = document.querySelector('#cpu-detail').getBoundingClientRect()
+    return bank.top >= panel.top && bank.bottom <= panel.bottom
+  }))
   await page.locator('#inspect').tap()
   assert.ok(await stride.isHidden())
   assert.ok(await page.locator('#main-rom').isHidden())

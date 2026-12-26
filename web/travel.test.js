@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile,readdir} from 'node:fs/promises'
-import {journey,legs,resting} from './travel.js'
+import {framePaths,journey,legs,resting} from './travel.js'
 
 const read = async file => JSON.parse(await readFile(new URL('./charts/'+file+'.json',import.meta.url)))
 const parts = await readdir(new URL('./charts/',import.meta.url))
@@ -72,4 +72,15 @@ test('every recorded route produces finite, monotonic animation keyframes', () =
       }
     }
   }
+})
+
+test('a merged frame follows the intermediate boxes even when the address repeats', () => {
+  const paths = framePaths(routes,boxes,state('00'),[['42',0],['00',0]])
+  assert.deepEqual(paths,[...legs(routes,state('00'),state('42')),...legs(routes,state('42'),state('00'))])
+})
+
+test('a merged frame draws only connectors on the visible sheet and retains individual branches', () => {
+  const paths = framePaths(routes,boxes,state('0301'),[['0001',0],['0001',0]])
+  assert.deepEqual(paths,[legs(routes,state('0301'),state('0001'))[1],...legs(routes,state('0001'),state('0001'))])
+  assert.deepEqual(framePaths(routes,boxes,state('3212'),[['3110',1]]),legs(routes,state('3212'),state('3110',1)))
 })

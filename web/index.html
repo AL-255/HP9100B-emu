@@ -77,6 +77,32 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>
+    <aside id="cpu-detail" aria-label="Register details" hidden>
+      <div>
+        <div class="inspect-title">
+          <h2>Register bits</h2>
+          <button id="show-core">Core memory ↓</button>
+          <button id="close-detail" aria-label="Close register details">×</button>
+        </div>
+        <table class="bits">
+          <thead><tr><th>Function</th><th>Flip-flops</th><th>Octal</th><th>Binary</th></tr></thead>
+          <tbody id="bit-values"></tbody>
+        </table>
+        <div id="inputs"></div>
+      </div>
+      <div>
+        <div class="core-title">
+          <h3>Core memory</h3>
+          <select id="bank" aria-label="Core memory bank">
+            <option value="0">Internal</option><option value="8">User +</option><option value="24">User −</option>
+          </select>
+        </div>
+        <div class="core-scroll">
+          <table id="cells" aria-label="Raw core cells in octal"></table>
+        </div>
+        <p>Each cell holds six bits. IA1 and IA2 are instant-access cells. Teal marks changes.</p>
+      </div>
+    </aside>
     <div class="step-settings">
       <div id="step-info" aria-live="polite">
         <span id="key-polling">Key Polling</span>
@@ -87,7 +113,7 @@
         Local view
       </button>
       <label class="pace"><span>Delay</span>
-        <input id="delay" type="range" min="0.0167" max="1" step="0.0001" value="0.0167" aria-label="Delay between steps" aria-valuetext="0.0167 seconds">
+        <input id="delay" type="range" min="0" max="1000" step="1" value="400" aria-label="Delay between steps" aria-valuetext="0.0167 seconds">
         <span id="delay-value">0.0167 s</span>
       </label>
     </div>
@@ -110,28 +136,6 @@
     </div>
   </div>
 </section>
-
-<aside id="cpu-detail" aria-label="Register details" hidden>
-  <div class="inspect-title">
-    <h2>Registers</h2>
-    <button id="close-detail" aria-label="Close register details">×</button>
-  </div>
-  <table class="bits">
-    <thead><tr><th>Function</th><th>Flip-flops</th><th>Octal</th><th>Binary</th></tr></thead>
-    <tbody id="bit-values"></tbody>
-  </table>
-  <div id="inputs"></div>
-  <div class="core-title">
-    <h3>Core memory</h3>
-    <select id="bank" aria-label="Core memory bank">
-      <option value="0">Internal</option><option value="8">User +</option><option value="24">User −</option>
-    </select>
-  </div>
-  <div class="core-scroll">
-    <table id="cells" aria-label="Raw core cells in octal"></table>
-  </div>
-  <p>Each cell holds six bits. IA1 and IA2 are the instant-access cells. Changed values appear in teal.</p>
-</aside>
 
 <footer>
   <div id="accessories">
@@ -170,7 +174,7 @@
   <p>Follow the ball along the printed arrows. Choose <strong>Local view</strong> for a close-up and scroll over a drawing or use its − and + buttons to zoom. The sheet number opens the original-size drawing.</p>
   <p>The register strip shows octal values at each clock. Open <strong>Registers</strong> to inspect individual bits and raw core memory while stepping.</p>
   <p>A green <strong>Key Polling</strong> light means you can press a key. Wait for it to light again before entering the next key, or choose <strong>Finish key</strong>.</p>
-  <p>Delay ranges from 0.0167 to 1 second. The fastest setting targets 60 steps per second.</p>
+  <p>Delay ranges from 0.833 ms to 1 second. Above 60 steps per second the viewer combines steps into one update per frame, up to 20 steps at a time.</p>
   <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
   <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>
   <a href="./charts/HP9100B-flowcharts.pdf" target="_blank" rel="noopener">Flowcharts (PDF, 50 MB)</a> · <a href="./notices.txt" target="_blank" rel="noopener">Software notices</a>

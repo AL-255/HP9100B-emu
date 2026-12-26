@@ -1,5 +1,6 @@
-import {animateStep, resting, sheetWidth, sheetHeight} from './travel.js'
+import {animateStep, framePaths, resting, sheetWidth, sheetHeight, trace} from './travel.js'
 import {showRegisters} from './registers.js'
+import {DEFAULT, FRAME, delayMs, describeDelay, playbackPace} from './pace.js'
 
 // Positions were measured on 4400 × 2981 previews. The SVGs retain the full
 // 10319 × 6989 scan coordinates. Load just the sheets currently in view.
@@ -59,7 +60,7 @@ function chart(level) {
     magnify(Math.exp(-Math.max(-100, Math.min(100, amount))*.002))
   }, {passive:false})
 
-  function place(target, routes, budget) {
+  function place(target, routes, budget, paths) {
     stop?.()
     stop = null
     const {image,box,key,sheet} = target
@@ -81,7 +82,8 @@ function chart(level) {
     Object.assign(highlight.style,pose.marker)
     highlight.hidden = false
     if (current && budget && !motion.matches) {
-      stop = animateStep(highlight,routes,current,target,scale,fixed,budget)
+      stop = paths ? trace(cloud,paths,scale,fixed,FRAME)
+                   : animateStep(highlight,routes,current,target,scale,fixed,budget)
     }
     current = target
     cloud.dataset.state = key
@@ -108,8 +110,9 @@ function chart(level) {
     delete cloud.dataset.sheet
   }
 
-  async function focus(key, selected, box, routes, budget, branch) {
-    const loop = budget && routes[key+'>'+key]
+  async function focus(key, selected, positions, routes, budget, branch, trail) {
+    // A frame can leave and return to the same address several times.
+    const loop = budget && (trail?.length || routes[key+'>'+key])
     if (current?.key === key && selected === current.selected && !requested && !loop) return
     pane.hidden = false
     heading.textContent = address(key)
@@ -121,7 +124,7 @@ function chart(level) {
       }
     }, current ? 220 : 0)
     try {
-      const sheet = box[0]
+      const box = positions[key], sheet = box[0]
       if (sheet !== current?.sheet || current.selected !== selected) {
         for (const anchor of selected ? [link, $('#sheet')] : [link]) {
           anchor.href = './charts/'+two(sheet)+'.svg'
@@ -136,7 +139,9 @@ function chart(level) {
       }
       const image = sheet === current?.sheet ? current.image : await loadSheet(sheet)
       if (request !== requested) return
-      place({image,box,key,sheet,selected,branch},routes,budget)
+      const paths = current && trail?.length && !motion.matches
+        ? framePaths(routes,positions,current,trail) : null
+      place({image,box,key,sheet,selected,branch},routes,budget,paths)
     } catch (error) {
       if (request !== requested) return
       console.error(error)
@@ -167,7 +172,7 @@ export function connectFlow(send, onPlayback) {
   const poll = $('#key-polling')
   const clocks = $('#clock-state')
   const levels = panel.querySelectorAll('[data-level]')
-  let snapshot, timer, frame, deadline, interval, revision = 0, playing = false
+  let snapshot, timer, frame, deadline, pace, revision = 0, playing = false
 
   local.onclick = () => {
     const fixed = panel.classList.toggle('whole')
@@ -182,9 +187,8 @@ export function connectFlow(send, onPlayback) {
   }
 
   function resetPace() {
-    // 0.0167 is the displayed, rounded value of one frame at 60 Hz.
-    interval = delay.valueAsNumber === .0167 ? 1000/60 : delay.valueAsNumber * 1000
-    deadline = performance.now() + interval
+    pace = playbackPace(delay.valueAsNumber)
+    deadline = performance.now() + pace.interval
   }
 
   function advance(now) {
@@ -194,9 +198,9 @@ export function connectFlow(send, onPlayback) {
     }
     // Keep phase across worker round trips. A missed deadline (for
     // example while loading another sheet) never causes a burst of ticks.
-    deadline += interval
-    if (deadline <= now) deadline = now + interval
-    send({type:'step', level:stride.value}, true)
+    deadline += pace.interval
+    if (deadline <= now) deadline = now + pace.interval
+    send({type:'step', level:stride.value, count:pace.nextCount()}, true)
   }
 
   function playback(enabled) {
@@ -250,24 +254,27 @@ export function connectFlow(send, onPlayback) {
         caption.dataset.sheet = sheet
         caption.textContent = 'Main ROM · '+two(sheet)+' · '+captions[sheet]
       }
-      const step = command?.type === 'step' && !snapshot.message
+      const stepped = command?.type === 'step' && !snapshot.message
       await Promise.all(Object.entries(charts).map(([name, chart]) => {
         if (!wide.matches && name !== level) return chart.clear()
         // A main box stays latched through all the internal rope clocks.
-        const advances = step && (name === 'main' ? flow.control === '00' : command.level === 'control')
-        return chart.focus(flow[name], name === level, positions[flow[name]], routes,
-                           advances ? (playing ? interval : Infinity) : 0, name === 'main' ? flow.branch : 0)
+        const trail = stepped ? flow.trail?.[name] : null
+        const advances = trail ? trail.length : stepped &&
+          (name === 'main' ? flow.control === '00' : command.level === 'control')
+        return chart.focus(flow[name], name === level, positions, routes,
+                           advances ? (playing ? pace.interval : Infinity) : 0,
+                           name === 'main' ? flow.branch : 0, trail)
       }))
     } catch (error) {
       if (render !== revision) return
       console.error(error)
       index = null
-      info.textContent = 'Drawing unavailable. Step again to retry.'
+      clocks.textContent = 'Drawing unavailable. Step again to retry.'
       playback(false)
       return
     }
-    // Schedule only after the worker has replied and both sheets are ready.
-    // Slow downloads cannot queue clocks or skip intermediate drawings.
+    // Keep just one request in flight. Each batch loads only the sheets
+    // needed to show its final state, including when several pages changed.
     if (playing && render === revision) {
       const wait = deadline - performance.now() - 20
       const queue = () => { frame = requestAnimationFrame(advance) }
@@ -286,9 +293,12 @@ export function connectFlow(send, onPlayback) {
     showState()
   }
   function readDelay() {
-    const seconds = delay.valueAsNumber.toFixed(4).replace(/0{1,3}$/, '')
-    $('#delay-value').textContent = seconds+' s'
-    delay.setAttribute('aria-valuetext', seconds+' seconds')
+    const ms = delayMs(delay.valueAsNumber)
+    const label = describeDelay(ms)
+    const rate = +(1000/ms).toFixed(2)
+    $('#delay-value').textContent = label
+    delay.title = label+' · '+rate+' steps per second'
+    delay.setAttribute('aria-valuetext',delay.title)
   }
   delay.oninput = () => {
     readDelay()
@@ -335,7 +345,7 @@ export function connectFlow(send, onPlayback) {
       toggle.setAttribute('aria-pressed', enabled)
       if (enabled) {
         stride.value = 'control'
-        delay.value = delay.min
+        delay.value = DEFAULT
         readDelay()
         playback(data.settings.power && !data.message)
       }

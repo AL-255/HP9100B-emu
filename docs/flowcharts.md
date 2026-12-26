@@ -58,7 +58,7 @@ next box. The viewer eases along the measured length of the connection,
 rounding corners slightly. Long lines get more time, up to the playback
 interval. Local view pans with the ball. A page change fades between the
 exit and entry connectors. At delays below 40 ms the viewer traces the
-connection behind the destination for one step. Reduced motion keeps
+connections behind the destination for one frame. Reduced motion keeps
 the box on the current state without travel effects.
 
 The `routes-*.json` files use the same coordinates as the boxes.
@@ -76,8 +76,9 @@ branch when the first or second term was true.
 The octal strip follows the live flip-flops at each displayed clock.
 P and S are the primary and secondary PCB address fields, B is the
 buffer, C and W select the character and word, F holds flags, U shows
-the control address, and E is the auxiliary counter. **Registers** shows
-the binary values alongside the drawing's flip-flop numbers.
+the control address, and E is the auxiliary counter. **Registers** opens
+the details below the sheets, leaving the calculator accessible. The
+binary values appear alongside the drawing's flip-flop numbers.
 
 The core table shows all 40 words in three banks. Each row includes
 D0–D9, E0, E1, G0, G1, IA1 and IA2. These are raw six-bit values with
@@ -92,14 +93,24 @@ machine snapshot. On narrower screens the selected tab determines which
 drawing to load. Each drawing has independent wheel and button zoom.
 Each pane fits the entire page by default. **Local view** returns to the
 last close-up for each ROM.
+
 Each time **Flow Chart** opens, **Slow speed** starts with **Control clock**
-selected and the delay at 0.0167 seconds. Playback follows the browser
-frame clock and the interval is adjustable up to 1 second.
-At the minimum the viewer targets 60 steps per second. It waits for the
-worker and visible sheets before requesting another step, so a slow
-device or a sheet download can reduce that rate. Playback continues
-across keyboard polls. Use
-**Pause** or Space to stop on the current instruction or control clock.
+selected and the delay at 1/60 second. Move the slider left to shorten the
+delay to 1/1200 second, or right to lengthen it to 1 second. The two
+ranges use a logarithmic scale for fine control of short delays.
+
+Above 60 steps per second the worker groups adjacent steps into a single
+frame. At 90 steps per second the frames alternate between one and two
+steps. At 1,200 steps per second each frame covers 20 steps. The worker
+executes every clock in order and returns one snapshot with the route
+taken. The viewer draws the connections on the final visible sheets and
+updates the register tables and CRT once. Changed register values compare
+the two displayed snapshots. **Step** always advances a single control
+clock or main instruction, regardless of the delay.
+
+Playback continues across keyboard polls. A slow device or a sheet
+download can reduce the 60 FPS target. Use **Pause** or Space to stop
+on the current instruction or control clock.
 
 The same key sequence drives normal and single-step execution. The released
 display pass runs when latching a key. The emulator pauses with that key

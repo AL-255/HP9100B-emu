@@ -86,6 +86,7 @@ function expand(open) {
   }
 }
 button.onclick = () => expand(inspector.hidden)
+$('show-core').onclick = () => bank.parentElement.scrollIntoView({block:'start'})
 $('close-detail').onclick = () => { expand(false); button.focus() }
 bank.onchange = () => { buildBank(); renderDetails(); bank.blur() }
 addEventListener('keydown', event => {

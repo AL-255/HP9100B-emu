@@ -54,10 +54,11 @@ Choose **Local view** for a close-up. Scroll over a drawing or use its
 **−** and **+** buttons to zoom. Each ROM remembers its own zoom.
 
 * **Slow speed** resumes continuous playback. Adjust the delay from
-  0.0167 to 1 second per step. At the fastest setting a line shows the
-  connection just taken. Raise the delay or step manually to watch the
+  1/1200 second (0.833 ms) to 1 second per step. At the fastest setting
+  the emulator runs 20 steps per frame and draws the route once, targeting
+  60 frames per second. Increase the delay or step manually to watch the
   highlight shrink into a ball, follow the arrows and expand at the next box.
-* **Registers** opens a live view of the flip-flops and all 40 core words.
+* **Registers** opens the flip-flop and core memory tables below the sheets.
   The strip shows the eight register groups in octal. The caption above it
   identifies the Main ROM routine, including when a phone shows Control.
 * **Key Polling** lights green when the calculator can accept a key.

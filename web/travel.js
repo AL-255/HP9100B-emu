@@ -122,17 +122,36 @@ export function journey(paths, from, to, scale, fixed, budget) {
   return {marker, cameras, duration, split, gap}
 }
 
-// At one clock per refresh a multi-frame morph isn't visible. Show the
-// connector traversed during that frame behind the settled destination.
-function trace(cloud, paths, scale, fixed, duration) {
+// Draw all the connectors traversed on the final sheet as one SVG path.
+// At a sheet boundary only one side of the break belongs to that sheet.
+export function framePaths(routes, positions, from, trail) {
+  const sheet = positions[trail.at(-1)[0]][0]
+  const paths = []
+  for (const [key,branch] of trail) {
+    const box = positions[key]
+    const to = {key,branch,box,sheet:box[0]}
+    if (from.sheet === sheet || to.sheet === sheet) {
+      const parts = legs(routes,from,to)
+      if (from.sheet === to.sheet) paths.push(...parts)
+      else paths.push(from.sheet === sheet ? parts[0] : parts[1])
+    }
+    from = to
+  }
+  return paths
+}
+
+// Keep the path in sheet coordinates. Even a whole batch of transitions
+// needs only one transform and one stroke on each visible drawing.
+export function trace(cloud, paths, scale, fixed, duration) {
   const target = paths.at(-1).at(-1)
   const [cx,cy] = fixed ? middle : target
   const ns = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(ns,'svg')
   svg.classList.add('trace')
   const line = document.createElementNS(ns,'path')
-  line.setAttribute('d', paths.map(path => 'M'+path.map(([x,y]) =>
-    (x-cx)*scale+' '+(y-cy)*scale).join(' L')).join(' '))
+  line.setAttribute('d',paths.map(path => 'M'+path.join(' L')).join(' '))
+  line.setAttribute('transform','scale('+scale+') translate('+(-cx)+' '+(-cy)+')')
+  line.setAttribute('vector-effect','non-scaling-stroke')
   svg.append(line)
   cloud.querySelector('.focus').before(svg)
   const timer = setTimeout(() => svg.remove(), duration+16)

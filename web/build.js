@@ -8,7 +8,7 @@ process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const read = path => readFile(path, 'utf8')
 await rm('dist', {recursive: true, force: true})
 await mkdir('dist/runtime', {recursive: true})
-for (const name of ['index.html', 'style.css', 'worker.js', 'app.js', 'flow.js', 'flow.css', 'travel.js', 'registers.js', 'icon.svg', 'cc.svg', 'notices.txt']) {
+for (const name of ['index.html', 'style.css', 'worker.js', 'app.js', 'flow.js', 'flow.css', 'pace.js', 'travel.js', 'registers.js', 'icon.svg', 'cc.svg', 'notices.txt']) {
   await copyFile(name, 'dist/' + name)
 }
 // Serve ordinary SVG so the browser can open and zoom each sheet directly.
