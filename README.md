@@ -28,7 +28,7 @@ the decimal wheel or scroll over it to change the displayed precision.
 The 3D calculator requires WebGL 2. Drag to rotate and scroll or pinch to
 zoom. The power switch blanks the CRT and preserves
 memory for the current session. Reloading starts a fresh machine. The
-browser runs the Python emulator in a worker using Pyodide. Fixed-point
+browser runs a WebAssembly emulator in a worker. Fixed-point
 rounding is approximate. The card reader and printer are unavailable.
 
 To explore the hardware, choose **Open lid**, then **Inside**. Drag to
@@ -162,11 +162,19 @@ return to 0. One pass takes about 42 million emulated clocks.
 
 ## Build and test the website
 
+The [browser CPU](web/wasm/machine.c) advances one rope clock per tick.
+Its [table generator](web/wasm/generate_rom.py) reads the same PCB and rope
+listings, core address decoder, constants and programs as the Python machine.
+The [front panel](web/wasm/controller.c) handles the key cycle, switch
+inputs, display, debugger and rollback in the same WebAssembly instance.
+A separate disposable instance calibrates playback at startup.
+
 With Node.js 24, npm and Python 3.14 installed, run from the repository root
-in an environment with PyMuPDF for the vector PDF build.
+in a Python virtual environment. The build uses Zig as the C compiler
+and PyMuPDF for the vector book.
 
 ```sh
-python3 -m pip install PyMuPDF==2.3
+python3 -m pip install -r web/requirements.txt
 npm ci --prefix model --ignore-scripts
 npm ci --prefix web --ignore-scripts
 npm --prefix web run build
@@ -174,11 +182,12 @@ npm --prefix web start
 ```
 
 Open [localhost:9101](http://127.0.0.1:9101/). The static site in
-`web/dist` includes the runtime, firmware, 3D viewer and Michroma font.
+`web/dist` includes the compiled firmware, 3D viewer and Michroma font.
 Rebuild after editing the sources. To exercise the 3D calculator in
 Chromium, use a second terminal from the repository root.
 
 ```sh
+python3 -m unittest discover -s tests -p 'test_wasm*.py'
 cd web
 npx playwright install --only-shell chromium
 npm test

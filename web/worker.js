@@ -1,6 +1,7 @@
 // All emulator state stays on this thread. A long ROM operation must leave
 // the render loop free to animate the keys and camera.
-import {loadPyodide} from './runtime/pyodide.mjs'
+import {createSimulator} from './simulator.js'
+import {compile} from './wasm.js'
 import {profileLimit,PROBE_LIMIT} from './pace.js'
 
 let profilePort
@@ -34,17 +35,17 @@ async function deliveryTime(data) {
   })
 }
 
-async function profile(py) {
+async function profile(module) {
   // Run real display/keyboard cycles in a disposable machine. Only the
   // measured limits reach the live controller, never the probe's state.
-  const probe = py.runPython('Controller(max_batch='+PROBE_LIMIT+').dispatch')
+  const probe = createSimulator(module,PROBE_LIMIT)
   const limits = {}
   try {
-    probe('{"type":"debug","enabled":true}')
+    probe({type:'debug',enabled:true})
     for (const level of ['control','main']) {
       limits[level] = await profileLimit(async count => {
         const start = performance.now()
-        const data = JSON.parse(probe(JSON.stringify({type:'step',level,count})))
+        const data = probe({type:'step',level,count})
         if (data.message) throw new Error(data.message)
         const elapsed = performance.now()-start
         return elapsed + await deliveryTime(data)
@@ -52,37 +53,27 @@ async function profile(py) {
     }
     return limits
   } finally {
-    probe.destroy()
     closeProfilePort()
   }
 }
 
 async function boot() {
-  const [py, files] = await Promise.all([
-    loadPyodide({indexURL: new URL('runtime/', self.location.href).href}),
-    fetch('./firmware.json').then(response => {
-      if (!response.ok) throw new Error('Missing firmware')
-      return response.json()
-    })
-  ])
-  py.FS.mkdir('hp9100b')
-  for (const [name, contents] of Object.entries(files)) py.FS.writeFile(name, contents)
-  py.runPython('from controller import Controller')
-  const limits = await profile(py).catch(error => {
+  const module = await compile('simulator')
+  const limits = await profile(module).catch(error => {
     console.warn('Using the default playback range', error)
     return {control:20,main:20}
   })
   const maxBatch = Math.max(limits.control,limits.main)
-  const dispatch = py.runPython('Controller(max_batch='+maxBatch+').dispatch')
+  const dispatch = createSimulator(module,maxBatch)
   self.onmessage = ({data}) => {
     try {
-      self.postMessage(JSON.parse(dispatch(JSON.stringify(data))))
+      self.postMessage(dispatch(data))
     } catch (error) {
       console.error(error)
       self.postMessage({failed: true})
     }
   }
-  self.postMessage({...JSON.parse(dispatch('{"type":"init"}')),limits})
+  self.postMessage({...dispatch({type:'init'}),limits})
 }
 
 boot().catch(error => {

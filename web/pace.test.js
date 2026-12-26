@@ -12,7 +12,7 @@ test('fallback range spans 1/1200 s to 1 s and starts at one 60 Hz frame', () =>
 })
 
 test('batch sizes preserve the requested rate at every slider setting', () => {
-  for (const max of [1,20,365,2167]) for (let p=0; p<=1000; p++) {
+  for (const max of [1,20,365,2167,829345]) for (let p=0; p<=1000; p++) {
     const ms = delayMs(p,max)
     if (p > 0) assert.ok(ms >= delayMs(p-1,max))
     const pace = playbackPace(p,max)
@@ -34,6 +34,7 @@ test('the startup profile scales with the measured cost, preserving the 60 Hz de
     assert.equal(delayMs(DEFAULT,limit),FRAME)
     assert.equal(delayMs(1000,limit),1000)
   }
+  assert.equal(describeDelay(delayMs(0,1000000)),'16.7 ns')
   assert.equal(describeDelay(delayMs(0,1000)),'16.7 µs')
 })
 

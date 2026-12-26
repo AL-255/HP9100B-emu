@@ -3,15 +3,15 @@
 export const FRAME = 1000/60
 export const DEFAULT = 400
 // Stop probe growth on privacy-rounded timers. This guard is well beyond
-// the number of Python clocks that fit into a display refresh.
-export const PROBE_LIMIT = 65536
+// the number of control clocks that fit into a display refresh.
+export const PROBE_LIMIT = 1 << 24
 
 export async function profileLimit(sample) {
   // The probe includes the worker round trip. Reserve the rest of each
-  // frame for the two SVGs, register tables, WebGL and timing variation.
+  // frame for the two sheets, register tables, WebGL and timing variation.
   const budget = FRAME * .6
   let count = 20
-  await sample(count) // warm up Python, WASM and the message channel
+  await sample(count) // warm up WASM and the message channel
   let elapsed
   for (;;) {
     elapsed = Math.min(await sample(count),await sample(count))
@@ -42,6 +42,7 @@ export function delayMs(position, limit=20) {
 }
 
 export function describeDelay(ms) {
+  if (ms < .001) return parseFloat((ms*1e6).toPrecision(3))+' ns'
   if (ms < .1) return parseFloat((ms*1000).toPrecision(3))+' µs'
   if (ms < FRAME) return parseFloat(ms.toFixed(3))+' ms'
   return (ms/1000).toFixed(4).replace(/0{1,3}$/, '')+' s'

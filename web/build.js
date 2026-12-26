@@ -1,4 +1,4 @@
-// Only ship the browser app, firmware source and its exact runtime.
+import {execFileSync} from 'node:child_process'
 import {copyFile, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'
 import {fileURLToPath} from 'node:url'
@@ -7,8 +7,8 @@ import {gunzipSync} from 'node:zlib'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const read = path => readFile(path, 'utf8')
 await rm('dist', {recursive: true, force: true})
-await mkdir('dist/runtime', {recursive: true})
-for (const name of ['index.html', 'style.css', 'worker.js', 'app.js', 'flow.js', 'flow.css', 'pace.js', 'travel.js', 'registers.js', 'icon.svg', 'cc.svg', 'notices.txt']) {
+await mkdir('dist')
+for (const name of ['index.html', 'style.css', 'worker.js', 'simulator.js', 'wasm.js', 'app.js', 'flow.js', 'flow.css', 'pace.js', 'travel.js', 'registers.js', 'icon.svg', 'cc.svg', 'notices.txt']) {
   await copyFile(name, 'dist/' + name)
 }
 // Serve ordinary SVG so the browser can open and zoom each sheet directly.
@@ -30,15 +30,7 @@ await writeFile('dist/charts/navigation.json', JSON.stringify({routes, captions}
 const font = 'node_modules/@fontsource/michroma/'
 await copyFile(font + 'files/michroma-latin-400-normal.woff2', 'dist/michroma.woff2')
 await copyFile(font + 'LICENSE', 'dist/michroma-license.txt')
-for (const file of ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']) {
-  await copyFile('node_modules/pyodide/' + file, 'dist/runtime/' + file)
-}
-
-const firmware = {'controller.py': await read('controller.py')}
-for (const file of await readdir('../hp9100b')) {
-  if (/\.(asm|py)$/.test(file)) firmware['hp9100b/' + file] = await read('../hp9100b/' + file)
-}
-await writeFile('dist/firmware.json', JSON.stringify(firmware))
+execFileSync('python3',['wasm/build.py'],{stdio:'inherit'})
 
 // Load the electronics and GLB exporter only when requested.
 await build({

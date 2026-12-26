@@ -33,7 +33,7 @@ function connect(model, worker, firstState) {
   let ready = false, playing = false
   let lastRows, lastMode
   const pending = []
-  // Collect input in order while the Python runtime loads.
+  // Collect input in order while the firmware starts.
   function send(action, automatic = false) {
     if (automatic && pending.length) return
     pending.push(action)
