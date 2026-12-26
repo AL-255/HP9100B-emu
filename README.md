@@ -40,7 +40,8 @@ used by the emulator.
 
 ## Follow the flowchart
 
-Choose **Single step**, then click **7**. The machine runs its normal
+**Flow Chart** starts continuous playback at 60 control clocks per second.
+Choose **Pause**, then click **7**. The machine runs its normal
 released-key display pass, latches the key, and pauses at the keyboard poll
 on sheet 3. Press **Step** or Space twice. With **Control clock** selected
 by default, it takes two clocks for the main ROM to go from `03·01` to
@@ -52,16 +53,22 @@ both the drawing and the step size. Each ROM opens on its full sheet.
 Choose **Local view** for a close-up. Scroll over a drawing or use its
 **−** and **+** buttons to zoom. Each ROM remembers its own zoom.
 
-* **Slow speed** runs until you choose **Pause** or press Space.
-  Adjust the delay from 0.0167 to 1 second per step, even during playback.
-  The default is one second. The fastest setting targets 60 steps per
-  second. Each step waits for its drawings to load.
+* **Slow speed** resumes continuous playback. Adjust the delay from
+  0.0167 to 1 second per step. At the fastest setting a line shows the
+  connection just taken. Raise the delay or step manually to watch the
+  highlight shrink into a ball, follow the arrows and expand at the next box.
+* **Registers** opens a live view of the flip-flops and all 40 core words.
+  The strip shows the eight register groups in octal. The caption above it
+  identifies the Main ROM routine, including when a phone shows Control.
+* **Key Polling** lights green when the calculator can accept a key.
+  If you press another key too early, the current operation continues
+  and the extra press is ignored.
 * **Main ROM** advances to the next instruction boundary. A loop can return
   to the same box. The elapsed clock count still changes.
 * **Control** advances one clock on sheet 1. The main address stays on the
   calling box during memory pulses, constant fetches and other internal
   sequences. Switching levels by itself advances neither clock nor program.
-* **Finish key** runs to the next keyboard poll. Turning off **Single step**
+* **Finish key** runs to the next keyboard poll. Closing **Flow Chart**
   also completes outstanding operations, including destructive reads. The
   calculator's physical STEP PRGM key remains a separate program function.
 

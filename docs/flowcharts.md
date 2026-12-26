@@ -92,8 +92,9 @@ machine snapshot. On narrower screens the selected tab determines which
 drawing to load. Each drawing has independent wheel and button zoom.
 Each pane fits the entire page by default. **Local view** returns to the
 last close-up for each ROM.
-**Control clock** is the initial step size. **Slow speed** follows the
-browser frame clock with an adjustable interval of 0.0167 to 1 second.
+Each time **Flow Chart** opens, **Slow speed** starts with **Control clock**
+selected and the delay at 0.0167 seconds. Playback follows the browser
+frame clock and the interval is adjustable up to 1 second.
 At the minimum the viewer targets 60 steps per second. It waits for the
 worker and visible sheets before requesting another step, so a slow
 device or a sheet download can reduce that rate. Playback continues

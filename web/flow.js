@@ -164,6 +164,8 @@ export function connectFlow(send, onPlayback) {
   const stride = $('#stride')
   const charts = {main:chart('main'), control:chart('control')}
   const info = $('#step-info')
+  const poll = $('#key-polling')
+  const clocks = $('#clock-state')
   const levels = panel.querySelectorAll('[data-level]')
   let snapshot, timer, frame, deadline, interval, revision = 0, playing = false
 
@@ -225,8 +227,13 @@ export function connectFlow(send, onPlayback) {
       const label = address(flow[b.dataset.level])
       if (b.firstElementChild.textContent !== label) b.firstElementChild.textContent = label
     }
-    const action = flow.key ? 'Key '+flow.key : flow.active ? 'Display cycle' : 'Keyboard poll'
-    info.textContent = action+'  ·  '+ticks.toLocaleString()+' clocks'
+    const ready = settings.power && !flow.key
+    if (poll.dataset.ready !== String(ready)) {
+      poll.dataset.ready = ready
+      poll.title = ready ? 'Ready for a key' : flow.key ? 'Processing '+flow.key : 'Power off'
+      poll.setAttribute('aria-label','Key Polling, '+poll.title)
+    }
+    clocks.textContent = (flow.key ? 'Key '+flow.key+' · ' : '· ')+ticks.toLocaleString()+' clocks'
     info.title = level === 'main'
       ? [flow.test, ...flow.signals].join(' ') : flow.lines.join(' ')
     step.disabled = playing || !settings.power
@@ -278,10 +285,13 @@ export function connectFlow(send, onPlayback) {
     stride.blur()
     showState()
   }
-  delay.oninput = () => {
+  function readDelay() {
     const seconds = delay.valueAsNumber.toFixed(4).replace(/0{1,3}$/, '')
     $('#delay-value').textContent = seconds+' s'
     delay.setAttribute('aria-valuetext', seconds+' seconds')
+  }
+  delay.oninput = () => {
+    readDelay()
     if (playing) {
       resetPace()
       showState()
@@ -307,7 +317,8 @@ export function connectFlow(send, onPlayback) {
   }
   addEventListener('keydown', event => {
     if (event.code !== 'Space' || panel.hidden || $('#help').open ||
-        event.target.closest('a, button, select') || event.ctrlKey || event.altKey || event.metaKey) return
+        (event.target !== toggle && event.target.closest('a, button, select')) ||
+        event.ctrlKey || event.altKey || event.metaKey) return
     event.preventDefault()
     if (!event.repeat) (playing ? slow : step).click()
   })
@@ -315,16 +326,22 @@ export function connectFlow(send, onPlayback) {
   return (data,command) => {
     snapshot = data
     const enabled = Boolean(data.flow)
-    if (playing && (!enabled || !data.settings.power || data.message)) playback(false)
+    if (playing && (!enabled || !data.settings.power || (data.message && !data.busy))) playback(false)
     toggle.disabled = !enabled && !data.settings.power
     if (!enabled && panel.hidden) return
     if (enabled === panel.hidden) {
       panel.hidden = !enabled
       document.body.toggleAttribute('data-stepping', enabled)
       toggle.setAttribute('aria-pressed', enabled)
+      if (enabled) {
+        stride.value = 'control'
+        delay.value = delay.min
+        readDelay()
+        playback(data.settings.power && !data.message)
+      }
       window.dispatchEvent(new Event('resize'))
     }
-    showRegisters(data)
+    if (!data.busy) showRegisters(data)
     showState(command)
   }
 }

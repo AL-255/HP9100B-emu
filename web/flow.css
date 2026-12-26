@@ -20,7 +20,11 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 #stepper a { font-weight:600; font-size:13px; color:var(--ink); gap:5px; text-decoration:none; white-space:nowrap }
 #stepper a:hover { text-decoration:underline; text-underline-offset:3px }
 #stepper a svg { width:16px }
-#step-info { color:#4c5c61; font:13px/1.4 monospace; letter-spacing:.02em }
+#step-info { display:flex; align-items:center; justify-content:center; gap:8px; color:#4c5c61; font:12px/1.4 monospace }
+#key-polling { display:flex; align-items:center; gap:7px; white-space:nowrap; color:#67767c }
+#key-polling::before { content:""; width:7px; height:7px; border-radius:50%; border:1px solid #78878c }
+#key-polling[data-ready=true] { color:#1c6851 }
+#key-polling[data-ready=true]::before { background:#328469; border-color:#328469; box-shadow:0 0 0 3px #3284691c }
 #finish,#slow,#stride { background:var(--paper); border:1px solid #233c4529 }
 #stepper .step-buttons button { border-radius:10px; height:42px; padding:0 18px }
 #slow { min-width:9.7em }
@@ -81,6 +85,8 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 }
 @media(max-width:1100px) {
   .flow-header,.step-buttons { gap:8px }
+  .step-settings { gap:10px }
+  #step-info { font-size:11px }
   #stepper button,#stepper a,#stepper b { font-size:12px; gap:4px }
   #stepper button,#stepper .step-buttons button { padding:0 9px }
   #slow { min-width:8.8em }

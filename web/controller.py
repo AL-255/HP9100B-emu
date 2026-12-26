@@ -91,8 +91,6 @@ class Controller:
         if key not in KEYBOARD:
             raise ValueError("Unknown calculator key.")
         if self.stepping:
-            if self._cycle is not None:
-                return "Finish the current key before pressing another."
             self._save()
             self._cycle = self.cpu.key_cycle(key)
             # Synchronize to the released-key poll, exactly as press() does.
@@ -153,7 +151,7 @@ class Controller:
 
     def _step(self, level):
         if not self.stepping or not self.settings["power"]:
-            return "Enable power and single-step mode first."
+            return "Switch the calculator on and open Flow Chart first."
         self._save()
         self._clock()
         if level == "main":
@@ -202,6 +200,7 @@ class Controller:
     def dispatch(self, message_json: str) -> str:
         """Handle a JSON request and return a complete panel snapshot."""
         message = ""
+        busy = False
         try:
             match json.loads(message_json):
                 case {"type": "init"}:
@@ -211,7 +210,11 @@ class Controller:
                 case {"type": "change", "id": str(name), "value": value}:
                     self._change(name, value)
                 case {"type": "key", "id": str(key)}:
-                    message = self._press(key)
+                    if self._cycle is not None:
+                        busy = True
+                        message = "previous key is still running, please wait"
+                    else:
+                        message = self._press(key)
                 case {"type": "debug", "enabled": bool(enabled)}:
                     if enabled and not self.stepping:
                         self._main = self.cpu.pc
@@ -234,4 +237,4 @@ class Controller:
             message = str(exc)
         return json.dumps(dict(rows=self._rows(), ticks=self.cpu.ticks,
                                error=self.settings["power"] and self.cpu.error,
-                               settings=self.settings, flow=self._flow(), message=message))
+                               settings=self.settings, flow=self._flow(), message=message, busy=busy))

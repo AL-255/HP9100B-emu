@@ -52,7 +52,7 @@ function connect(model, worker, firstState) {
     if (open && document.body.hasAttribute('data-stepping')) send({type:'debug', enabled:false})
   })
 
-  function display({rows, settings, error, message, ticks}) {
+  function display({rows, settings, error, message, ticks, flow}) {
     // The physical controls already reflect any later inputs in the queue.
     // Synchronize them only once the worker has caught up.
     if (!pending.length) {
@@ -76,7 +76,9 @@ function connect(model, worker, firstState) {
       lastRows = rows
     }
     status.title = ticks.toLocaleString()+' firmware clocks'
-    if (!message && notice.hidden) return
+    // Leave the wait prompt visible across playback frames until its
+    // timeout or the key returns to the keyboard poll.
+    if (!message && (notice.hidden || flow?.key)) return
     clearTimeout(timer)
     notice.hidden = !message
     notice.textContent = message

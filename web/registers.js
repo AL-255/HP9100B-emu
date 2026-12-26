@@ -89,8 +89,11 @@ button.onclick = () => expand(inspector.hidden)
 $('close-detail').onclick = () => { expand(false); button.focus() }
 bank.onchange = () => { buildBank(); renderDetails(); bank.blur() }
 addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !inspector.hidden && !$('help').open) expand(false)
-})
+  if (event.key !== 'Escape' || inspector.hidden || $('help').open) return
+  // Dismissing the inspector must not also press the calculator's CLR key.
+  event.stopImmediatePropagation()
+  expand(false)
+}, true)
 
 export function showRegisters({flow,settings,error}) {
   if (!flow) {

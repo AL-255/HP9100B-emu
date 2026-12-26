@@ -22,7 +22,7 @@ button:active { transform:translateY(1px) }
 button[aria-pressed=true] { background:var(--ink); color:white }
 svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round }
 .tools,#accessories,.group,.example { display:flex; align-items:center; gap:9px }
-h1 { font:400 23px/1.2 Michroma, sans-serif; margin:0 }
+h1 { font:400 30px/1.2 Michroma, sans-serif; margin:0 }
 small { font:600 10px/1.5 monospace; letter-spacing:1.5px; text-transform:uppercase; color:#556164 }
 .group, #accessories button, .tools button { background:var(--paper); border:1px solid #27363d22; box-shadow:0 2px 4px #162d3410,0 6px 18px #162d3407; border-radius:12px; pointer-events:auto }
 .group { padding:4px; gap:2px }
@@ -58,7 +58,7 @@ body:not([data-ready]) #notice { top:50%; bottom:auto; transform:translate(-50%,
   button { padding:0 11px }
 }
 @media(max-width:760px) {
-  h1 { font-size:20px }
+  h1 { font-size:clamp(22px,6.2vw,26px) }
   small { font-size:9px; letter-spacing:1px }
   .tools { gap:6px }
   #zoom,#save { display:none }

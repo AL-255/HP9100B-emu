@@ -18,7 +18,7 @@
     <span role="status" id="status">Starting…</span>
     <button id="debug" aria-controls="stepper" aria-pressed="false" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="6" rx="1"/><path d="M12 8v4m0 0 7 5-7 5-7-5z"/></svg>
-      Single step
+      Flow Chart
     </button>
     <button id="guide" aria-label="Quick guide" title="Quick guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.6 2c-1.4 1.2-1.9 1.1-1.9 3m0 3h.01"/></svg></button>
   </div>
@@ -29,7 +29,7 @@
 
 <samp id="registers" aria-live="polite" aria-atomic="true"></samp>
 
-<section id="stepper" class="whole" aria-label="Firmware single step" hidden>
+<section id="stepper" class="whole" aria-label="Firmware Flow Chart" hidden>
   <div class="flow-header">
     <div class="group" role="group" aria-label="Step size">
       <button data-level="main" aria-pressed="false" title="One main ROM instruction">Main ROM <b id="main-address"></b></button>
@@ -78,14 +78,17 @@
       </button>
     </div>
     <div class="step-settings">
-      <div id="step-info" aria-live="polite"></div>
+      <div id="step-info" aria-live="polite">
+        <span id="key-polling">Key Polling</span>
+        <span id="clock-state"></span>
+      </div>
       <button id="local-view" aria-pressed="false" title="Follow the current box in close-up">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></svg>
         Local view
       </button>
       <label class="pace"><span>Delay</span>
-        <input id="delay" type="range" min="0.0167" max="1" step="0.0001" value="1" aria-label="Delay between steps" aria-valuetext="1.0 seconds">
-        <span id="delay-value">1.0 s</span>
+        <input id="delay" type="range" min="0.0167" max="1" step="0.0001" value="0.0167" aria-label="Delay between steps" aria-valuetext="0.0167 seconds">
+        <span id="delay-value">0.0167 s</span>
       </label>
     </div>
     <div class="step-buttons">
@@ -163,9 +166,10 @@
   <div class="example"><kbd>2</kbd><kbd>↑</kbd><kbd>3</kbd><kbd>+</kbd><span>Y = 5</span></div>
   <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
   <p>Choose Keyboard for a straight-on view. Drag to rotate, scroll or pinch to zoom, and tap a key to operate it. Click switches to change settings and scroll the decimal wheel to set precision. Opening the lid turns off power. Choose Inside to view the assembled circuitry. Close the lid and switch power on again to resume.</p>
-  <p>Choose <strong>Single step</strong> and press a calculator key. <strong>Step</strong> or Space advances one control clock by default. Choose Main ROM for a full instruction. <strong>Slow speed</strong> runs continuously at the delay you set. Press <strong>Pause</strong> or Space to stop. <strong>Finish key</strong> runs to the next keyboard poll.</p>
+  <p><strong>Flow Chart</strong> starts at 60 control clocks per second. Raise the delay to follow the ball along each connection. Choose <strong>Pause</strong> to stop, <strong>Step</strong> to advance once or <strong>Slow speed</strong> to resume. Choose Main ROM for a full instruction. <strong>Finish key</strong> runs to the next keyboard poll.</p>
   <p>Follow the ball along the printed arrows. Choose <strong>Local view</strong> for a close-up and scroll over a drawing or use its − and + buttons to zoom. The sheet number opens the original-size drawing.</p>
   <p>The register strip shows octal values at each clock. Open <strong>Registers</strong> to inspect individual bits and raw core memory while stepping.</p>
+  <p>A green <strong>Key Polling</strong> light means you can press a key. Wait for it to light again before entering the next key, or choose <strong>Finish key</strong>.</p>
   <p>Delay ranges from 0.0167 to 1 second. The fastest setting targets 60 steps per second.</p>
   <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
   <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>
