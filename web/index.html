@@ -113,6 +113,7 @@
       <label class="pace"><span>Equivalent Clock Frequency</span>
         <input id="frequency" type="range" min="0" max="400" step="1" value="400" aria-label="Equivalent Clock Frequency" aria-valuetext="10 kHz">
         <span id="frequency-value" aria-hidden="true">10 kHz</span>
+        <span id="frequency-scale" aria-hidden="true"></span>
       </label>
     </div>
     <div class="step-buttons">
@@ -169,7 +170,8 @@
   <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
   <p>Choose Keyboard for a straight-on view. Drag to rotate, scroll or pinch to zoom, and tap a key to operate it. Click switches to change settings and scroll the decimal wheel to set precision. Opening the lid turns off power. Choose Inside to view the assembled circuitry. Close the lid and switch power on again to resume.</p>
   <p><strong>Flow Chart</strong> starts at 10 kHz (100 µs per control clock) or the fastest rate your device supports if slower. Choose <strong>Pause</strong> to stop, <strong>Step</strong> to advance once or <strong>Slow speed</strong> to resume. Space pauses playback or advances one step while paused. <strong>Finish key</strong> runs to the next keyboard poll.</p>
-  <p>Move <strong>Equivalent Clock Frequency</strong> left to slow down to 1 Hz or right to the maximum measured on this device. The logarithmic scale counts control clocks per second, or full instructions per second when you select Main ROM. Above 60 Hz, playback combines steps into one update per frame.</p>
+  <p>Drag the <strong>Equivalent Clock Frequency</strong> slider to change the rate. It snaps to powers of ten. Tap a label or use Page Up and Page Down to jump between ticks. Use the arrow keys for finer adjustments.</p>
+  <p>The range runs from 1 Hz up to the lower of your browser’s measured limit and the HP 9100B’s 1.19 MHz clock. Main ROM counts whole instructions per second within that clock limit. Above 60 Hz, playback combines steps into one update per frame.</p>
   <p>Follow the ball along the printed arrows. Choose <strong>Local view</strong> for a close-up and scroll over a drawing or use its − and + buttons to zoom. The sheet number opens the original-size drawing.</p>
   <p>The register strip shows octal values at each clock. The register bits and raw core memory open below the sheets. Choose <strong>Registers</strong> to hide or reopen them.</p>
   <p>A green <strong>Key Polling</strong> light means you can press a key. Wait for it to light again before entering the next key, or choose <strong>Finish key</strong>.</p>

@@ -43,7 +43,8 @@ export function createSimulator(module,maxBatch=20) {
       case 'step':
         if (request.level !== 'main' && request.level !== 'control') break
         return panel_dispatch(request.level === 'main' ? 5 : 6,
-                              'count' in request ? integer(request.count) : 1)
+                              'count' in request ? integer(request.count) : 1, 0,
+                              request.level === 'main' ? Math.max(0,integer(request.tickBudget)) : 0)
       case 'finish': return panel_dispatch(7)
     }
     return panel_dispatch(-1)

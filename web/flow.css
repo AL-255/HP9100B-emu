@@ -13,14 +13,33 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 .flow-footer { flex-direction:column; gap:12px }
 .step-settings { display:flex; align-items:center; gap:20px; max-width:calc(100% - 12px) }
 .pace {
-  display:grid; grid-template-columns:1fr auto; column-gap:6px; width:clamp(266px,22vw,340px);
+  display:grid; grid-template-columns:1fr auto; column-gap:6px; width:clamp(284px,23vw,340px);
+  flex:none; container-type:inline-size;
   color:#405257; font-size:12px; font-weight:550; white-space:nowrap;
 }
 #frequency {
-  grid-area:2 / 1 / 3 / -1; width:100%; min-width:0; height:20px;
-  accent-color:var(--ink); cursor:pointer; margin:0; touch-action:pan-y;
+  grid-area:2 / 1 / 3 / -1; width:calc(100% - 16px); min-width:0; height:20px;
+  accent-color:var(--ink); cursor:pointer; margin:0 8px; touch-action:pan-y;
 }
 #frequency-value { font-variant-numeric:tabular-nums; color:var(--ink) }
+/* Each mark sits on the trajectory of the 16px thumb's centre. */
+#frequency-scale {
+  grid-area:3 / 1 / 4 / -1; position:relative; margin-inline:16px; height:16px;
+  color:#4c5c61; font:500 10px/12px system-ui,sans-serif; pointer-events:none; user-select:none;
+}
+#frequency-scale > span {
+  position:absolute; transform:translateX(-50%); min-width:24px; text-align:center;
+  pointer-events:auto; cursor:pointer;
+}
+#frequency-scale > span:hover { color:var(--ink); text-decoration:underline }
+#frequency-scale > span::before { content:""; display:block; width:1px; height:4px; margin:auto; background:currentColor }
+#frequency-scale .unit { pointer-events:none }
+@container (width < 266px) {
+  #frequency-scale .unit { display:none }
+}
+@container (width < 244px) {
+  .pace > span:first-child,#frequency-value { font-size:10px; white-space:normal; line-height:1.2 }
+}
 #stepper button { font-size:13px; padding:0 13px; white-space:nowrap }
 #stepper b { font:600 14px monospace; letter-spacing:.04em }
 #stepper a { font-weight:600; font-size:13px; color:var(--ink); gap:5px; text-decoration:none; white-space:nowrap }
@@ -55,12 +74,8 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   .rom-title h2,#stepper .rom-title a,#stride { display:none }
   .rom-title { position:absolute; bottom:0; right:10px; height:auto; z-index:1 }
   .step-settings { display:grid; width:410px; grid-template-columns:auto minmax(0,1fr) }
-  .pace { width:100%; column-gap:4px; font-size:11px; container-type:inline-size }
+  .pace { width:100%; column-gap:4px; font-size:11px }
   #step-info { grid-column:1 / -1; text-align:center }
-}
-@container (width < 244px) {
-  .pace span:first-child { grid-column:1 / -1 }
-  #frequency { grid-area:2 / 1 }
 }
 .cloud {
   flex:1;
@@ -198,6 +213,7 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   #stepper:has(#inspect[aria-expanded=true]) .flow-footer { gap:1px }
   #stepper button,#stepper .step-buttons button { height:28px }
   #stepper #local-view { height:25px }
+  #main-caption { min-height:0 }
 }
 @media(max-width:370px) {
   #latches { gap:3px }
@@ -219,19 +235,27 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 @media(orientation:landscape) and (width < 960px) and (max-height:500px) {
   #stepper #local-view { padding:0 7px }
 }
+@media(max-width:390px), (orientation:landscape) and (width < 960px) {
+  #stepper #local-view svg { display:none }
+}
 /* In landscape, fit the chart and playback controls above the register tables. */
 @media(orientation:landscape) and (width < 960px) and (max-height:465px) {
   body[data-stepping]:has(#inspect[aria-expanded=true]) { --flow-width:max(65vw,min(486px,100vw - 126px)) }
-  #stepper:has(#inspect[aria-expanded=true]) { grid-template:auto auto minmax(42px,1fr) auto minmax(0,1.4fr) / minmax(0,1fr) 316px; row-gap:3px }
+  #stepper:has(#inspect[aria-expanded=true]) { grid-template:auto auto minmax(min-content,1fr) auto minmax(0,1.4fr) / minmax(0,1fr) 316px; row-gap:3px }
   #stepper:has(#inspect[aria-expanded=true]) .flow-header { grid-area:1 / 1 / 3; flex-direction:column }
   #stepper:has(#inspect[aria-expanded=true]) .rom { grid-area:3 / 1 / 5 }
   #stepper:has(#inspect[aria-expanded=true]) .flow-footer { display:contents }
   #stepper:has(#inspect[aria-expanded=true]) .flow-footer > :not(aside) { grid-column:2; place-self:center }
   #cpu-detail { grid-area:5 / 1 / 6 / -1; justify-self:center; min-height:0; max-height:none; max-width:none }
   #stepper button,#stepper .step-buttons button,#stepper a,#stepper b { font-size:11px; gap:4px; padding:0 5px }
+  #stepper #local-view { font-size:11px; padding-inline:5px }
   #stepper a svg,.step-buttons button svg { display:none }
   #slow { min-width:7em }
 }
 @media(orientation:landscape) and (max-width:800px) and (max-height:465px) {
   #stepper:has(#inspect[aria-expanded=true]) [data-level] { flex-direction:column; gap:0 }
+}
+@media(orientation:landscape) and (max-height:365px) {
+  #stepper:has(#inspect[aria-expanded=false]) { top:48px; height:calc(100svh - 112px) }
+  #main-caption { min-height:0 }
 }

@@ -168,14 +168,42 @@ try {
   await page.locator('#bank').selectOption('24')
   assert.equal(await page.locator('#cells td').count(), 256)
   assert.equal(await page.locator('#cells tbody th').last().textContent(), '−f')
+  const max = Number(await frequency.getAttribute('max'))
+  assert.ok(max <= 608)
+  const marks = page.locator('#frequency-scale > [data-position]')
+  assert.deepEqual(await marks.evaluateAll(nodes => nodes.map(n => Number(n.dataset.position))),
+                   Array.from({length:Math.ceil(max/100)}, (_,i) => i*100))
+  if (max > 400) {
+    assert.equal(await marks.nth(3).innerText(),'1kHz')
+    await marks.nth(3).click()
+    assert.equal(await readout.textContent(),'1 kHz')
+    await frequency.press('PageUp')
+    assert.equal(await readout.textContent(),'10 kHz')
+    await frequency.press('ArrowRight')
+    assert.equal(await frequency.inputValue(),'401')
+    await frequency.press('PageDown')
+    assert.equal(await frequency.inputValue(),'400')
+    const track = await frequency.boundingBox()
+    const tick = await marks.nth(3).boundingBox()
+    // Two pixels below the exact 1 kHz position should still select it.
+    await page.mouse.click(tick.x+tick.width/2-2,track.y+track.height/2)
+    assert.equal(await frequency.inputValue(),'300')
+  }
   // The profiler sets the fastest batch size independently for each ROM.
   // Even when a batch returns to the same address the inspector must refresh.
   await frequency.press('End')
   const limit = async unit => {
     const label = await frequency.getAttribute('aria-valuetext')
+    if (label.includes('HP 9100B clock limit')) {
+      assert.equal(await frequency.inputValue(),'608')
+      assert.equal(await readout.textContent(),'1.19 MHz')
+      assert.match(label,/840 ns/)
+      return Math.floor(1e9/(840*60))
+    }
     const [,rate,name,count] = label.match(/· (\d+) (.+) per second · (\d+) steps per frame/)
     assert.equal(name,unit)
     assert.equal(Number(rate),60*Number(count))
+    assert.ok(Number(rate) < 1e9/840)
     return Number(count)
   }
   const controlLimit = await limit('control clocks')

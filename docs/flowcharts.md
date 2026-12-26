@@ -115,21 +115,31 @@ last close-up for each ROM.
 Each time **Flow Chart** opens, **Slow speed** starts with **Control clock**
 selected and **Equivalent Clock Frequency** set to 10 kHz, one clock every
 100 µs. If the measured maximum is lower, playback starts there. The
-slider runs from 1 Hz on the left to the measured maximum on the right.
-Every 100 slider increments multiply the frequency by ten. In Main ROM
-mode, each step counts one complete instruction.
+slider starts at 1 Hz. Every 100 slider increments multiply the frequency
+by ten. The thumb snaps to the marked powers of ten when dragged. Tap a
+label or press Page Up or Page Down to select a mark. The arrow keys
+move one increment at a time, even next to a mark.
 
 At page load a separate calculator runs display cycles to measure the
 browser's throughput for control clocks and main instructions independently.
 Each sample includes firmware execution, snapshot encoding and a round
 trip through the worker channel. If the 3D viewer is still starting up
 and delays a reply, the worker times a local copy of the snapshot instead.
-The profiler increases the batch size,
-then validates the estimate with seven timed batches. It uses the second
+The profiler increases the batch size up to 19,842 steps, then validates
+the estimate with seven timed batches. It uses the second
 slowest time and budgets 10 ms of each 16.67 ms frame for that work, leaving
-room for drawing and input. The right endpoint uses the measured limit for
-the selected step size. If timing is unavailable the fallback is 20 steps
+room for drawing and input. The right endpoint uses the lower of the
+measured limit for the selected step size and the nominal hardware clock.
+If timing is unavailable the fallback is 20 steps
 per frame. Measurements stay in this tab and leave the live machine untouched.
+
+HP's [factory schematic](schematics.md#two-address-registers) gives a
+nominal period of 840 ns per control clock, or about 1.19 MHz. At full speed
+the scheduler alternates between batches of 19,841 and 19,842 clocks,
+carrying the fractional clock forward for a total of 1,250,000 clocks
+every 63 frames. In Main ROM mode the slider sets a target instruction
+rate. The simulator stops each batch at the last complete instruction
+that fits within the frame's control clock budget.
 
 Above 60 steps per second the worker groups adjacent steps into a single
 frame. At 90 steps per second the frames alternate between one and two

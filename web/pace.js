@@ -1,11 +1,13 @@
 const FPS = 60
 export const FRAME = 1000/FPS
 // Integer positions put every power of ten on an exact slider tick.
-const DECADE = 100
+export const DECADE = 100
 export const DEFAULT = 4 * DECADE // 10 kHz, or 100 µs per step
-// Stop probe growth on privacy-rounded timers. This guard is well beyond
-// the number of control clocks that fit into a display refresh.
-export const PROBE_LIMIT = 1 << 24
+// HP control logic drawing D-09100-66551, p. 6 of the factory schematics.
+// A ROM clock is 560 ns + 280 ns, or three crystal periods.
+const PERIOD_NS = 840
+export const CLOCK_HZ = 1e9 / PERIOD_NS
+export const PROBE_LIMIT = Math.ceil(CLOCK_HZ / FPS)
 
 export async function profileLimit(sample) {
   // The probe includes the worker round trip. Reserve the rest of each
@@ -19,9 +21,8 @@ export async function profileLimit(sample) {
     if (elapsed >= budget/2 || count >= PROBE_LIMIT) break
     count = Math.min(count*4,PROBE_LIMIT)
   }
-  if (!(elapsed > 0)) return 20
   // Validate the estimate across different sections of the ROM loop.
-  count = Math.max(1,Math.min(PROBE_LIMIT,Math.floor(count*budget/elapsed)))
+  if (elapsed > 0) count = Math.max(1,Math.min(PROBE_LIMIT,Math.floor(count*budget/elapsed)))
   const times = []
   for (let i=0; i<7; i++) times.push(await sample(count))
   const upper = times.sort((a,b) => a-b)[5]
@@ -29,13 +30,25 @@ export async function profileLimit(sample) {
   return Math.max(1, Math.min(PROBE_LIMIT, Math.floor(count*budget/upper)))
 }
 
+function ceiling(limit) {
+  return Math.min(CLOCK_HZ,FPS*limit)
+}
+
 export function maxPosition(limit) {
-  return Math.ceil(DECADE * Math.log10(FPS * limit))
+  return Math.ceil(DECADE * Math.log10(ceiling(limit)))
 }
 
 export function frequencyAt(position, limit) {
-  // Only the final tick needs clipping to the measured batch size.
-  return Math.min(10 ** (position/DECADE), FPS * limit)
+  return Math.min(10 ** (position/DECADE), ceiling(limit))
+}
+
+// A drag within five pixels of a decade settles on the marked rate. Leave
+// room for the hardware endpoint even when it is close to the last mark.
+export function detent(position, max, width) {
+  const mark = Math.round(position/DECADE)*DECADE
+  const distance = Math.abs(position-mark)
+  if (mark >= max || distance >= max-position) return position
+  return distance <= Math.min(15,5*max/width) ? mark : position
 }
 
 export function describeFrequency(hz) {
@@ -48,11 +61,22 @@ export function describeFrequency(hz) {
 // Below 60 Hz, send a single step at its own deadline. Above 60 Hz,
 // carry the fractional part between frames (10 kHz gives 166, 167, 167).
 export function playbackPace(hz) {
-  const rate = Math.max(FPS,hz)
-  let remainder = 0
+  const rate = Math.min(CLOCK_HZ,Math.max(FPS,hz))
+  let remainder = 0, clockRemainder = 0, tickBudget = 0
+  // Keep the fractional clock in integer nanosecond units. Exactly 63
+  // frames at full speed consume 1,250,000 control clocks.
+  function nextClockBudget() {
+    clockRemainder += 1e9
+    const count = Math.floor(clockRemainder/(PERIOD_NS*FPS))
+    clockRemainder %= PERIOD_NS*FPS
+    return count
+  }
   return {
     interval: Math.max(FRAME,1000/hz),
+    get tickBudget() { return tickBudget },
     nextCount() {
+      tickBudget = nextClockBudget()
+      if (rate === CLOCK_HZ) return tickBudget
       remainder += rate
       const count = Math.floor(remainder/FPS)
       remainder %= FPS

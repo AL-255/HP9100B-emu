@@ -177,7 +177,7 @@ static void clear_paths(void) {
     paths = NO_PATH;
 }
 
-static int step(bool control, uint32_t count) {
+static int step(bool control, uint32_t count, uint32_t tick_budget) {
     if (!count || count > max_batch) {
         message = count_error;
         return 0;
@@ -186,9 +186,16 @@ static int step(bool control, uint32_t count) {
         message = "Switch the calculator on and open Flow Chart first.";
         return 0;
     }
+    // Automatic Main playback is bounded by real control clocks as well
+    // as the selected instruction rate. Zero leaves manual steps unchanged.
+    const uint64_t stop = tick_budget ? cpu.ticks + tick_budget : UINT64_MAX;
     bool compact = count > TRAIL_LIMIT;
     paths = compact ? EDGES : count > 1 ? TRAIL : NO_PATH;
-    for (uint32_t i = 0; i < count; ++i) {
+    for (uint32_t i = 0; i < count && cpu.ticks < stop; ++i) {
+        Machine before;
+        const bool was_active = active;
+        const uint8_t old_branch = branch;
+        if (tick_budget) before = cpu;
         if (!active) save();
         uint16_t source = main_pc;
         uint8_t u = cpu.control;
@@ -199,7 +206,15 @@ static int step(bool control, uint32_t count) {
             if (cpu.control) continue;
             if (i + 1 < count) capture_display();
         } else {
-            while (cpu.control) TRY(clock_one());
+            while (cpu.control && cpu.ticks < stop) TRY(clock_one());
+            if (tick_budget && cpu.control) {
+                // The instruction straddles the frame boundary. Undo even
+                // destructive reads. main_pc and phase only change at A.
+                cpu = before;
+                active = was_active;
+                branch = old_branch;
+                break;
+            }
         }
         if (paths) record(&main_path, &main_seen[source][main_pc], source,
                           main_pc, branch, compact);
@@ -341,7 +356,7 @@ static int change(int value, bool boolean) {
 
 /* The adapter supplies typed arguments. -1 denotes an invalid integer. */
 enum Action { INIT, RESET, CHANGE, KEY, DEBUG, STEP_MAIN, STEP_CONTROL, FINISH };
-static int handle(enum Action action, int value, bool boolean) {
+static int handle(enum Action action, int value, bool boolean, uint32_t tick_budget) {
     switch (action) {
     case INIT: return 0;
     case RESET: return reset();
@@ -352,7 +367,7 @@ static int handle(enum Action action, int value, bool boolean) {
         stepping = value;
         return stepping ? 0 : finish();
     case STEP_MAIN: case STEP_CONTROL:
-        return step(action == STEP_CONTROL, value);
+        return step(action == STEP_CONTROL, value, tick_budget);
     case FINISH: return finish();
     default:
         message = "Invalid front panel request.";
@@ -393,11 +408,11 @@ char *panel_init(uint32_t limit) {
 }
 
 __attribute__((export_name("panel_dispatch")))
-const Snapshot *panel_dispatch(enum Action action, int value, bool boolean) {
+const Snapshot *panel_dispatch(enum Action action, int value, bool boolean, uint32_t tick_budget) {
     clear_paths();
     busy = false;
     message = "";
-    int status = handle(action, value, boolean);
+    int status = handle(action, value, boolean, tick_budget);
     if (status) {
         if (status == TIMEOUT) {
             message = "Clock limit reached. Restored the state before this key.";

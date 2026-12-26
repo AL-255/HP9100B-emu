@@ -7,7 +7,7 @@ import {gunzipSync} from 'node:zlib'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 await rm('dist', {recursive: true, force: true})
 await mkdir('dist')
-for (const name of ['index.html', 'style.css', 'worker.js', 'simulator.js', 'wasm.js', 'app.js', 'flow.js', 'flow.css', 'pace.js', 'sheet-view.js', 'registers.js', 'icon.svg', 'cc.svg', 'notices.txt']) {
+for (const name of ['index.html', 'style.css', 'worker.js', 'simulator.js', 'wasm.js', 'app.js', 'flow.js', 'flow.css', 'pace.js', 'frequency-scale.js', 'sheet-view.js', 'registers.js', 'icon.svg', 'cc.svg', 'notices.txt']) {
   await copyFile(name, 'dist/' + name)
 }
 // Serve ordinary SVG so the browser can open and zoom each sheet directly.

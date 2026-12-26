@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {createSimulator} from './simulator.js'
 import {
-  DEFAULT, FRAME, PROBE_LIMIT, maxPosition, frequencyAt, describeFrequency, playbackPace, profileLimit
+  CLOCK_HZ, DEFAULT, FRAME, PROBE_LIMIT, detent, maxPosition, frequencyAt, describeFrequency, playbackPace, profileLimit
 } from './pace.js'
 
 test('the slider starts at 1 Hz, reaches each decade exactly and defaults to 100 µs per step', () => {
@@ -21,7 +23,7 @@ test('the slider starts at 1 Hz, reaches each decade exactly and defaults to 100
 test('every tick follows a logarithmic scale up to the calibrated maximum', () => {
   for (const limit of [1,20,166,167,365,2167,829345,PROBE_LIMIT]) {
     const max = maxPosition(limit)
-    assert.equal(frequencyAt(max,limit),60*limit)
+    assert.equal(frequencyAt(max,limit),Math.min(CLOCK_HZ,60*limit))
     for (let p=0; p<max; p++) {
       const hz = frequencyAt(p,limit)
       assert.ok(hz < frequencyAt(p+1,limit))
@@ -64,4 +66,61 @@ test('fractional steps carry over, resetting on a change of speed', () => {
   assert.deepEqual(Array.from({length:5},() => pace.nextCount()),[1,2,1,2,1])
   const initial = playbackPace(frequencyAt(DEFAULT,200))
   assert.deepEqual(Array.from({length:6},() => initial.nextCount()),[166,167,167,166,167,167])
+})
+
+test('pointer detents settle on decades while leaving both endpoints reachable', () => {
+  for (const width of [135,260,340]) {
+    for (const mark of [0,100,200,300,400,500,600]) {
+      assert.equal(detent(mark+2,608,width),mark)
+      if (mark) assert.equal(detent(mark-2,608,width),mark)
+    }
+    assert.equal(detent(608,608,width),608)
+    assert.equal(detent(399,400,width),399)
+    assert.equal(detent(335,608,width),335)
+  }
+})
+
+test('the 840 ns control clock limits fast browsers and preserves fractional clocks', async () => {
+  const probes = []
+  const limit = await profileLimit(n => { probes.push(n); return n/100000 })
+  assert.equal(Math.max(...probes),19842)
+  assert.equal(limit,19842)
+  assert.equal(maxPosition(limit),608)
+  assert.equal(frequencyAt(608,limit),1e9/840)
+  assert.equal(describeFrequency(CLOCK_HZ),'1.19 MHz')
+  const pace = playbackPace(50e6)
+  let clocks = 0
+  for (let frame=1; frame<=630; ++frame) {
+    clocks += pace.nextCount()
+    assert.equal(clocks,Math.floor(frame*1e9/(60*840)))
+  }
+})
+
+test('Main playback stops on a whole instruction within the control clock budget', async () => {
+  const module = await WebAssembly.compile(await readFile(new URL('dist/simulator.wasm',import.meta.url)))
+  const init = () => {
+    const dispatch = createSimulator(module,PROBE_LIMIT)
+    dispatch({type:'debug',enabled:true})
+    dispatch({type:'key',id:'PI'})
+    return dispatch
+  }
+  // The first seven Main instructions use 22 clocks. The next @CONST
+  // sequence takes 111. A budget of 132 must leave it entirely untouched.
+  for (const [budget,count] of [[132,7],[133,8]]) {
+    const timed = init(), manual = init()
+    const a = timed({type:'step',level:'main',count:20,tickBudget:budget})
+    const b = manual({type:'step',level:'main',count})
+    assert.deepEqual(a,b)
+    assert.deepEqual(timed({type:'finish'}),manual({type:'finish'}))
+  }
+  const send = init(), pace = playbackPace(CLOCK_HZ)
+  let previous = send({type:'init'}).ticks
+  for (let i=0; i<63; ++i) {
+    const count = pace.nextCount()
+    const result = send({type:'step',level:'main',count,tickBudget:pace.tickBudget})
+    assert.equal(result.message,'')
+    assert.equal(result.flow.control,'00')
+    assert.ok(result.ticks > previous && result.ticks-previous <= pace.tickBudget)
+    previous = result.ticks
+  }
 })

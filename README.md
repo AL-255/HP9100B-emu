@@ -57,12 +57,14 @@ Choose **Local view** for a close-up. Scroll over a drawing or use its
 **−** and **+** buttons to zoom. Each ROM remembers its own zoom.
 
 * **Slow speed** resumes continuous playback. **Equivalent Clock Frequency**
-  ranges from 1 Hz on the left to the fastest rate your browser measures
-  at startup on the right. Equal distances on the slider change the rate
-  by equal factors. The selected step size determines whether it counts
-  control clocks or main instructions. Above 60 Hz the viewer combines
-  steps and draws the route once per frame. Choose a low frequency or
-  step manually to watch the ball follow each arrow.
+  ranges from 1 Hz to the lower of your browser's measured limit and the
+  [HP 9100B's nominal 1.19 MHz clock](docs/schematics.md#two-address-registers).
+  Main ROM counts whole instructions per second, subject to the same limit
+  on underlying control clocks. Above 60 Hz the viewer combines steps and
+  draws the route once per frame.
+* The slider snaps to powers of ten. Tap a tick label to select that rate,
+  use Page Up or Page Down to jump between ticks, or use the arrow keys
+  for fine adjustments. Choose a low rate to watch the ball follow each arrow.
 * The flip-flop and core memory tables open below the sheets by default.
   Select **Registers** to collapse or reopen them.
   The strip shows the eight register groups in octal. The caption above it

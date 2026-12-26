@@ -1,7 +1,8 @@
 import {address, chart} from './sheet-view.js'
 import {compile} from './wasm.js'
 import {showRegisters} from './registers.js'
-import {DEFAULT, maxPosition, frequencyAt, describeFrequency, playbackPace} from './pace.js'
+import {updateScale} from './frequency-scale.js'
+import {CLOCK_HZ, DECADE, DEFAULT, detent, maxPosition, frequencyAt, describeFrequency, playbackPace} from './pace.js'
 
 const $ = selector => document.querySelector(selector)
 const two = number => String(number).padStart(2, '0')
@@ -54,7 +55,12 @@ export function connectFlow(send, onPlayback) {
     // example while loading another sheet) never causes a burst of ticks.
     deadline += pace.interval
     if (deadline <= now) deadline = now + pace.interval
-    send({type:'step', level:stride.value, count:pace.nextCount()}, true)
+    const level = stride.value
+    const command = {type:'step', level, count:pace.nextCount()}
+    // A main instruction can use many control clocks. Stop at the last
+    // complete instruction that fits this frame's physical clock budget.
+    if (level === 'main') command.tickBudget = pace.tickBudget
+    send(command, true)
   }
 
   function playback(enabled) {
@@ -154,13 +160,46 @@ export function connectFlow(send, onPlayback) {
     frequency.value = Math.min(preferred,frequency.max)
     hz = frequencyAt(frequency.valueAsNumber,limit)
     const label = describeFrequency(hz)
-    const unit = stride.value === 'main' ? 'Main ROM instruction' : 'control clock'
+    const main = stride.value === 'main'
+    const unit = main ? 'Main ROM instruction' : 'control clock'
     $('#frequency-value').textContent = label
     frequency.title = label+' · '+Number(hz.toFixed(2))+' '+unit+(hz === 1 ? '' : 's')+' per second'
-    if (frequency.value === frequency.max) frequency.title += ' · '+limit+' steps per frame'
+    if (hz === CLOCK_HZ) {
+      frequency.title = label+' · HP 9100B clock limit · 840 ns per control clock'
+    } else if (frequency.value === frequency.max) {
+      frequency.title += ' · '+limit+' steps per frame'
+    }
+    if (main) frequency.title += ' · Whole instructions within the control clock limit'
+    updateScale(frequency)
     frequency.setAttribute('aria-valuetext',frequency.title)
   }
+  // Detents apply to pointer drags. Arrow keys retain single-tick
+  // precision and Page Up / Down jump directly between marked rates.
+  let dragging = false
+  function selectMark(position) {
+    dragging = false
+    frequency.value = position
+    frequency.dispatchEvent(new Event('input',{bubbles:true}))
+  }
+  $('#frequency-scale').onclick = event => {
+    const mark = event.target.closest('[data-position]')
+    if (!mark) return
+    event.preventDefault()
+    selectMark(mark.dataset.position)
+    frequency.focus({preventScroll:true})
+  }
+  frequency.onpointerdown = () => { dragging = true }
+  frequency.onpointercancel = frequency.onchange = frequency.onlostpointercapture = () => { dragging = false }
+  frequency.onkeydown = event => {
+    dragging = false
+    if (event.key !== 'PageUp' && event.key !== 'PageDown') return
+    event.preventDefault()
+    const position = frequency.valueAsNumber/DECADE
+    const step = event.key === 'PageUp' ? Math.floor(position)+1 : Math.ceil(position)-1
+    selectMark(step*DECADE)
+  }
   frequency.oninput = () => {
+    if (dragging) frequency.value = detent(frequency.valueAsNumber,Number(frequency.max),frequency.clientWidth)
     // Preserve the chosen frequency across ROM changes, or follow the
     // calibrated maximum of each ROM when pinned to the right edge.
     preferred = frequency.value === frequency.max ? Infinity : frequency.valueAsNumber
