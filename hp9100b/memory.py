@@ -53,6 +53,10 @@ def _index(word: int, char: int, f52: int) -> int:
 
 # Each register occupies 14 consecutive cells followed by IA1 and IA2.
 _START = {name: _index(word, 0, 0) for name, word in WORDS.items()}
+_SNAPSHOT_WORDS = ("X", "Y", "Z", "T", "A", "P", "Yc", "Zc") + tuple(
+    f"{page}{i:x}" for page in "+-" for i in range(16)
+)
+_SNAPSHOT_ROWS = tuple(slice(_START[name], _START[name] + 16) for name in _SNAPSHOT_WORDS)
 
 
 class CoreMemory:
@@ -84,6 +88,14 @@ class CoreMemory:
         """Return D0..D9, E0, E1, G0, G1, including all sign and blank bits."""
         start = _START[name]
         return tuple(self._cells[start:start + 14])
+
+    def snapshot(self) -> bytes:
+        """Copy X, Y, Z, T, A, P, Yc, Zc, +0…+f and -0…-f in that order.
+
+        Each row includes all 14 register cells followed by IA1 and IA2.
+        A destructive read leaves its cell clear until the write-back pulse.
+        """
+        return b"".join(self._cells[row] for row in _SNAPSHOT_ROWS)
 
     def write_register(self, name: str, values: Iterable[int]) -> None:
         """Load the 14 program positions, leaving both IA cells intact."""

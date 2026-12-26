@@ -70,6 +70,13 @@
     </div>
   </div>
   <div class="flow-footer">
+    <div id="main-caption"></div>
+    <div class="register-bar">
+      <dl id="latches" aria-label="Machine registers in octal"></dl>
+      <button id="inspect" aria-controls="cpu-detail" aria-expanded="false" title="Show register bits and core storage">Registers
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
     <div class="step-settings">
       <div id="step-info" aria-live="polite"></div>
       <button id="local-view" aria-pressed="false" title="Follow the current box in close-up">
@@ -100,6 +107,28 @@
     </div>
   </div>
 </section>
+
+<aside id="cpu-detail" aria-label="Register details" hidden>
+  <div class="inspect-title">
+    <h2>Registers</h2>
+    <button id="close-detail" aria-label="Close register details">×</button>
+  </div>
+  <table class="bits">
+    <thead><tr><th>Function</th><th>Flip-flops</th><th>Octal</th><th>Binary</th></tr></thead>
+    <tbody id="bit-values"></tbody>
+  </table>
+  <div id="inputs"></div>
+  <div class="core-title">
+    <h3>Core memory</h3>
+    <select id="bank" aria-label="Core memory bank">
+      <option value="0">Internal</option><option value="8">User +</option><option value="24">User −</option>
+    </select>
+  </div>
+  <div class="core-scroll">
+    <table id="cells" aria-label="Raw core cells in octal"></table>
+  </div>
+  <p>Each cell holds six bits. IA1 and IA2 are the instant-access cells. Changed values appear in teal.</p>
+</aside>
 
 <footer>
   <div id="accessories">
@@ -135,7 +164,8 @@
   <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
   <p>Choose Keyboard for a straight-on view. Drag to rotate, scroll or pinch to zoom, and tap a key to operate it. Click switches to change settings and scroll the decimal wheel to set precision. Opening the lid turns off power. Choose Inside to view the assembled circuitry. Close the lid and switch power on again to resume.</p>
   <p>Choose <strong>Single step</strong> and press a calculator key. <strong>Step</strong> or Space advances one control clock by default. Choose Main ROM for a full instruction. <strong>Slow speed</strong> runs continuously at the delay you set. Press <strong>Pause</strong> or Space to stop. <strong>Finish key</strong> runs to the next keyboard poll.</p>
-  <p>Each sheet stays still while the highlight moves. Choose <strong>Local view</strong> for a close-up and scroll over a drawing or use its − and + buttons to zoom. The sheet number opens the original-size drawing.</p>
+  <p>Follow the ball along the printed arrows. Choose <strong>Local view</strong> for a close-up and scroll over a drawing or use its − and + buttons to zoom. The sheet number opens the original-size drawing.</p>
+  <p>The register strip shows octal values at each clock. Open <strong>Registers</strong> to inspect individual bits and raw core memory while stepping.</p>
   <p>Delay ranges from 0.0167 to 1 second. The fastest setting targets 60 steps per second.</p>
   <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
   <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>

@@ -85,13 +85,14 @@ function connect(model, worker, firstState) {
 
   function update(data) {
     if (data.failed) return failed('Unable to run the emulator. Reload the page to try again.')
-    if (ready) pending.shift()
+    let action
+    if (ready) action = pending.shift()
     else {
       ready = true
       for (const action of pending) worker.postMessage(action)
       document.body.dataset.ready = ''
     }
-    updateFlow(data)
+    updateFlow(data, action)
     display(data)
   }
   worker.onmessage = ({data}) => update(data)

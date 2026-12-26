@@ -87,7 +87,7 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   #stride { font-size:12px }
 }
 @media(max-width:760px) and (orientation:portrait) {
-  body[data-stepping] { --flow-height:min(41svh,390px) }
+  body[data-stepping] { --flow-height:min(48svh,450px) }
   body[data-stepping] #machine { top:52px; width:100%; height:calc(100svh - var(--flow-height) - 168px) }
   #stepper { height:var(--flow-height); top:auto; right:0; bottom:110px; width:100%; transform:none }
   body[data-stepping] #notice { bottom:50% }
@@ -118,9 +118,79 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   #status { display:none }
 }
 @media(orientation:landscape) and (max-height:565px) {
-  #stepper { height:calc(100svh - 128px) }
+  #stepper { top:52px; transform:none; height:calc(100svh - 128px) }
   #stepper button,#stepper .step-buttons button,#stride { height:28px }
   #stepper .group { padding:2px }
   #step-info { font-size:11px }
-  .flow-footer { gap:3px }
+}
+
+/* The last connector is still visible at one clock per display frame. */
+.trace { position:absolute; left:50%; top:50%; width:1px; height:1px; overflow:visible; stroke:#0089a5b8; stroke-width:2.5 }
+#main-caption { font-size:13px; color:#305260; font-weight:550; text-align:center; padding:0 6px; text-wrap:balance }
+.register-bar,#latches,#latches div,.inspect-title,.core-title { display:flex; align-items:center }
+.register-bar { gap:12px }
+#latches { margin:0; gap:clamp(8px,1.4vw,24px) }
+#latches div { gap:3px; font:13px/1.4 monospace }
+#latches dt { color:#51636b }
+#latches dd { margin:0; padding:1px 3px; font-weight:bold; border-radius:3px }
+#stepper #inspect { height:28px; font-size:12px; padding:0 8px; border:1px solid #233c4529; gap:3px }
+#inspect[aria-expanded=true] { background:var(--ink); color:white }
+#inspect svg { width:14px }
+#inspect[aria-expanded=true] svg { transform:rotate(180deg) }
+#latches .changed,#cpu-detail .changed { background:#c1ecea; color:#005361 }
+#cpu-detail {
+  position:fixed; top:50%; left:12px; transform:translateY(-50%); z-index:1;
+  width:min(570px,calc(100% - var(--flow-width) - 24px)); max-height:calc(100svh - 206px);
+  overflow:auto; padding:12px 15px; background:#fffefa; box-shadow:0 4px 15px #233c4514;
+  border:1px solid #233c4529; border-radius:13px; font-size:12px;
+}
+.inspect-title,.core-title { justify-content:space-between; gap:8px }
+#cpu-detail h2 { font-size:16px }
+#cpu-detail h3 { margin:0; font-size:14px }
+#cpu-detail button { height:28px; padding:0 7px; font-size:19px }
+#cpu-detail table { border-collapse:collapse; width:100%; font:12px/1.65 monospace; text-align:right; white-space:nowrap }
+#cpu-detail thead { color:#496069 }
+#cpu-detail th,#cpu-detail td { padding:0 3px }
+#cpu-detail th:first-child { text-align:left }
+#cpu-detail tbody tr:nth-child(odd) { background:#f2f5f3 }
+#inputs { margin:5px 0 10px; font:12px/1.4 monospace }
+#bank { font-size:12px; height:30px; padding:0 7px; border:1px solid #233c4529 }
+.core-scroll { overflow:auto; margin-top:6px }
+#cells :is(th,td):is(:nth-child(12),:nth-child(14),:nth-child(16)) { border-left:1px solid #233c4529 }
+#cpu-detail p { font-size:11px; color:#495c65; margin:8px 0 0 }
+@media(max-width:1100px) {
+  #cpu-detail { padding:9px; left:6px; width:calc(100% - var(--flow-width) - 12px) }
+  #cpu-detail table,#inputs { font-size:11px }
+  #cpu-detail th,#cpu-detail td { padding:0 2px }
+}
+@media(width < 960px) {
+  #main-caption { font-size:11px; min-height:2.8em; display:grid; align-items:center }
+  .register-bar { gap:7px }
+  #latches { gap:5px }
+  #latches div { font-size:11px; gap:1px }
+  #latches dd { padding:1px }
+  #stepper #inspect { padding:0 5px; font-size:11px; height:24px }
+  #inspect svg { display:none }
+  .flow-footer { gap:5px }
+}
+@media(max-width:760px) and (orientation:portrait) {
+  #cpu-detail { width:calc(100% - 12px); top:66px; transform:none; max-height:calc(100svh - var(--flow-height) - 182px) }
+}
+@media(max-width:370px) {
+  #latches { gap:3px }
+  .step-settings { column-gap:7px }
+  #stepper #local-view { padding:0 6px }
+  #delay { width:72px }
+  #latches div { font-size:10px }
+  #cpu-detail { max-height:calc(100svh - var(--flow-height) - 200px) }
+}
+@media(orientation:landscape) and (max-height:565px) {
+  #cpu-detail { top:52px; transform:none; max-height:calc(100svh - 128px) }
+
+  #stepper #local-view { height:25px }
+  .step-settings { row-gap:0 }
+  .flow-footer { gap:2px }
+}
+@media(orientation:landscape) and (width < 960px) {
+  body[data-stepping] { --flow-width:max(48vw,330px) }
 }

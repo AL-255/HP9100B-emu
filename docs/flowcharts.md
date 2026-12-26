@@ -51,6 +51,42 @@ at the next A clock, even if the address has not changed. Until then the
 main marker stays on the calling instruction while the address lines may
 temporarily hold a counter, vector or constant pointer.
 
+## Following the arrows
+
+The marker contracts to a ball, follows the ink and expands over the
+next box. The viewer eases along the measured length of the connection,
+rounding corners slightly. Long lines get more time, up to the playback
+interval. Local view pans with the ball. A page change fades between the
+exit and entry connectors. At delays below 40 ms the viewer traces the
+connection behind the destination for one step. Reduced motion keeps
+the box on the current state without travel effects.
+
+The `routes-*.json` files use the same coordinates as the boxes.
+Each `source>target` contains the points between the two centers.
+An empty list represents a straight wire. A `null` separates disconnected
+portions of the drawing. A trailing break can use a `*>target` arrival
+or a more specific `source>>target` arrival. A `source>*` departure
+covers indirect dispatch. Some branches meet at the same destination.
+The controller records the qualifier at the A clock before the instruction
+changes the inputs. Suffixes `:1` and `:2` select the appropriate printed
+branch when the first or second term was true.
+
+## Reading the registers
+
+The octal strip follows the live flip-flops at each displayed clock.
+P and S are the primary and secondary PCB address fields, B is the
+buffer, C and W select the character and word, F holds flags, U shows
+the control address, and E is the auxiliary counter. **Registers** shows
+the binary values alongside the drawing's flip-flop numbers.
+
+The core table shows all 40 words in three banks. Each row includes
+D0–D9, E0, E1, G0, G1, IA1 and IA2. These are raw six-bit values with
+sign and blank bits intact. Between IRDM and IWTM the selected cell
+can read zero while its contents are in B. The CRT continues to show
+the last completed register data. Reading the table issues no core pulses.
+
+## Viewer controls
+
 At widths of 960 CSS pixels and above, the two drawings follow the same
 machine snapshot. On narrower screens the selected tab determines which
 drawing to load. Each drawing has independent wheel and button zoom.

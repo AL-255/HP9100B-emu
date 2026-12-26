@@ -1,0 +1,19 @@
+{
+  "2": "Flow Chart – Display Routine",
+  "3": "Subroutine – Display Exit, Director and Program Mode Display",
+  "4": "Subroutine SDAO – Function Entry",
+  "5": "SENT – Digit Entry",
+  "6": "Subroutine SDAO – Program Mode Key Portion",
+  "7": "Subroutine – Sub/Return",
+  "8": "Subroutine – Learn",
+  "9": "Subroutine – Accumulate, Sum and Offset",
+  "10": "Subroutine – Normalize, Complement and Add",
+  "11": "Subroutine – Divide",
+  "12": "CORDIC Entry Subroutine",
+  "13": "Subroutine – Square Root and Multiply",
+  "14": "Flow Chart – Tangent Routine",
+  "15": "Subroutine – Arc Tangent",
+  "16": "Subroutine – Rotate and Initialize",
+  "17": "Subroutine – Natural Log",
+  "18": "Subroutine – Exponential"
+}

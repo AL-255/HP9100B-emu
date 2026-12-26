@@ -7,10 +7,15 @@ import json
 from hp9100b.machine import MAIN, Machine, Unmapped
 from hp9100b.memory import CoreMemory
 from hp9100b.programs import KEYBOARD
+from hp9100b.qualifiers import met
 from hp9100b.rom import addr, label
 from hp9100b.rope import ROPE
 
 POLL = addr("0301")
+# One Base64 character per six-bit cell, with no intermediate bit packing.
+_CORE_ALPHABET = bytes.maketrans(
+    bytes(range(64)), b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+)
 
 
 @lru_cache(maxsize=32)
@@ -55,6 +60,7 @@ class Controller:
         self._checkpoint = None
         self._cycle = self._key = None
         self._main = self.cpu.pc
+        self._branch = 0
 
     def _change(self, name, value):
         if name == "digits":
@@ -122,7 +128,17 @@ class Controller:
         cpu = self.cpu
         if cpu.ticks >= self._deadline:
             raise TimeoutError
+        selecting = cpu.control == 0
         cpu.tick()
+        if selecting:
+            # The A clock selects 40–43 or 44–47 before any instruction
+            # changes the tested bits. Some branches rejoin at one address.
+            self._branch = int(0o44 <= cpu.control <= 0o47)
+            # Some OR tests are drawn as a sequence of separate diamonds.
+            test = MAIN[self._main].test
+            if self._branch and "+" in test:
+                self._branch = next(i for i, term in enumerate(test.split("+"), 1)
+                                    if met(cpu, term))
         if cpu.control != 0:
             return
         # The ROM address also holds constants, counters and return vectors
@@ -158,6 +174,9 @@ class Controller:
         word = MAIN[self._main]
         return dict(main=label(self._main), control=f"{cpu.control:02o}",
                     pc=label(cpu.pc), key=self._key, active=self._checkpoint is not None,
+                    branch=self._branch,
+                    registers=dict(b=cpu.b, c=cpu.c, w=cpu.w, f=cpu.f, e=cpu.e, key=cpu.key),
+                    core=cpu.core.snapshot().translate(_CORE_ALPHABET).decode("ascii"),
                     test=word.test, signals=word.signals, lines=ROPE[cpu.control])
 
     def _rows(self):

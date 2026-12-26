@@ -9,6 +9,8 @@ from hp9100b.programs import KEYBOARD
 from hp9100b.rom import addr
 from web.controller import Controller
 
+BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
 
 def core_contents(cpu):
     """Include the two instant-access cells as well as the visible digits."""
@@ -52,12 +54,50 @@ class SteppingTests(unittest.TestCase):
             self.assertEqual(state["flow"]["main"], "0001")
             self.assertEqual(state["flow"]["control"], "00")
 
+    def test_branch_is_sampled_before_rejoining_at_same_address(self):
+        for flag in (0, 1):
+            self.panel = Controller()
+            self.panel.cpu.pc = self.panel._main = addr("0213")
+            self.panel.cpu.f = flag
+            self.send("debug", enabled=True)
+            flow = self.send("step", level="main")["flow"]
+            self.assertEqual(flow["main"], "0103")
+            self.assertEqual(flow["branch"], flag)
+
+    def test_separate_diamonds_in_an_or_test(self):
+        for flags, branch in [(0, 0), (2, 1), (3, 1), (1, 2)]:
+            self.panel = Controller()
+            self.panel.cpu.pc = self.panel._main = addr("2711")
+            self.panel.cpu.f = flags
+            self.send("debug", enabled=True)
+            flow = self.send("step", level="main")["flow"]
+            self.assertEqual(flow["main"], "2404")
+            self.assertEqual(flow["branch"], branch)
+
+    def test_core_snapshot_includes_both_pages_and_instant_access(self):
+        cpu = self.panel.cpu
+        names = ["X", "Y", "Z", "T", "A", "P", "Yc", "Zc"]
+        names.extend(page + digit for page in "+-" for digit in "0123456789abcdef")
+        expected = []
+        for i, name in enumerate(names):
+            row = [(i + 3 * column) % 64 for column in range(16)]
+            cpu.core.write_register(name, row[:14])
+            cpu.core.write(WORDS[name], 16, row[14])
+            cpu.core.write(WORDS[name], 16, row[15], 1)
+            expected.extend(row)
+        flow = self.send("debug", enabled=True)["flow"]
+        self.assertEqual(len(flow["core"]), 640)
+        self.assertEqual([BASE64.index(c) for c in flow["core"]], expected)
+        self.assertEqual(flow["registers"], dict(b=cpu.b, c=cpu.c, w=cpu.w, f=cpu.f,
+                                                e=cpu.e, key=0o77))
+
     def test_key_latches_before_the_first_clock(self):
         self.send("debug", enabled=True)
         latched = self.send("key", id="7")
         self.assertEqual(latched["flow"]["main"], "0301")
         self.assertEqual(latched["flow"]["control"], "00")
         self.assertEqual(latched["flow"]["key"], "7")
+        self.assertEqual(latched["flow"]["registers"]["key"], KEYBOARD["7"])
         self.assertTrue(latched["flow"]["active"])
         self.assert_key("7")
         self.send("key", id="8", rejected=True)
@@ -66,6 +106,8 @@ class SteppingTests(unittest.TestCase):
         self.assertEqual(state["ticks"], latched["ticks"] + 2)
         self.assertEqual(state["flow"]["main"], "0003")
         self.assertEqual(self.panel.cpu.b, 7)
+        self.assertEqual(state["flow"]["registers"]["b"], 7)
+        self.assertEqual(state["flow"]["registers"]["key"], 0o77)
         self.assert_key(None)
         # The address lines advance before the current store completes.
         self.send("step", level="control")
@@ -91,6 +133,9 @@ class SteppingTests(unittest.TestCase):
         self.assertIn("IWTM", state["flow"]["lines"])
         self.assertEqual(cpu.core.read(0, 0), 0)
         self.assertEqual(cpu.b, saved)
+        self.assertEqual(before["flow"]["core"][0], BASE64[saved])
+        self.assertEqual(state["flow"]["core"][0], BASE64[0])
+        self.assertEqual(state["flow"]["registers"]["b"], saved)
         state = self.send("debug", enabled=False)
         self.assertIsNone(state["flow"])
         self.assertEqual(self.panel.cpu.core.read(0, 0), saved)
