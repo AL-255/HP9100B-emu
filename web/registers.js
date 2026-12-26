@@ -109,5 +109,6 @@ export function showRegisters({flow,settings,error}) {
   for (const [i,value] of values.entries()) {
     update(outputs[i].value,octal(value),!!previous && value !== previous.values[i])
   }
-  if (!inspector.hidden) renderDetails()
+  if (!previous) expand(true)
+  else if (!inspector.hidden) renderDetails()
 }

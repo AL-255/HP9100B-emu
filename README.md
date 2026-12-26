@@ -59,7 +59,8 @@ Choose **Local view** for a close-up. Scroll over a drawing or use its
   playback or right for delays up to 1 second. At high speed the viewer
   combines steps and draws the route once per frame. Increase the delay
   or step manually to watch the ball follow each arrow.
-* **Registers** opens the flip-flop and core memory tables below the sheets.
+* The flip-flop and core memory tables open below the sheets by default.
+  Select **Registers** to collapse or reopen them.
   The strip shows the eight register groups in octal. The caption above it
   identifies the Main ROM routine, including when a phone shows Control.
 * **Key Polling** lights green when the calculator can accept a key.

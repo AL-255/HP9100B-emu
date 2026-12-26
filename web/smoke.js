@@ -129,7 +129,7 @@ try {
   const latches = page.locator('#latches dd')
   assert.equal(await latches.count(), 8)
   assert.deepEqual((await latches.allTextContents()).slice(0,2), ['03','01'])
-  await page.locator('#inspect').click()
+  assert.equal(await page.locator('#inspect').getAttribute('aria-expanded'), 'true')
   const checkInspector = async () => {
     const panel = await page.locator('#stepper').boundingBox()
     const detail = await page.locator('#stepper #cpu-detail').boundingBox()
@@ -353,7 +353,7 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await openFlow()
   await drawing(1, '00')
-  await page.locator('#inspect').tap()
+  assert.equal(await page.locator('#inspect').getAttribute('aria-expanded'), 'true')
   await checkInspector()
   assert.ok(await page.locator('#bit-values').isVisible())
   await page.locator('#show-core').tap()
