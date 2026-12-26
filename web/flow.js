@@ -71,7 +71,7 @@ export function connectFlow(send, onPlayback) {
     slow.setAttribute('aria-pressed', enabled)
     slow.querySelector('span').textContent = enabled ? 'Pause' : 'Slow speed'
     slow.querySelector('path').setAttribute('d', enabled ? 'M8 4v16M16 4v16' : 'm5 4 14 8-14 8z')
-    slow.title = enabled ? 'Pause (Space)' : 'Advance automatically'
+    slow.title = enabled ? 'Pause playback' : 'Advance automatically'
     step.disabled = enabled || !snapshot.settings.power
     onPlayback(enabled)
   }
@@ -135,7 +135,7 @@ export function connectFlow(send, onPlayback) {
     }
     // Keep just one request in flight. Each batch loads only the sheets
     // needed to show its final state, including when several pages changed.
-    if (playing && render === revision) {
+    if (playing && settings.power && render === revision) {
       const wait = deadline - performance.now() - 20
       const queue = () => { frame = requestAnimationFrame(advance) }
       if (wait > 0) timer = setTimeout(queue, wait)
@@ -232,14 +232,18 @@ export function connectFlow(send, onPlayback) {
         (event.target !== toggle && event.target.closest('a, button, select')) ||
         event.ctrlKey || event.altKey || event.metaKey) return
     event.preventDefault()
-    if (!event.repeat) (playing ? slow : step).click()
+    if (!playing && !event.repeat) step.click()
   })
 
   return (data,command) => {
     if (data.limits) limits = data.limits
+    const powerRestored = data.settings.power && !snapshot?.settings.power
     snapshot = data
     const enabled = Boolean(data.flow)
-    if (playing && (!enabled || !data.settings.power || (data.message && !data.busy))) playback(false)
+    // Calculator input and firmware notices never change the user's run
+    // selection. Power interrupts the clocks, but preserves that selection.
+    if (playing && !enabled) playback(false)
+    else if (playing && powerRestored) resetPace()
     toggle.disabled = !enabled && !data.settings.power
     if (!enabled && panel.hidden) return
     if (enabled === panel.hidden) {
@@ -250,7 +254,7 @@ export function connectFlow(send, onPlayback) {
         stride.value = 'control'
         preferred = DEFAULT
         setFrequency()
-        playback(data.settings.power && !data.message)
+        playback(data.settings.power)
       }
       window.dispatchEvent(new Event('resize'))
     }

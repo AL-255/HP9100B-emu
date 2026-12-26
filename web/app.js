@@ -30,7 +30,7 @@ function failed(message) {
 }
 
 function connect(model, worker, firstState) {
-  let ready = false, playing = false
+  let ready = false, playing = false, waitingForPoll = false
   let lastRows, lastMode
   const pending = []
   // Collect input in order while the firmware starts.
@@ -38,7 +38,7 @@ function connect(model, worker, firstState) {
     if (automatic && pending.length) return
     pending.push(action)
     if (!ready) return
-    if (!automatic) showStatus('Running', 'busy')
+    if (!automatic && !playing) showStatus('Running', 'busy')
     worker.postMessage(action)
   }
   model.setDisplay('','','')
@@ -52,7 +52,7 @@ function connect(model, worker, firstState) {
     if (open && document.body.hasAttribute('data-stepping')) send({type:'debug', enabled:false})
   })
 
-  function display({rows, settings, error, message, ticks, flow}) {
+  function display({rows, settings, error, message, ticks, flow, busy}, action) {
     // The physical controls already reflect any later inputs in the queue.
     // Synchronize them only once the worker has caught up.
     if (!pending.length) {
@@ -60,10 +60,10 @@ function connect(model, worker, firstState) {
         if (model.settings[id] !== value) model.setControl(id,value,false)
       }
       if (!settings.power) showStatus('Off','off')
-      else if (error) showStatus('Error','error')
+      else if (error) showStatus(playing ? 'Slow speed · Error' : 'Error','error')
       else if (document.body.hasAttribute('data-stepping')) showStatus(playing ? 'Slow speed' : 'Paused','ready')
       else showStatus(settings.mode ? 'Ready' : 'Program','ready')
-    } else showStatus('Running', 'busy')
+    } else if (!playing) showStatus('Running', 'busy')
     // A control clock rarely changes what is on the CRT. Don't redraw or
     // re-announce the same three registers on every animation frame.
     if (lastMode !== settings.mode || rows.some((row,i) => row !== lastRows[i])) {
@@ -76,9 +76,10 @@ function connect(model, worker, firstState) {
       lastRows = rows
     }
     status.title = ticks.toLocaleString()+' firmware clocks'
-    // Leave the wait prompt visible across playback frames until its
-    // timeout or the key returns to the keyboard poll.
-    if (!message && (notice.hidden || flow?.key)) return
+    // A busy warning expires at the next poll. Other notices (for example
+    // PRINT without a printer) must survive the next automatic clock too.
+    if (!message && (notice.hidden || (waitingForPoll ? flow?.key : action?.type === 'step'))) return
+    waitingForPoll = busy
     clearTimeout(timer)
     notice.hidden = !message
     notice.textContent = message
@@ -95,7 +96,7 @@ function connect(model, worker, firstState) {
       document.body.dataset.ready = ''
     }
     updateFlow(data, action)
-    display(data)
+    display(data, action)
   }
   worker.onmessage = ({data}) => update(data)
   if (firstState) update(firstState)

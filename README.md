@@ -78,7 +78,8 @@ Choose **Local view** for a close-up. Scroll over a drawing or use its
   identifies the Main ROM routine, including when a phone shows Control.
 * **Key Polling** lights green when the calculator can accept a key.
   If you press another key too early, the current operation continues
-  and the extra press is ignored.
+  and the extra press is ignored. Calculator keys and warnings leave
+  **Slow speed** running at the selected frequency. Use **Pause** to stop.
 * **Main ROM** advances to the next instruction boundary. A loop can return
   to the same box. The elapsed clock count still changes.
 * **Control** advances one clock on sheet 1. The main address stays on the

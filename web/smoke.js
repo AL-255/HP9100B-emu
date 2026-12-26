@@ -67,7 +67,8 @@ try {
         point.z += 22 // Top of the wheel, independent of rotation.
         part.parent.localToWorld(point)
       } else {
-        part.localToWorld(point.set(0,0,part.userData.kind === 'switch' ? 9 : 10.5))
+        const cardKey = id === 'RECORD' || id === 'ENTER'
+        part.localToWorld(point.set(0,0,part.userData.kind === 'switch' ? 9 : cardKey ? 3.5 : 10.5))
       }
       point.project(camera)
       const bounds = document.querySelector('#machine').getBoundingClientRect()
@@ -363,6 +364,45 @@ try {
   await drawing(2, '0001')
   assert.match(await page.locator('#main-caption').textContent(), /Display Routine/)
   await page.emulateMedia({reducedMotion:'reduce'})
+  // Neither accepted calculator input nor a rejected peripheral key can
+  // pause playback. Check the actual clock and the transient status too.
+  await frequency.fill('100')
+  await slow.click()
+  await page.evaluate(() => {
+    const status = document.querySelector('#status')
+    const watch = new MutationObserver(() => {
+      if (status.textContent !== 'Slow speed') window.unexpectedStatus = status.textContent
+    })
+    watch.observe(status,{childList:true})
+    window.stopStatusWatch = () => watch.disconnect()
+  })
+  const stillPlaying = async () => {
+    assert.equal(await slow.getAttribute('aria-pressed'),'true')
+    assert.equal(await frequency.inputValue(),'100')
+    assert.equal(await stride.inputValue(),'main')
+    await page.waitForFunction(start => Number(document.querySelector('#status').title.replace(/\D/g,'')) > start, await clocks())
+  }
+  for (const [id,warning] of [['PRINT','The printer is unavailable.'],['RECORD','The magnetic card reader is unavailable.']]) {
+    await clickControl(id)
+    await page.getByText(warning,{exact:true}).waitFor()
+    await stillPlaying()
+    assert.equal(await page.locator('#notice').textContent(),warning)
+    assert.ok(await page.locator('#notice').isVisible())
+  }
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Backspace')
+  await page.locator('#key-polling[data-ready=false]').waitFor()
+  assert.ok(await page.locator('#notice').isHidden())
+  await stillPlaying()
+  assert.equal(await page.evaluate(() => { window.stopStatusWatch(); return window.unexpectedStatus }),undefined)
+  await clickControl('power')
+  await page.locator('#status[data-state=off]').waitFor()
+  const off = await clocks()
+  await page.waitForTimeout(250)
+  assert.equal(await clocks(),off)
+  await clickControl('power')
+  await stillPlaying()
+  await slow.click()
   await frequency.press('Home')
   await local.click()
   await page.locator('#debug').click()

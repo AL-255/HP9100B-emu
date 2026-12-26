@@ -165,9 +165,11 @@ updates the register tables and CRT once. Changed register values compare
 the two displayed snapshots. **Step** always advances a single control
 clock or main instruction, regardless of the selected frequency.
 
-Playback continues across keyboard polls. A slow device or a sheet
-download can reduce the 60 FPS target. Use **Pause** or Space to stop
-on the current instruction or control clock.
+Playback continues across keyboard polls, busy warnings and unavailable
+peripheral keys. Switching off stops the clocks. Switching on restores the
+previous playback selection. A slow device or a sheet download can reduce
+the 60 FPS target. Use **Pause** to stop on the current instruction or
+control clock. While paused, Space advances one step.
 
 The same key sequence drives normal and single-step execution. The released
 display pass runs when latching a key. The emulator pauses with that key
