@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { box, cylinder, group, loft, material, mesh, texture } from './parts.js'
+import { box, cylinder, grainNormal, group, loft, material, mesh, texture } from './parts.js'
 
 const mirror = ([x,y,z]) => [-x,y,z]
 const across = p => [mirror(p),p]
@@ -148,7 +148,10 @@ export function addCase(root) {
   // Keep assembly in millimetres until the lid fasteners have been seated.
   const shell = new THREE.Group()
   shell.name = 'Enamel casting'
-  const paint = material(0xe6e4da,.46,.09)
+  // The light reaches the matte enamel over the aluminium casting.
+  const paint = material(0xe3e0d4,.74)
+  paint.name = 'Painted cast aluminium'
+  paint.normalMap = grainNormal(256,.052)
   const {rows,bevel,sill,turn,crest,slots} = castProfile()
   const span = row => across(row[0])
   loft(shell,paint,rows.slice(0,bevel+2).map(span))
@@ -267,7 +270,7 @@ function enamel(shell,paint) {
     let seed = 9100
     for (let i = 0; i < noise.data.length; i += 4) {
       seed = Math.imul(seed,1664525)+1013904223 | 0
-      noise.data.fill(245+(seed>>28),i,i+3)
+      noise.data.fill(250+(seed>>29),i,i+3)
       noise.data[i+3] = 255
     }
     ctx.putImageData(noise,0,0)
@@ -282,6 +285,7 @@ function enamel(shell,paint) {
       uv.push((p.getX(i)+p.getZ(i)*.67)/72,(p.getY(i)-p.getZ(i)*.72)/72)
     }
     geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
+    geometry.computeTangents()
   })
 }
 

@@ -86,6 +86,8 @@ const toggles = [
 ]
 const centers = [-141,-57,36,130]
 const pitch = 20.5
+export const wheelRadius = 22
+export const digitAngle = Math.PI/5
 
 export function addKeyboard(model) {
   const deck = group(model, 'Keyboard', 0, 91, 148)
@@ -123,16 +125,16 @@ export function addKeyboard(model) {
   label(deck,'DECIMAL',20,4,169,30,2.42,legend)
   label(deck,'DIGITS',18,4,169,25,2.42,legend)
   const wheel = group(deck,'Decimal digits',169,-1,-13.5)
-  cylinder(wheel,taupe,22,9.5,0,0,0,80).rotation.z = Math.PI/2
+  cylinder(wheel,taupe,wheelRadius,9.5,0,0,0,80).rotation.z = Math.PI/2
   for (let i = 0; i < 10; i++) {
     const mark = label(wheel,String(i),5.2,6,-1.6,0,0,legend)
-    mark.rotation.x = i*Math.PI/5
-    mark.translateZ(22.1)
+    mark.rotation.x = i*digitAngle
+    mark.translateZ(wheelRadius+.1)
   }
   for (let i = 0; i < 80; i++) {
     const ridge = box(wheel,taupe,3.4,.75,.6,3,0,0)
     ridge.rotation.x = i*Math.PI/40
-    ridge.translateZ(22)
+    ridge.translateZ(wheelRadius)
   }
   model.register(wheel,'digits','wheel','DECIMAL DIGITS')
 }

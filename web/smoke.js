@@ -49,6 +49,16 @@ try {
   assert.ok((await page.goto(url)).ok(), 'Failed to load the emulator')
   await page.locator('body[data-ready]').waitFor({state: 'attached', timeout: 90000})
   assert.equal(await page.locator('body').getAttribute('data-interface'), 'model')
+  assert.ok(await page.locator('#notice').isHidden())
+  const lighting = await page.evaluate(async () => {
+    const {model} = await import('./viewer.js')
+    const gl = document.querySelector('#machine').getContext('webgl2')
+    const {antialias,stencil} = gl.getContextAttributes()
+    const tabletop = model.parent.children.some(part => part.material?.isShadowMaterial)
+    return {antialias,stencil,tabletop}
+  })
+  assert.ok(lighting.antialias)
+  assert.equal(lighting.tabletop,lighting.stencil)
   assert.ok(await page.evaluate(async () => (await document.fonts.load('30px Michroma')).length))
   assert.equal(await page.locator('h1').evaluate(el => getComputedStyle(el).fontSize),'30px')
   assert.equal(await page.locator('.credit a').last().getAttribute('href'), 'https://github.com/AL-255/HP9100B-emu')
@@ -58,12 +68,13 @@ try {
   // pointer input to exercise picking and key travel at the chosen angle.
   const rows = () => page.evaluate(async () => (await import('./viewer.js')).model.rows)
   const idle = () => page.waitForFunction(() => document.querySelector('#status').textContent !== 'Running')
-  const clickControl = async id => {
-    const [x,y] = await page.evaluate(async id => {
+  const controlPoint = async (id,offset=0) => {
+    return page.evaluate(async ([id,offset]) => {
       const {model,camera} = await import('./viewer.js')
       const {part} = model.controls.get(id)
       const point = part.position.clone()
       if (id === 'digits') {
+        point.y += offset
         point.z += 22 // Top of the wheel, independent of rotation.
         part.parent.localToWorld(point)
       } else {
@@ -73,9 +84,9 @@ try {
       point.project(camera)
       const bounds = document.querySelector('#machine').getBoundingClientRect()
       return [bounds.left + (1 + point.x) * bounds.width/2, bounds.top + (1 - point.y) * bounds.height/2]
-    }, id)
-    await page.touchscreen.tap(x,y)
+    }, [id,offset])
   }
+  const clickControl = async id => page.touchscreen.tap(...await controlPoint(id))
   for (const id of ['2','UP','3','+']) await clickControl(id)
   await idle()
   assert.equal((await rows())[1], '+5.  +00')
@@ -92,6 +103,41 @@ try {
   await page.locator('[data-view=keyboard]').click()
   assert.equal(await page.locator('[data-view=keyboard]').getAttribute('aria-pressed'), 'true')
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  // Project one digit's arc at the crown. A captured drag should rotate the
+  // wheel continuously, leaving the running calculator unchanged until release.
+  const [wx,wy] = await controlPoint('digits')
+  const [nx,ny] = await controlPoint('digits',22*Math.PI/5)
+  const pitch = Math.max(1,12/Math.hypot(nx-wx,ny-wy))
+  const wheel = () => page.evaluate(async () => {
+    const {model,camera} = await import('./viewer.js')
+    const angle = model.controls.get('digits').part.rotation.x
+    return {rotation:-angle*5/Math.PI,digits:model.settings.digits,y:model.rows[1],view:camera.matrixWorld.toArray()}
+  })
+  const {view} = await wheel()
+  for (const [from,delta,to,cancel] of [[3,1.7,5],[5,-1.7,5,true],[5,-1.7,3]]) {
+    await page.mouse.move(wx,wy)
+    await page.mouse.down()
+    await page.mouse.move(wx+(nx-wx)*pitch*delta,wy+(ny-wy)*pitch*delta)
+    const drag = await wheel()
+    assert.ok(Math.abs(drag.rotation-from-delta) < .1, JSON.stringify(drag))
+    assert.equal(drag.digits,from)
+    assert.equal(drag.y,'+5.'+'0'.repeat(from))
+    assert.deepEqual(drag.view,view)
+    if (cancel) await page.locator('#machine').dispatchEvent('pointercancel',{pointerId:1,pointerType:'mouse'})
+    await page.mouse.up()
+    await idle()
+    const end = await wheel()
+    assert.equal(end.digits,to)
+    assert.ok(Math.abs(end.rotation-to) < 1e-6)
+    assert.equal(end.y,'+5.'+'0'.repeat(to))
+  }
+  await page.keyboard.down('Shift')
+  await page.mouse.click(wx,wy)
+  await page.keyboard.up('Shift')
+  await idle()
+  assert.equal((await rows())[1],'+5.00')
+  await clickControl('digits')
+  await idle()
   for (const key of ['format', 'CLR', '9', 'SQRT']) await clickControl(key)
   await idle()
   assert.match((await rows())[2], /^\+3\.000/)

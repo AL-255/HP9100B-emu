@@ -22,8 +22,10 @@ execution.
 Choose **Keyboard** for a straight-on view. Click **2 ↑ 3 +** and look for
 **5** on the middle CRT row, the Y accumulator. The computer keyboard also
 works. Enter lifts the stack, Backspace clears X and Escape clears the
-calculator. Click a switch to change modes. In fixed-point mode, click
-the decimal wheel or scroll over it to change the displayed precision.
+calculator. Click a switch to change modes. In fixed-point mode, drag
+the decimal wheel up for more places or down for fewer. The camera stays
+still until you release the wheel, when it snaps to the nearest digit.
+You can also scroll, click to add one place, or Shift-click to subtract one.
 
 The 3D calculator requires WebGL 2. Drag to rotate and scroll or pinch to
 zoom. The power switch blanks the CRT and preserves

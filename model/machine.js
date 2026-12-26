@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { addCase } from './case.js'
 import { addBase } from './base.js'
-import { addKeyboard } from './keyboard.js'
+import { addKeyboard, digitAngle } from './keyboard.js'
 import { addDisplay } from './display.js'
 import { group } from './parts.js'
 import { canRetain } from './memory-policy.js'
@@ -145,7 +145,7 @@ export class HP9100B extends THREE.Group {
     const {part} = this.controls.get(id)
     if (part.userData.kind === 'wheel') {
       value = THREE.MathUtils.euclideanModulo(Math.round(value),10)
-      part.rotation.x = -value*Math.PI/5
+      part.rotation.x = -value*digitAngle
     } else if (part.userData.kind === 'switch') {
       value = Boolean(value)
       part.rotation.y = value ? .47 : -.47

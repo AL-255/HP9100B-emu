@@ -5,7 +5,6 @@ import {compile} from './wasm.js'
 import {profileLimit,PROBE_LIMIT} from './pace.js'
 
 let profilePort
-self.onmessage = event => { profilePort = event.ports[0] }
 
 function closeProfilePort() {
   profilePort?.postMessage(null)
@@ -76,7 +75,14 @@ async function boot() {
   self.postMessage({...dispatch({type:'init'}),limits})
 }
 
-boot().catch(error => {
-  console.error(error)
-  self.postMessage({failed: true})
-})
+// Wait for the profiling channel before timing messages. With cached Wasm
+// the worker can otherwise finish booting before the first message arrives
+// and dispatch "profile" as a calculator command.
+self.onmessage = event => {
+  profilePort = event.ports[0]
+  self.onmessage = null
+  boot().catch(error => {
+    console.error(error)
+    self.postMessage({failed: true})
+  })
+}

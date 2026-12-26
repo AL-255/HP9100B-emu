@@ -5,7 +5,7 @@ import { box, cylinder, group, material, mesh, plate, texture } from './parts.js
 // HP service manual 09100-90034, figs. 29–30. Dimensions in mm.
 export function addBase(root) {
   const base = group(root, 'Lower casting')
-  const paint = material(0x635e50, .64)
+  const paint = material(0x635e50, .73)
   const rubber = material(0x272625, .86)
   const steel = material(0xb6b3ac, .32, .64)
   const black = material(0x141414, .74)

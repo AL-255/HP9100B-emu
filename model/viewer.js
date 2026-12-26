@@ -1,16 +1,20 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { HP9100B } from './machine.js'
+import { digitAngle, wheelRadius } from './keyboard.js'
 import { texture } from './parts.js'
 
 const canvas = document.querySelector('#machine')
-const context = canvas.getContext('webgl2', {alpha:true, antialias:false})
+const options = {alpha:true, antialias:true}
+const context = canvas.getContext('webgl2', {...options, stencil:true}) ||
+  canvas.getContext('webgl2', options)
 if (!context) {
-  document.body.textContent = 'This model requires WebGL 2. Enable hardware acceleration or use a WebGL 2 browser.'
-  throw new Error('WebGL 2 unavailable')
+  const message = 'The 3D calculator needs WebGL 2. Enable hardware acceleration or use a browser with WebGL 2.'
+  if (!document.querySelector('#notice')) document.body.textContent = message
+  throw new DOMException(message,'NotSupportedError')
 }
-const renderer = new THREE.WebGLRenderer({canvas, context, alpha:true, antialias:false})
+const {stencil,antialias} = context.getContextAttributes()
+const renderer = new THREE.WebGLRenderer({canvas, context, ...options, stencil})
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 const scene = new THREE.Scene()
@@ -20,31 +24,51 @@ orbit.minDistance = .32
 orbit.maxDistance = 5
 orbit.zoomToCursor = true
 
-const pmrem = new THREE.PMREMGenerator(renderer)
-const room = new RoomEnvironment(renderer)
-scene.environment = pmrem.fromScene(room,.032).texture
-scene.environmentIntensity = .27
-room.dispose()
-pmrem.dispose()
-const key = new THREE.DirectionalLight(0xfff9ee,1.55)
-key.position.set(-.45,.94,.55)
+// Bake the broad museum lights into the environment once. The angled
+// strips give the rolled edges a soft highlight without extra light passes.
+function bakeStudioLighting() {
+  const studio = new THREE.Scene()
+  studio.background = new THREE.Color(.105,.098,.088)
+  const plane = new THREE.PlaneGeometry(1,1)
+  function softbox(x,y,z,width,height,color,power) {
+    const mat = new THREE.MeshBasicMaterial({color})
+    mat.color.multiplyScalar(power)
+    const light = new THREE.Mesh(plane,mat)
+    light.scale.set(width,height,1)
+    light.position.set(x,y,z)
+    light.lookAt(0,0,0)
+    studio.add(light)
+  }
+  softbox(3,4,1.6,4.2,3.2,0xfff6e9,3.55)
+  softbox(-1.9,2.5,-3.5,5,1.2,0xe3eeff,4.5)
+  softbox(-3,1.3,2.3,1.25,3,0xf2f6ff,3.3)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  scene.environment = pmrem.fromScene(studio,.03).texture
+  pmrem.dispose()
+  plane.dispose()
+  for (const light of studio.children) light.material.dispose()
+}
+bakeStudioLighting()
+scene.environmentIntensity = .38
+const key = new THREE.DirectionalLight(0xfff8ed,2.22)
+key.position.set(.62,1.12,.6)
 key.castShadow = true
 key.shadow.mapSize.set(2048,2048)
-Object.assign(key.shadow.camera,{left:-.49,right:.49,top:.73,bottom:-.36,near:.32,far:2})
+Object.assign(key.shadow.camera,{left:-.49,right:.49,top:.73,bottom:-.36,near:.32,far:2.2})
 key.shadow.camera.updateProjectionMatrix()
 key.shadow.radius = 3
 key.shadow.bias = -.00008
 key.shadow.normalBias = .00035
-const rim = new THREE.DirectionalLight(0xe1f0ff,.65)
-rim.position.set(.8,.5,-.75)
+const rim = new THREE.DirectionalLight(0xedf2ff,1.04)
+rim.position.set(-.78,.56,-.92)
 // Light the space sheltered by the display hood when the machine is open.
-const fill = new THREE.DirectionalLight(0xf8fcff,0)
-fill.position.set(.74,-.14,1)
-scene.add(key,rim,fill,new THREE.HemisphereLight(0xfffefd,0xd6d1ca,.43))
+const fill = new THREE.DirectionalLight(0xfff8ef,.19)
+fill.position.set(-.74,-.14,1)
+scene.add(key,rim,fill,new THREE.HemisphereLight(0xfffdfb,0xc4bcb0,.23))
 
 const shadow = texture(1024,1024, ctx => {
   ctx.fillStyle = '#23201c'
-  for (const [radius,alpha,x,y] of [[65,.32,24,-25],[20,.54,6,-4],[6,.46,0,0]]) {
+  for (const [radius,alpha,x,y] of [[62,.32,-40,-34],[25,.48,-9,-8],[7,.47,0,0]]) {
     ctx.filter = 'blur('+radius+'px)'
     ctx.globalAlpha = alpha
     ctx.beginPath()
@@ -52,10 +76,42 @@ const shadow = texture(1024,1024, ctx => {
     ctx.fill()
   }
 })
+// Mark only the visible contact patch. Discard the transparent margins
+// so the more expensive filtered shadow skips them and the machine.
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(.76,.76),
-  new THREE.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}))
+  new THREE.MeshBasicMaterial({
+    map:shadow, transparent:true, depthWrite:false, alphaTest:1/255,
+    stencilWrite:stencil, stencilRef:1, stencilZPass:THREE.ReplaceStencilOp
+  }))
 floor.rotation.x = -Math.PI/2
+floor.renderOrder = -2
 scene.add(floor)
+
+if (stencil) {
+  // Reuse the key light's depth map. Consume each marked pixel once,
+  // without writing floor depth or drawing the electronics a second time.
+  const shade = new THREE.ShadowMaterial({
+    color:0x211e1b, opacity:.32, depthWrite:false,
+    stencilWrite:true, stencilRef:1, stencilFunc:THREE.EqualStencilFunc,
+    stencilZPass:THREE.ZeroStencilOp
+  })
+  // Fade the long shadow of the raised lid before the floor ends.
+  shade.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec2 ground;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n ground = position.xy;')
+    shader.fragmentShader = 'varying vec2 ground;\n' + shader.fragmentShader.replace(
+      '#include <colorspace_fragment>', `
+        #include <colorspace_fragment>
+        vec2 d = max(abs(ground) - vec2(.197, .2365), 0.0);
+        gl_FragColor.a *= 1.0 - smoothstep(.025, .138, length(d));
+      `)
+  }
+  const cast = new THREE.Mesh(floor.geometry,shade)
+  cast.rotation.copy(floor.rotation)
+  cast.receiveShadow = true
+  cast.renderOrder = -1
+  scene.add(cast)
+}
 
 export const model = new HP9100B(prepareInterior)
 scene.add(model)
@@ -101,8 +157,20 @@ async function waitForGPU() {
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let preparing = false
 
+// Camera motion and CRT updates can reuse the light's depth map. Compare
+// the actual moving parts so a switch reset or a partial drag counts too.
+const casters = [model.hinge,...Array.from(model.controls.values(), c => c.part)]
+const poses = casters.map(() => new THREE.Matrix4())
+renderer.shadowMap.autoUpdate = false
 function renderScene() {
   fitDepth()
+  for (const [i,part] of casters.entries()) {
+    part.updateMatrix()
+    if (!poses[i].equals(part.matrix)) {
+      poses[i].copy(part.matrix)
+      renderer.shadowMap.needsUpdate = true
+    }
+  }
   renderer.render(scene,camera)
 }
 
@@ -118,6 +186,7 @@ async function prepareInterior(interior) {
     })
     await renderer.compileAsync(scene,camera)
     for (const part of culled) part.frustumCulled = false
+    renderer.shadowMap.needsUpdate = true
     renderScene()
     await waitForGPU()
   } finally {
@@ -147,9 +216,9 @@ function invalidate() {
     const more = model.update(traveling ? Math.min(elapsed,1/20) : elapsed)
     if (model.lidProgress !== progress && view) frameView(view)
     const opening = THREE.MathUtils.smoothstep(model.lidProgress,0,1)
-    key.position.z = .55+.47*opening
-    fill.intensity = .47*opening
-    scene.environmentIntensity = .27+.105*opening
+    key.position.z = .6+.52*opening
+    fill.intensity = .19+.52*opening
+    scene.environmentIntensity = .38+.27*opening
     // frameView also emits an orbit change. Coalesce it with this draw.
     pending = false
     last = more ? now : 0
@@ -195,6 +264,7 @@ lidButton.onclick = async () => {
   }
 }
 model.addEventListener('lid', ({open}) => {
+  renderer.shadowMap.needsUpdate = true
   hideTip()
   lidButton.querySelector('span').textContent = open ? 'Close lid' : 'Open lid'
   lidButton.setAttribute('aria-expanded',String(open))
@@ -236,12 +306,14 @@ document.querySelectorAll('#zoom button').forEach((b,i) => b.onclick = () => {
   orbit.update()
 })
 function resize() {
-  // Downsample for clean silhouettes. Multisampling can leak thin lines
-  // from the edge-on CRT assembly through the sides on software renderers.
+  // Keep the scale fixed during lid travel. Downsampling also smooths
+  // texture detail and edges on devices without WebGL multisampling.
   const width = canvas.clientWidth, height = canvas.clientHeight
   if (!width || !height) return
-  const budget = Math.sqrt(4_000_000/(width*height))
-  renderer.setPixelRatio(Math.max(1,Math.min(2,budget)))
+  const limited = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4
+  const budget = Math.sqrt((limited ? 1_600_000 : 4_000_000)/(width*height))
+  const scale = antialias ? Math.max(devicePixelRatio,limited ? 1 : 1.5) : 2
+  renderer.setPixelRatio(Math.max(1,Math.min(2,scale,budget)))
   renderer.setSize(width,height,false)
   camera.aspect = width/height
   camera.updateProjectionMatrix()
@@ -291,32 +363,93 @@ function hideTip() {
   tip.hidden = true
   canvas.style.cursor = ''
 }
-orbit.addEventListener('change',hideTip)
-canvas.addEventListener('pointermove', e => {
-  if (e.buttons || e.pointerType === 'touch') return
-  const hit = pick(e)
-  if (!hit) return hideTip()
-  canvas.style.cursor = 'pointer'
-  tip.textContent = hit.legend.replace('\n',' ')
+function showTip(e,text) {
+  tip.textContent = text
   tip.hidden = false
   tip.style.left = Math.max(85,Math.min(innerWidth-85,e.clientX))+'px'
   tip.style.top = Math.max(48,e.clientY-12)+'px'
+}
+
+const wheel = model.controls.get('digits').part
+let drag
+function beginWheel(e) {
+  // Project the tangent at the top of the wheel into CSS pixels. This
+  // keeps the markings under the pointer even after zooming or orbiting.
+  const project = y => {
+    const p = wheel.position.clone()
+    p.y += y
+    p.z += wheelRadius
+    wheel.parent.localToWorld(p).project(camera)
+    return new THREE.Vector2(p.x*canvas.clientWidth/2,-p.y*canvas.clientHeight/2)
+  }
+  const half = wheelRadius*digitAngle/2
+  const axis = project(half).sub(project(-half))
+  // Give small or nearly edge-on wheels enough travel to pick one digit.
+  const pitch = axis.length()
+  if (pitch < 1) axis.set(0,-1)
+  axis.normalize().divideScalar(Math.max(pitch,12))
+  drag = {id:e.pointerId,x:e.clientX,y:e.clientY,axis,start:model.settings.digits,
+          click:e.shiftKey ? -1 : 1, moved:false}
+  orbit.enabled = false
+  canvas.style.cursor = 'grabbing'
+}
+function turnWheel(e) {
+  const dx = e.clientX-drag.x, dy = e.clientY-drag.y
+  if (!drag.moved && Math.hypot(dx,dy) < 3) return
+  drag.moved = true
+  drag.value = drag.start + dx*drag.axis.x + dy*drag.axis.y
+  // Preview continuous travel. The firmware sees only the final detent.
+  wheel.rotation.x = -drag.value*digitAngle
+  showTip(e,'DECIMAL DIGITS · '+THREE.MathUtils.euclideanModulo(Math.round(drag.value),10))
+  invalidate()
+}
+function endWheel(e) {
+  const commit = e.type === 'pointerup'
+  if (commit) turnWheel(e)
+  const {start,value,moved,click} = drag
+  drag = null
+  orbit.enabled = true
+  hideTip()
+  if (commit) model.setControl('digits',moved ? value : start+click)
+  else {
+    wheel.rotation.x = -model.settings.digits*digitAngle
+    invalidate()
+  }
+}
+orbit.addEventListener('change',hideTip)
+canvas.addEventListener('pointermove', e => {
+  if (drag) {
+    if (e.pointerId === drag.id) turnWheel(e)
+    return
+  }
+  if (e.buttons || e.pointerType === 'touch') return
+  const hit = pick(e)
+  if (!hit) return hideTip()
+  canvas.style.cursor = hit.kind === 'wheel' ? 'grab' : 'pointer'
+  showTip(e,hit.legend.replace('\n',' '))
 })
 canvas.addEventListener('pointerleave',hideTip)
 canvas.addEventListener('pointerdown', e => {
+  if (drag) return
   hideTip()
   if (e.button !== 0) return
   const hit = pick(e)
   if (!hit?.kind) return
   e.stopImmediatePropagation()
   canvas.setPointerCapture(e.pointerId)
-  if (hit.kind === 'wheel' && e.shiftKey) model.setControl('digits',model.settings.digits-1)
+  if (hit.kind === 'wheel') beginWheel(e)
   else hold(e.pointerId,hit.id)
 },true)
 for (const event of ['pointerup','pointercancel','lostpointercapture']) {
-  canvas.addEventListener(event,e => release(e.pointerId),true)
+  canvas.addEventListener(event,e => {
+    if (drag?.id === e.pointerId) {
+      e.stopImmediatePropagation()
+      endWheel(e)
+    } else release(e.pointerId)
+  },true)
 }
 canvas.addEventListener('wheel',e => {
+  if (drag) return e.preventDefault()
   hideTip()
   if (pick(e)?.kind !== 'wheel') return
   e.preventDefault()
@@ -335,7 +468,10 @@ addEventListener('keydown',e => {
   hold(e.code,id)
 })
 addEventListener('keyup',e => release(e.code))
-addEventListener('blur',() => { for (const source of held.keys()) release(source) })
+addEventListener('blur',e => {
+  if (drag) endWheel(e)
+  for (const source of held.keys()) release(source)
+})
 
 document.querySelector('#save').onclick = async () => {
   const {GLTFExporter} = await import('three/addons/exporters/GLTFExporter.js')

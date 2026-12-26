@@ -103,9 +103,6 @@ function connect(model, worker, firstState) {
 }
 
 async function start() {
-  if (!$('#machine').getContext('webgl2', {alpha:true,antialias:false})) {
-    return failed('The 3D calculator needs WebGL 2. Enable hardware acceleration or use a browser with WebGL 2.')
-  }
   // Load the viewer and the emulation worker in parallel.
   const worker = new Worker('./worker.js', {type:'module'})
   // Return each disposable profiling snapshot over a private channel. This
@@ -124,6 +121,7 @@ async function start() {
 }
 
 start().catch(error => {
+  if (error.name === 'NotSupportedError') return failed(error.message)
   console.error(error)
   failed('Unable to load the 3D calculator. Reload the page to try again.')
 })

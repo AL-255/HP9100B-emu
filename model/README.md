@@ -18,7 +18,7 @@ Once the lid seats, the viewer detaches the electronics from the scene. When mem
 
 The casing, dished keycaps, key travel and opening angle are visual estimates. Some boards are compressed to fit the chassis. The traces follow visible copper on the photographed faces. Component placement and obscured areas remain approximate. The model omits undocumented rear traces and internal routing. It has no electrically verified PCB layout. The underside is a plain panel with four rubber feet. The optional printer and external cables are omitted. The standalone viewer starts with sample CRT readings and has no arithmetic or magnetic card simulation.
 
-Above the diagonal crease, both side walls lean inward about 12° from vertical. The lower walls keep their original 1.6° slope.
+Above the diagonal crease, both side walls lean inward about 12° from vertical. The lower walls keep their original 1.6° slope. Studio lights pick out the fine grain of the matte enamel. The viewer uses WebGL multisampling when available. On devices with a stencil buffer, the case and moving lid cast a shadow across the tabletop. Other devices keep the soft contact shadow.
 
 ![Closed HP 9100B rendered from the exported GLB](preview.jpg)
 
@@ -36,7 +36,8 @@ npm start
 Open [localhost:9100](http://127.0.0.1:9100/). Run `npm run build` to regenerate the self-contained HTML. **Export GLB** saves the current control settings and CRT contents. With the lid closed it saves the exterior and key clips only. Open the lid before exporting to include the electronics, board descriptions and lid animations. The full GLB uses `EXT_mesh_gpu_instancing` for repeated components. The camera, lighting and live CRT effects stay in the viewer. The red channel of the packed board texture carries the etched foil relief for GLB viewers that support `EXT_materials_bump`.
 
 * Drag to orbit, right-drag to pan, scroll or pinch to zoom. Choose **Keyboard** for a straight-on view.
-* Press and hold any key, including **RECORD** and **ENTER** at the card reader. Click switches to toggle them. Scroll over the wheel or click it to increment and Shift-click to decrement.
+* Press and hold any key, including **RECORD** and **ENTER** at the card reader. Click switches to toggle them.
+* Drag **DECIMAL DIGITS** up or down. The camera locks until release, and the wheel snaps to the nearest of ten positions. You can also scroll over it, click to increment or Shift-click to decrement.
 * The computer keyboard supports digits, a–f, arithmetic operators, decimal point, Enter (↑), Backspace (clear X) and Escape (clear).
 
 ## Circuit board artwork

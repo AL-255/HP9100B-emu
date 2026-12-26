@@ -43,6 +43,35 @@ export function texture(width, height, draw) {
   return map
 }
 
+// Bake the fine stipple of the paint into a normal map so the viewer
+// and glTF get the same surface relief without displacing vertices.
+export function grainNormal(size,strength) {
+  const normal = texture(size,size,ctx => {
+    const h = new Float32Array(size*size)
+    let seed = 9100
+    for (let i = 0; i < h.length; i++) {
+      seed = Math.imul(seed,1664525)+1013904223 | 0
+      h[i] = seed/2147483648
+    }
+    const at = (x,y) => h[((y+size)%size)*size+(x+size)%size]
+    const pixels = ctx.createImageData(size,size)
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const dx = strength*(at(x-1,y)-at(x+1,y))
+      const dy = strength*(at(x,y+1)-at(x,y-1))
+      const s = 127/Math.hypot(dx,dy,1)
+      const offset = (y*size+x)*4
+      pixels.data[offset] = 127.5+s*dx
+      pixels.data[offset+1] = 127.5+s*dy
+      pixels.data[offset+2] = 127.5+s
+      pixels.data[offset+3] = 255
+    }
+    ctx.putImageData(pixels,0,0)
+  })
+  normal.colorSpace = THREE.NoColorSpace
+  normal.wrapS = normal.wrapT = THREE.RepeatWrapping
+  return normal
+}
+
 // Screen-printed, facing +Z in local space.
 export function label(parent, text, w, h, x, y, z, color, options = {}) {
   const map = texture(Math.ceil(80*w/h), 80, (ctx, width) => {
