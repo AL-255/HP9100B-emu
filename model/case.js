@@ -171,10 +171,12 @@ export function addCase(root) {
   const shade = material(0x282722,.78)
   // The inside of the recess follows the rake of the CRT. Its lower
   // edge turns forward to clear the card noses as the lid swings up.
+  // Above the start of the brow, taper the inner rise by 10% to keep
+  // the arched soffit about 1.5 mm inside the sloping roof.
   const back = y => 29 - .32*(y-150)
   const aperture = rows.slice(sill,crest+1).map(([p]) => {
     const [x,y,z] = p
-    const h = y-4 + Math.max(0,127-y)/4
+    const h = y-4 + Math.max(0,127-y)/4 - Math.max(0,y-187)/10
     return [[x,h,back(h)],p]
   })
   // Carry the inner walls down to the bed at the two ends of the recess.
@@ -183,7 +185,7 @@ export function addCase(root) {
   loft(shell,shade,[crown(aperture.at(-1)[0],4),crown(aperture.at(-1)[1],4)])
   // Close the back of the opening all the way up to the arched soffit.
   const wall = aperture.map(([p],i) => crown(p,i === aperture.length-1 ? 4 : 0))
-  loft(shell,material(0x090909,.95),wall)
+  loft(shell,material(0x090909,.95),wall).name = 'CRT recess back'
   const lip = rows[crest]
   loft(shell,paint,[crown(lip[0],4),crown(lip[1],4)])
   const slope = rows.slice(crest+2,slots+1).map(([p],i) =>

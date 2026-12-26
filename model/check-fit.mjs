@@ -99,6 +99,19 @@ for (const x of [-130,0,130]) for (const z of [-160,-65,30]) {
   }
 }
 
+// The arched seam at the back of the CRT recess must stay below the
+// sloping roof across its entire width, including the high centre.
+const casting = model.getObjectByName('Enamel casting')
+const back = casting.getObjectByName('CRT recess back').geometry.attributes.position
+const paint = casting.children.filter(part=>part.material?.name==='Painted cast aluminium')
+ray.ray.direction.set(0,-1,0)
+for (let i=0;i<back.count;i++) {
+  ray.ray.origin.set(back.getX(i),230,back.getZ(i))
+  const [roof] = ray.intersectObjects(paint)
+  assert.ok(roof && roof.point.y-back.getY(i)>1,
+    'CRT recess clearance at x='+back.getX(i)+', z='+back.getZ(i))
+}
+
 // The back edge of the shelf shield sweeps across the front rails in
 // the first degree of travel. Probe both rails, including their returns.
 for (const x of [-159,-120,13,65]) for (const z of [40,43,44,44.95]) {
@@ -133,4 +146,4 @@ for (const degrees of [0,.5,.75,1,2,5,10,15,25,45,65,86]) {
     }
   }
 }
-console.log('Verified 19 board assemblies, ten folded ejectors, lid travel and four open vents.')
+console.log('Verified 19 board assemblies, ten folded ejectors, CRT clearance, lid travel and four open vents.')

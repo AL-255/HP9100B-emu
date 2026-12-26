@@ -29,8 +29,11 @@ export function addDisplay(model, lid) {
   box(hood,black,316,12,21,0,187,47,2)
   // A dark baffle behind the ribs shields the CRT from overhead light.
   box(hood,black,316,10,2,0,189,61,.5)
+  // Keep the thin ribs' depth settings independent of the bezel and shelf.
+  const ribs = group(hood,'Visor ribs')
+  const rib = bezel.clone()
   for (let x = -144; x <= 144; x += 36) {
-    box(hood,bezel,3.5,10,24,x,190,59,.75)
+    box(ribs,rib,3.5,10,24,x,190,59,.75)
   }
   // Roll over the outer rim and turn in to the flat land around the CRT.
   const lip = [

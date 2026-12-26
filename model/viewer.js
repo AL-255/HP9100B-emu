@@ -122,6 +122,29 @@ addEventListener('memorypressure',() => model.releaseCachedInterior())
 canvas.addEventListener('webglcontextlost',() => model.releaseCachedInterior())
 if (!document.querySelector('#registers')) model.setDisplay('6.666666666 -01','1.732050807  00','3.141592653  00')
 
+const lidEye = new THREE.Vector3()
+const ribs = model.getObjectByName('Visor ribs')
+const biased = new WeakSet()
+
+// At grazing angles, a multisample near the edge of a thin rib or PCB
+// can get a depth in front of the roof. Bias those faces by one pixel's
+// depth slope only when looking down on the outside of the casting.
+function fitRoofDepth() {
+  model.lid.worldToLocal(lidEye.copy(camera.position))
+  // In lid coordinates the roof falls about 1 mm per 5 mm towards the rear.
+  const outside = lidEye.y > 200 + .2*lidEye.z
+  for (const root of [ribs,model.interior?.upper]) {
+    if (!root || biased.has(root) === outside) continue
+    root.traverse(({material}) => {
+      if (!material?.isMeshStandardMaterial || material.transparent) return
+      material.polygonOffset = outside
+      material.polygonOffsetFactor = 1
+    })
+    if (outside) biased.add(root)
+    else biased.delete(root)
+  }
+}
+
 // A fixed 15 mm near plane wastes most of a 24-bit depth buffer when
 // the machine is several metres away. Keep it for close inspection and
 // move it forward as the camera backs away from the whole assembly.
@@ -167,6 +190,7 @@ const poses = casters.map(() => new THREE.Matrix4())
 renderer.shadowMap.autoUpdate = false
 function renderScene() {
   fitDepth()
+  if (antialias) fitRoofDepth()
   for (const [i,part] of casters.entries()) {
     part.updateMatrix()
     if (!poses[i].equals(part.matrix)) {
