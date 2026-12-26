@@ -2,6 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+from hp9100b.rom import addr
 from web.controller import Controller
 
 
@@ -40,6 +41,37 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(self.send("change", id="format", value=True)["rows"][2], "+5.90")
         self.assertEqual(self.send("change", id="digits", value=0)["rows"][2], "+6.")
         self.assertEqual(self.send("change", id="format", value=False)["rows"], state["rows"])
+
+    def test_decimal_wheel_transfer_in_sdsp(self):
+        self.send("change", id="format", value=True)
+        cpu = self.panel.cpu
+        for places in range(10):
+            with self.subTest(places=places):
+                self.send("change", id="digits", value=places)
+                cpu.run_until(addr("0114"))  # ITDC at zero exponent
+                cpu.run_until(addr("0106"))
+                self.assertEqual(cpu.c, 9 - places)
+
+    def test_fixed_point_preserves_requested_precision_or_floats(self):
+        floating = self.keys("1 2 3")["rows"][2]
+        self.send("change", id="format", value=True)
+        self.assertEqual(self.send("change", id="digits", value=7)["rows"][2], "+123.0000000")
+        self.assertEqual(self.send("change", id="digits", value=8)["rows"][2], floating)
+
+    def test_program_disables_fixed_point_until_run(self):
+        floating = self.keys("1 2 3")["rows"][2]
+        self.send("change", id="format", value=True)
+        program = self.send("change", id="mode", value=False)
+        self.assertFalse(self.panel.cpu.pins["YFXD"])
+        self.assertEqual(program["rows"][2], floating)
+        self.assertEqual(self.send("change", id="mode", value=True)["rows"][2], "+123.00")
+        self.assertTrue(self.panel.cpu.pins["YFXD"])
+
+    def test_fixed_point_carry_can_exceed_ten_positions(self):
+        # 99999999.995 rounds to 100000000.00, one position too wide.
+        floating = self.keys("9 9 9 9 9 9 9 9 DEC 9 9 5")["rows"][2]
+        self.assertEqual(self.send("change", id="format", value=True)["rows"][2], floating)
+        self.assertEqual(self.send("change", id="digits", value=1)["rows"][2], "+100000000.0")
 
     def test_radians(self):
         self.send("change", id="angle", value=True)

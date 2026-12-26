@@ -34,7 +34,9 @@ def apply(cpu, signals, target):
             case "ITSB": nb = (nb & 48) | s
             case "ITCB": nb = (nb & 48) | c
             case "ITBC": nc = b & 15
-            case "ITDC": nc = cpu.wheel
+            # Duell pp. 8, 160–163. The contacts encode the digit
+            # position in C, counting back from D9 for each place.
+            case "ITDC": nc = 9 - cpu.wheel
             case "IICF": nc = (c + 1) & 15
             case "IDCF": nc = (c - 1) & 15
             case "IEEC": nc, ne = e, c

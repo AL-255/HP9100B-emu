@@ -125,6 +125,7 @@ export class HP9100B extends THREE.Group {
       throw new Error('Use press/release for momentary keys')
     }
     this.settings[id] = value
+    if (id === 'mode' && this.crt) this.crt.write(this.rows)
     if (id === 'power' && this.crt) {
       const instant = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       this.crt.power(value,this.rows,instant)

@@ -59,24 +59,26 @@ scene.add(floor)
 
 export const model = new HP9100B()
 scene.add(model)
-model.setDisplay('6.666666666 -01','1.732050807  00','3.141592653  00')
+if (!document.querySelector('#registers')) model.setDisplay('6.666666666 -01','1.732050807  00','3.141592653  00')
 
-// Only render on camera changes, input and mechanical travel.
+// Only render on camera changes, input, mechanical travel or CRT decay.
 let pending = false, last = 0
 function invalidate() {
   if (pending) return
+  // Count real time between animation frames, excluding time spent idle.
+  if (!last) last = performance.now()
   pending = true
   requestAnimationFrame(now => {
     pending = false
-    const elapsed = (now-last)/1000
+    const elapsed = Math.max(0, (now-last)/1000)
     const progress = model.lidProgress
-    if (model.update(Math.min(.12,elapsed))) invalidate()
+    if (model.update(elapsed)) invalidate()
     if (model.lidProgress !== progress && view) frameView(view)
     const opening = THREE.MathUtils.smoothstep(model.lidProgress,0,1)
     key.position.z = .55+.47*opening
     fill.intensity = .47*opening
     scene.environmentIntensity = .27+.105*opening
-    last = now
+    last = pending ? now : 0
     renderer.render(scene,camera)
   })
 }

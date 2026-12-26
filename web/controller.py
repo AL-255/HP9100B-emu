@@ -21,14 +21,15 @@ def _fixed(core, name, places):
     if max(*digits, tens, units) > 9:
         return core.display(name)
     exponent = (10 * tens + units) * (-1 if raw[11] & 16 else 1)
-    if exponent >= 10:
+    # Keep the selected precision. Use floating notation if the ten
+    # mantissa positions cannot hold the fixed result.
+    if max(1, exponent + 1) + places > 10:
         return core.display(name)
     # Round the displayed magnitude at the selected decimal position.
-    places = min(places, 9 - max(exponent, 0))
     scale = 10 ** (11 - exponent - places)
     magnitude = int("".join(map(str, digits)))
     rounded = (magnitude + scale // 2) // scale
-    if rounded >= 10**10:
+    if rounded >= 10**10:  # Rounding may add an integer digit.
         return core.display(name)
     whole, fraction = divmod(rounded, 10**places)
     sign = "-" if raw[9] & 16 else "+"
@@ -63,8 +64,10 @@ class Controller:
         if name == "mode" and value != self.settings[name] and self._cycle is not None:
             self._finish()
         self.settings[name] = value
+        # The RUN line gates both the fixed-point input and the display
+        # spacing pulses (factory schematics, instruction board, sheet 2).
         self.cpu.pins.update(YRUN=self.settings["mode"], YRAD=self.settings["angle"],
-                             YFXD=self.settings["format"])
+                             YFXD=self.settings["format"] and self.settings["mode"])
 
     def _press(self, key):
         if not self.settings["power"]:
@@ -163,7 +166,7 @@ class Controller:
         core = self.cpu.core if self.cpu.control == 0 else self._display_core
 
         def number(name):
-            if self.settings["format"]:
+            if self.settings["format"] and self.settings["mode"]:
                 return _fixed(core, name, self.cpu.wheel)
             return core.display(name)
 

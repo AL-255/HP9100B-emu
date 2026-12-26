@@ -1,128 +1,6 @@
 import * as THREE from 'three'
+import { crtDisplay } from './crt.js'
 import { box, finish, group, label, loft, material, mesh, plate, texture } from './parts.js'
-
-// The slanted phosphor strokes are drawn on a single replaceable CRT texture.
-const paths = {
-  '0':'M0 0H24V44H0Z', '1':'M18 0V44', '2':'M0 0H24V22H0V44H24',
-  '3':'M0 0H24V44H0M0 22H24', '4':'M0 0V22H24M24 0V44',
-  '5':'M24 0H0V22H24V44H0', '6':'M24 0H0V44H24V22H0',
-  '7':'M0 0H24V44', '8':'M0 0H24V44H0ZM0 22H24', '9':'M24 44V0H0V22H24',
-  '-':'M3 22H21', '.':'M0 42V44', 'a':'M0 44V0H24V44M0 22H24',
-  'b':'M0 0V44H24V22H0', 'c':'M24 22H0V44H24', 'd':'M24 0V44H0V22H24',
-}
-
-function drawRegisters(ctx, rows) {
-  ctx.clearRect(0,0,1024,448)
-  rows.forEach((text,row) => {
-    ctx.save()
-    ctx.translate(148, 64+130*row)
-    ctx.transform(1.49,0,-.22,1.49,0,0)
-    ctx.lineCap = ctx.lineJoin = 'round'
-    ctx.shadowColor = '#00dfff'
-    ctx.strokeStyle = '#a4fff9'
-    let n = 0
-    for (const char of text.toLowerCase().slice(0,19)) {
-      if (paths[char]) {
-        const stroke = new Path2D(paths[char])
-        ctx.shadowBlur = 23
-        ctx.lineWidth = 5.3
-        ctx.stroke(stroke)
-        ctx.shadowBlur = 6
-        ctx.lineWidth = 3
-        ctx.stroke(stroke)
-      }
-      if (/[0-9a-d]/.test(char)) n++
-      ctx.translate(char === '.' ? 10 : char === ' ' ? 11 : n === 4 || n === 7 ? 47 : 35,0)
-    }
-    ctx.restore()
-  })
-}
-
-// Cache the last scan independently of the firmware. The controller can
-// clear its registers immediately while the glass still holds an image.
-function crtDisplay(map) {
-  const ctx = map.image.getContext('2d')
-  const glass = ctx.createLinearGradient(10,0,1014,448)
-  glass.addColorStop(0,'#121b18')
-  glass.addColorStop(.68,'#061313')
-  glass.addColorStop(1,'#081818')
-  const scan = document.createElement('canvas')
-  scan.width = 1024
-  scan.height = 448
-  const halo = document.createElement('canvas')
-  halo.width = 512
-  halo.height = 224
-  const blur = halo.getContext('2d')
-  const smooth = THREE.MathUtils.smoothstep
-  let powered = true, time = 0, duration = 0
-  let needsHalo = false
-  let focus = 1, glow = 0, initialFocus, initialGlow
-
-  function paint() {
-    ctx.fillStyle = glass
-    ctx.fillRect(0,0,1024,448)
-    if (glow > 0) {
-      // Ordinary register changes at steady brightness skip this pass.
-      if (needsHalo) {
-        blur.clearRect(0,0,512,224)
-        blur.filter = 'blur(2.4px)'
-        blur.drawImage(scan,0,0,512,224)
-        needsHalo = false
-      }
-      ctx.globalAlpha = glow
-      ctx.drawImage(halo,0,0,1024,448)
-    }
-    if (focus > 0) {
-      ctx.globalAlpha = focus
-      ctx.drawImage(scan,0,0)
-    }
-    ctx.globalAlpha = 1
-    map.needsUpdate = true
-  }
-
-  function write(rows) {
-    if (!powered) return
-    drawRegisters(scan.getContext('2d'),rows)
-    needsHalo = true
-    paint()
-  }
-
-  function power(on,rows,instant=false) {
-    if (powered === on && !instant) return
-    powered = on
-    time = 0
-    initialFocus = focus
-    initialGlow = glow
-    duration = instant ? 0 : on ? 1.8 : 1.15
-    if (!duration) {
-      focus = on ? 1 : 0
-      glow = 0
-    }
-    if (on) write(rows)
-    else if (!duration) paint()
-  }
-
-  function update(seconds) {
-    if (!duration) return false
-    time += seconds
-    const t = Math.min(1,time/duration)
-    if (powered) {
-      // First a soft blue-green image, then a bright, focused trace.
-      const emission = smooth(t,.15,.64)
-      focus = initialFocus+(1-initialFocus)*smooth(t,.31,.91)
-      glow = (initialGlow+(.94-initialGlow)*emission)*(1-smooth(t,.65,1))
-    } else {
-      // The beam cuts off faster than the surrounding phosphor decays.
-      const tail = Math.exp(-2.65*t)*(1-smooth(t,.72,1))
-      focus = initialFocus*Math.exp(-5.8*t)*(1-smooth(t,.72,1))
-      glow = (initialGlow+(1-initialGlow)*initialFocus*.85*(1-Math.exp(-14*t)))*tail
-    }
-    if (t === 1) duration = 0
-    paint()
-    return duration > 0
-  }
-  return {write,power,update}
-}
 
 // A tapered, round-cornered section of the moulded display recess.
 // Top and bottom have independent depths so the sill flares towards the keys.
@@ -191,7 +69,7 @@ export function addDisplay(model, lid) {
     label(panel,word,32,7,36.5,10-i*14,5.5,'#ebb469',style)
   }
   addShelf(model, hood, bezel, black)
-  return crtDisplay(map)
+  return crtDisplay(map, model.settings)
 }
 
 function addShelf(model, hood, bezel, black) {

@@ -171,6 +171,9 @@ SITE_URL=https://al-255.github.io/HP9100B-emu/ npm test
 [GitHub Actions](https://github.com/AL-255/HP9100B-emu/actions/workflows/pages.yml)
 runs the Python tests, HP diagnostic and browser checks on pull requests and
 pushes to `main`. Only successful builds from `main` publish to GitHub Pages.
+The diagnostic runs separately on PyPy while CPython 3.10 and 3.14 run
+the test suite. CI reuses the vector PDF when the compressed sheets, PDF
+writer script and PyMuPDF version match. A local build regenerates it.
 
 ## Sources and limits
 

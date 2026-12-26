@@ -36,7 +36,7 @@ try {
     await once(server, 'listening')
     url = `http://127.0.0.1:${server.address().port}${prefix}`
   }
-  browser = await chromium.launch({args: ['--enable-unsafe-swiftshader']})
+  browser = await chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL, args: ['--enable-unsafe-swiftshader']})
   const page = await browser.newPage({viewport: {width: 1280, height: 720}, hasTouch: true, reducedMotion: 'reduce'})
   const failures = []
   page.on('pageerror', error => failures.push(error.message))
@@ -187,6 +187,37 @@ try {
   await page.locator('#debug').tap()
   await idle()
   assert.equal((await rows())[2], '+8.9  +01')
+  // Inspect the actual CRT texture, advancing simulated time in one frame
+  // so the checks do not depend on the runner's WebGL frame rate.
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  const beam = await page.evaluate(async () => {
+    const {model} = await import('./viewer.js')
+    const ctx = model.getObjectByName('Phosphor').material.map.image.getContext('2d')
+    function sample(seconds) {
+      model.update(seconds)
+      return Array.from(ctx.getImageData(165,64,1,1).data)
+    }
+    model.setDisplay('+8.  +00','','')
+    const lit = sample(4)
+    model.setDisplay('','','')
+    const ghost = sample(.05)
+    const dark = sample(1)
+    model.setDisplay('+8.  +00','','')
+    sample(1)
+    model.setControl('power',false,false)
+    const fading = sample(.25)
+    const off = sample(1.5)
+    model.setControl('power',true,false)
+    const warm = sample(1.4)
+    const ready = sample(2.4)
+    return {lit,ghost,dark,fading,off,warm,ready}
+  })
+  assert.ok(beam.lit[1] > beam.lit[0] && beam.lit[1] > beam.lit[2])
+  assert.deepEqual(beam.lit, beam.ready)
+  assert.deepEqual(beam.off, beam.dark)
+  for (const sample of [beam.ghost, beam.fading, beam.warm]) {
+    assert.ok(sample[1] > beam.dark[1] && sample[1] < beam.lit[1], JSON.stringify(beam))
+  }
   await page.close()
 
   // Give a clear explanation when 3D rendering is unavailable.

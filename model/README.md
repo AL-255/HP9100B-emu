@@ -2,7 +2,9 @@
 
 The [virtual museum](https://al-255.github.io/HP9100B-emu/) connects the 3D model to the firmware emulator. For the offline model with sample readings, run `npm ci` and `npm run build` from this directory, then open **HP9100B.html**. Open the lid and choose **Export GLB** to save **HP9100B.glb** with the electronics, 67 key press clips and two lid clips. It uses metres, Y up, with the operator facing the +Z side. The closed machine measures about 406 × 487 × 210 mm (width × depth × height).
 
-Flip the power switch on to see the CRT warm up. The soft blue-green image sharpens over 1.8 seconds. Switching off leaves the last reading visible as a fading afterglow for 1.15 seconds. These timings are artistic estimates. Reduced motion makes the transitions immediate.
+Flip the power switch on to see the CRT warm up. A soft green trace sharpens over 3.6 seconds. When the reading changes, the old digits fade under the new trace. Switching off leaves an afterglow for 1.5 seconds. The timings and phosphor color are visual estimates. Reduced motion makes the transitions immediate.
+
+Floating-point readings reserve all ten mantissa positions even when the firmware blanks digits. The exponent stays at the right. Fixed-point readings align to the same right edge. In PROGRAM the three extra spaces between groups disappear. See HP service manual 09100-90034, figure 10, and the display spacing gates on sheet 2 of the factory instruction board drawings.
 
 Choose **Open lid** to switch the machine off, blank the display immediately and raise the standard sloping cover. It stays off when you close it. The CRT, deflection amplifiers and power supply lift with it. The keyboard, magnetic card reader and banks of plug-in boards stay on the base. Choose **Inside** for a closer view. The lid can reverse direction during travel. The viewer respects the browser's reduced motion preference.
 
