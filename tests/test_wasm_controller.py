@@ -2,9 +2,11 @@
 
 import json
 from pathlib import Path
+from shutil import which
 import subprocess
 import unittest
 
+from hp9100b.programs import KEYBOARD
 from web.controller import Controller
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +43,7 @@ RESET = dict(type="reset")
 INIT = dict(type="init")
 
 
-@unittest.skipUnless(WASM.exists(), "build web/dist/simulator.wasm to compare the browser backend")
+@unittest.skipUnless(WASM.exists() and which("node"), "requires Node and web/dist/simulator.wasm")
 class WasmControllerTests(unittest.TestCase):
     def compare(self, actions, limit=20):
         """Compare full snapshots, including live core, signal lists and ordered paths."""
@@ -87,6 +89,12 @@ class WasmControllerTests(unittest.TestCase):
             change("mode", True), *keys("END STEP CONT"), DEBUG,
             change("mode", False), *keys("PRINT"), FINISH, *keys("FMT"), FINISH,
         ])
+
+    def test_all_keyboard_codes_in_program_mode(self):
+        actions = [change("mode", False), DEBUG]
+        for name in KEYBOARD:
+            actions.extend([dict(type="key", id=name), FINISH])
+        self.compare(actions)
 
     def test_rom_subroutines_and_branches(self):
         self.compare([

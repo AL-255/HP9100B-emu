@@ -127,6 +127,22 @@ class MachineTests(unittest.TestCase):
                 return
         self.fail("No keyboard poll")
 
+    def test_external_control_inputs(self):
+        for pin in ("yssr", "ysss"):
+            ref = Machine(pc=addr("0001"), control=0)
+            self.lib.machine_init(ct.byref(self.cpu))
+            self.cpu.pc, self.cpu.control = ref.pc, ref.control
+            ref.pins["LNRUN"] = self.cpu.lnrun = True
+            self.compare_clock(ref)
+            self.compare_clock(ref)
+            ref.pins["YSST"] = self.cpu.ysst = True
+            self.compare_clock(ref)
+            self.compare_clock(ref)
+            self.assertEqual(ref.control, 0o53)
+            ref.pins[pin.upper()] = True
+            setattr(self.cpu, pin, True)
+            self.compare_clock(ref)
+
     def test_all_instruction_words(self):
         # Exercise each PCB selection and its following rope clocks. Include
         # non-BCD digits, inhibit paths, and aliased W and C addresses.
@@ -158,7 +174,7 @@ class MachineTests(unittest.TestCase):
         for u, size in [(0o24, 512), (0o61, 512), (0o34, 256), (0o35, 256), (0o66, 64)]:
             for pc in range(size):
                 with self.subTest(pc=label(pc), control=f"{u:02o}"):
-                    self.setUp()
+                    self.lib.machine_init(ct.byref(self.cpu))
                     self.cpu.control = u
                     self.cpu.pc = pc
                     self.compare_clock(Machine(control=u, pc=pc))
@@ -178,7 +194,7 @@ class WasmTests(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             output = Path(directory)
-            build.compile_module("diagnostic", generate_rom.generate, "machine.c", "-I.",
+            build.compile_module("diagnostic", generate_rom.generate, "machine.c",
                                  DIAGNOSTIC, "-Wl,--export=diagnostic_card",
                                  "-Wl,--export=diagnostic", "-Wl,--export=diagnostic_ticks",
                                  output_dir=output)

@@ -278,7 +278,12 @@ static char *address(char *out, int pc) {
 void machine_message(const Machine *m, int status, char *out) {
     const char *prefix = "main state ";
     switch (status) {
-    case BAD_CONTROL: prefix = "control state "; break;
+    case BAD_CONTROL:
+        out = text(out, "control state ");
+        *out++ = '0' + (m->control >> 3);
+        *out++ = '0' + (m->control & 7);
+        *out = 0;
+        return;
     case BAD_STEP: prefix = "program step "; break;
     case BAD_VECTOR: prefix = "transfer vector "; break;
     case BAD_POINTER: prefix = "constant pointer "; break;

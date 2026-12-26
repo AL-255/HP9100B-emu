@@ -141,8 +141,10 @@ static inline void capture_display(void) {
 
 /* For large batches use the address pair to look up a mask of branches
  * already visited. Only the distinct edges are emitted, in visit order.
- * The 512 main words have at most four branch outcomes, with additional
- * destinations for indirect transfers. Control has just 64 x 64 pairs. */
+ * Control has 64 x 64 pairs. The main ROM has 870 direct outcomes.
+ * Even allowing every ITBS to use all 16 secondaries, every @TV to use
+ * all 64 vectors and all @STEP/@CONT sites to use all program returns
+ * leaves the number of main edges under the same capacity. */
 typedef struct { uint16_t from, to, branch; } Edge;
 typedef struct { uint32_t count; Edge edges[4096]; } Path;
 static Path main_path, control_path;
@@ -235,9 +237,10 @@ static bool fixed_row(char *out, const uint8_t *r) {
     int exponent = (10 * tens + units) * (r[11] & 020 ? -1 : 1);
     int places = cpu.wheel;
     if (exponent + 1 + places > 10) return false;
+    static const uint8_t order[] = {9,8,7,6,5,4,3,2,1,0,13,12}; /* D9..D0, G1, G0 */
     uint64_t value = 0;
     for (int i = 0; i < 12; ++i) {
-        int digit = r[i < 10 ? 9 - i : 23 - i] & 15; /* D9..D0, G1, G0 */
+        int digit = r[order[i]] & 15;
         if (digit > 9) return false;
         value = 10 * value + digit;
     }
@@ -367,6 +370,8 @@ typedef struct {
     uint32_t b, c, w, f, e, key_code, paths;
     const Path *control_path, *main_path;
 } Snapshot;
+_Static_assert(sizeof(Snapshot) == 33 * 4, "simulator.js expects 33 wasm32 words");
+_Static_assert(offsetof(Path, edges) == 4 && sizeof(Edge) == 6, "unexpected path layout");
 
 __attribute__((export_name("panel_init")))
 char *panel_init(uint32_t limit) {
@@ -408,7 +413,7 @@ const Snapshot *panel_dispatch(enum Action action, int value, bool boolean) {
     static Snapshot result;
     static char core[641];
     if (stepping) {
-        const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        static const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
         for (unsigned i = 0; i < sizeof(cpu.core); ++i)
             core[i] = alphabet[cpu.core[i]];
     }
