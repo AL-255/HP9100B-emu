@@ -37,7 +37,10 @@ try {
     url = `http://127.0.0.1:${server.address().port}${prefix}`
   }
   browser = await chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL, args: ['--enable-unsafe-swiftshader']})
-  const page = await browser.newPage({viewport: {width: 1280, height: 720}, hasTouch: true, reducedMotion: 'reduce'})
+  // Exercise the narrow desktop layout in software-rendered CI and the
+  // larger one when checking the deployment. Both show the two ROMs.
+  const desktop = process.env.CI ? {width: 1000, height: 600} : {width: 1280, height: 720}
+  const page = await browser.newPage({viewport: desktop, hasTouch: true, reducedMotion: 'reduce'})
   const failures = []
   page.on('pageerror', error => failures.push(error.message))
   page.on('console', entry => {
@@ -117,12 +120,27 @@ try {
   await page.mouse.move(control.x + control.width/2, control.y + control.height/2)
   await page.mouse.wheel(0,120)
   await page.waitForFunction(w => document.querySelector('#control-cloud img').width < w, controlWidth)
-  assert.ok(await width('main') > mainWidth)
+  const zoomed = await width('main')
+  assert.ok(zoomed > mainWidth)
+  const whole = page.locator('#whole-sheet')
+  const mainSheet = page.locator('#drawing img').last()
+  const marker = page.locator('#focus')
+  await whole.click()
+  const frame = await mainSheet.boundingBox()
+  const box = await marker.boundingBox()
+  const pane = await page.locator('#cloud').boundingBox()
+  assert.ok(frame.x >= pane.x && frame.y >= pane.y)
+  assert.ok(frame.x + frame.width <= pane.x + pane.width && frame.y + frame.height <= pane.y + pane.height)
+  assert.ok(await page.locator('#control-rom .rom-zoom').isHidden())
   await stride.selectOption('main')
   await clickControl('8')
   await page.waitForFunction(() => document.querySelector('#step-info').textContent.includes('Key 8'))
   await page.locator('#next').click()
   await drawing(3, '0003')
+  assert.deepEqual(await mainSheet.boundingBox(), frame)
+  assert.notDeepEqual(await marker.boundingBox(), box)
+  await whole.click()
+  assert.equal(await width('main'), zoomed)
   await stride.selectOption('control')
   await stride.blur()
   await drawing(1, '00')
@@ -166,9 +184,10 @@ try {
   const installed = await boards()
   for (const number of [1,2,3,4,5,6,8,9,11,12,13,14]) assert.ok(installed['B'+number], 'B'+number)
   // The exposed diode field on B6 in the Inside camera.
-  await page.mouse.move(600, 520)
+  const x = desktop.width/2 - 40, y = desktop.height*.72
+  await page.mouse.move(x, y)
   assert.equal(await page.locator('output').isVisible(), false)
-  await page.mouse.click(600, 520)
+  await page.mouse.click(x, y)
   await page.keyboard.press('ArrowRight')
   assert.equal(await page.locator('[data-view=boards], #boardUI, #boardTip, #rail, #inspector').count(), 0)
   assert.deepEqual(await boards(), installed)
@@ -190,6 +209,8 @@ try {
   await drawing(1, '00')
   assert.ok(await stride.isHidden())
   assert.ok(await page.locator('#main-rom').isHidden())
+  await whole.tap()
+  assert.ok(await width('control') <= 390)
   await page.locator('[data-level=main]').tap()
   await drawing(3, '0301')
   assert.ok(await page.locator('#control-rom').isHidden())
@@ -197,6 +218,8 @@ try {
   await clickControl('9')
   await page.locator('#next').tap()
   await drawing(3, '0003')
+  await whole.tap()
+  assert.ok(await width('main') > 390)
   await page.locator('[data-level=control]').tap()
   await drawing(1, '00')
   assert.ok(await page.locator('#main-rom').isHidden())

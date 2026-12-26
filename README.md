@@ -48,6 +48,8 @@ On a wide screen both ROMs are visible. Choose **Main instruction** or
 **Control clock** to set the step size. On a phone, the two tabs select
 both the drawing and the step size. Scroll over a drawing or use its
 **−** and **+** buttons to zoom. Each ROM remembers its own zoom.
+Select **Whole sheet** to hold the page still while the highlight jumps
+between boxes. Toggle it off to return to the previous close-up.
 
 * **Slow speed** runs until you choose **Pause** or press Space.
   Adjust the delay from 0.2 to 4 seconds per step, even during playback.

@@ -67,6 +67,18 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 .focus,.loading { transform:translate(-50%,-50%) }
 .focus { border-radius:8px; outline:2px solid #107994; background:#57d9f42b; box-shadow:0 0 14px #136c8c26 }
 .loading { background:#fffefaed; color:#405257; padding:7px 12px; font-size:13px; border-radius:6px }
+#stepper #whole-sheet { height:31px; font-size:12px; padding:0 10px; gap:6px; border:1px solid #233c4529 }
+#whole-sheet[aria-pressed=false] { background:var(--paper) }
+#whole-sheet svg { width:16px }
+.whole .cloud { mask-image:none; background:transparent }
+.whole .cloud::after,.whole .rom-zoom { display:none }
+.whole .drawing img { outline:1px solid #20374030; box-shadow:0 2px 6px #233c4517 }
+.whole .focus { border-radius:2px; outline:2px solid #006580; background:#22deff73; box-shadow:0 0 0 4px #ffffffcc,0 0 12px 4px #00556c66 }
+@media(width < 960px) {
+  .step-settings { display:grid; grid-template-columns:auto auto; gap:3px 18px }
+  #step-info { grid-column:1 / -1; text-align:center }
+  .pace span:first-child { display:inline }
+}
 @media(max-width:1100px) {
   .flow-header,.step-buttons { gap:8px }
   #stepper button,#stepper a,#stepper b { font-size:12px; gap:4px }

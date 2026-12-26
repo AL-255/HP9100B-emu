@@ -6,6 +6,8 @@ const two = number => String(number).padStart(2, '0')
 const address = key => key.length === 4 ? key.slice(0,2)+'·'+key.slice(2) : key
 const wide = matchMedia('(min-width: 960px)')
 const delay = $('#delay')
+const whole = $('#whole-sheet')
+const sheetWidth = 4400, sheetHeight = 2981
 const images = new Map()
 let index
 
@@ -45,7 +47,7 @@ function chart(level) {
   minus.onclick = () => magnify(1/1.2)
   plus.onclick = () => magnify(1.2)
   pane.addEventListener('wheel', event => {
-    if (event.ctrlKey || !event.deltaY) return
+    if (whole.ariaPressed === 'true' || event.ctrlKey || !event.deltaY) return
     event.preventDefault()
     const amount = event.deltaY * (event.deltaMode ? 32 : 1)
     magnify(Math.exp(-Math.max(-100, Math.min(100, amount))*.002))
@@ -53,13 +55,18 @@ function chart(level) {
 
   function place({image, box, key, sheet}, animate) {
     const [page,x,y,w,h] = box
-    const scale = zoom * Math.max(.74, Math.min(cloud.clientWidth / 485, cloud.clientHeight / 320, 1.68))
+    const fixed = whole.ariaPressed === 'true'
+    const scale = fixed
+      ? Math.min((cloud.clientWidth-20)/sheetWidth, (cloud.clientHeight-12)/sheetHeight)
+      : zoom * Math.max(.74, Math.min(cloud.clientWidth / 485, cloud.clientHeight / 320, 1.68))
+    const cx = fixed ? sheetWidth/2 : x
+    const cy = fixed ? sheetHeight/2 : y
     const previous = drawing.lastElementChild
-    const duration = animate && !motion.matches ? Math.min(450, delay.valueAsNumber * 750) : 0
+    const duration = animate && !fixed && !motion.matches ? Math.min(450, delay.valueAsNumber * 750) : 0
     const easing = 'cubic-bezier(.38,0,.18,1)'
-    const transform = 'translate3d('+(-x*scale)+'px,'+(-y*scale)+'px,0)'
-    image.style.width = 4400*scale+'px'
-    image.style.height = 2981*scale+'px'
+    const transform = 'translate3d('+(-cx*scale)+'px,'+(-cy*scale)+'px,0)'
+    image.style.width = sheetWidth*scale+'px'
+    image.style.height = sheetHeight*scale+'px'
     // Keep one coordinate plane for adjacent boxes. For jumps between sheets
     // pan the old drawing out and the new drawing in, with an overlapping fade.
     if (previous !== image) {
@@ -79,11 +86,14 @@ function chart(level) {
       image.style.transform = transform
     }
     image.dataset.sheet = page
-    highlight.style.width = (w*scale+10)+'px'
-    highlight.style.height = (h*scale+10)+'px'
+    const padding = fixed ? 2 : 10
+    highlight.style.width = (w*scale+padding)+'px'
+    highlight.style.height = (h*scale+padding)+'px'
+    highlight.style.marginLeft = (x-cx)*scale+'px'
+    highlight.style.marginTop = (y-cy)*scale+'px'
     highlight.hidden = false
+    for (const animation of highlight.getAnimations()) animation.cancel()
     if (duration) {
-      for (const animation of highlight.getAnimations()) animation.cancel()
       highlight.animate([{opacity:0}, {opacity:.12,offset:.56}, {opacity:1}], {duration})
     }
     cloud.dataset.state = key
@@ -92,9 +102,14 @@ function chart(level) {
     loading.hidden = true
   }
 
-  new ResizeObserver(() => {
-    if (current && cloud.clientWidth) place(current, false)
-  }).observe(cloud)
+  function redraw() {
+    if (!current || !cloud.clientWidth) return
+    // A toggle can arrive midway through a cross-sheet fade.
+    for (const effect of current.image.getAnimations()) effect.cancel()
+    if (drawing.childElementCount > 1) drawing.replaceChildren(current.image)
+    place(current, false)
+  }
+  new ResizeObserver(redraw).observe(cloud)
 
   function clear() {
     pane.hidden = true
@@ -147,7 +162,7 @@ function chart(level) {
       clearTimeout(delayed)
     }
   }
-  return {focus, clear}
+  return {focus, clear, redraw}
 }
 
 export function connectFlow(send, onPlayback) {
@@ -159,6 +174,13 @@ export function connectFlow(send, onPlayback) {
   const stride = $('#stride')
   const charts = {main:chart('main'), control:chart('control')}
   let snapshot, timer, revision = 0, playing = false
+
+  whole.onclick = () => {
+    const fixed = panel.classList.toggle('whole')
+    whole.setAttribute('aria-pressed', fixed)
+    whole.title = fixed ? 'Return to the local view' : 'Fit each sheet and move only the highlight'
+    for (const chart of Object.values(charts)) chart.redraw()
+  }
 
   function playback(enabled) {
     clearTimeout(timer)
