@@ -168,6 +168,10 @@ listings, core address decoder, constants and programs as the Python machine.
 The [front panel](web/wasm/controller.c) handles the key cycle, switch
 inputs, display, debugger and rollback in the same WebAssembly instance.
 A separate disposable instance calibrates playback at startup.
+The [sheet renderer](web/wasm/renderer.c) uses a second WebAssembly module
+for the page image, camera, animated markers and merged paths. See
+[Live rendering](docs/flowcharts.md#live-rendering) for image resolution
+and caching details.
 
 With Node.js 24, npm and Python 3.14 installed, run from the repository root
 in a Python virtual environment. The build uses Zig as the C compiler
@@ -198,8 +202,14 @@ SITE_URL=https://al-255.github.io/HP9100B-emu/ npm test
 runs the Python tests, HP diagnostic and browser checks on pull requests and
 pushes to `main`. Only successful builds from `main` publish to GitHub Pages.
 The diagnostic runs separately on PyPy while CPython 3.10 and 3.14 run
-the test suite. CI reuses the vector PDF when the compressed sheets, PDF
-writer script and PyMuPDF version match. A local build regenerates it.
+the test suite. CI caches the vector PDF and the interactive sheet data
+separately. A local build regenerates both.
+
+Run `npm --prefix web run benchmark` after building to time the compiled
+modules in Node. The test measures the idle display loop with debugger
+snapshots, then draws the same moving control marker in both views at
+two resolutions. Actual playback also includes worker messages, canvas
+upload, updates to the register tables and the browser's refresh limit.
 
 ## Sources and limits
 

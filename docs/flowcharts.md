@@ -46,10 +46,28 @@ cells. Tables share addresses with executable words and remain available
 as complete drawings.
 
 The highlight is the state **before** the next clock. Control advances by
-one call to `Machine.tick()`. Main ROM advances at least once and stops
+one call to `machine_tick` in the browser or `Machine.tick()` in Python. Main ROM advances at least once and stops
 at the next A clock, even if the address has not changed. Until then the
 main marker stays on the calling instruction while the address lines may
 temporarily hold a counter, vector or constant pointer.
+
+## Live rendering
+
+The browser loads [two WebAssembly modules](../web/wasm/). The worker owns
+the CPU. Each visible pane gets its own instance of the same compiled
+renderer. Closing Flow Chart releases both instances. The browser forwards
+controls and timestamps, fetches the required drawings and copies the
+finished RGBA buffers to the canvases.
+
+The live view uses 4,400 × 2,981 grayscale images generated from the
+vector sheets. The build packs pairs of four-bit samples and skips white
+areas. The [sampler](../web/wasm/sheet.c) decodes each drawing and averages
+successively smaller versions to retain fine lines in the overview.
+The two most recent sheets in each pane can be displayed together during
+a page change. The [compositor](../web/wasm/renderer.c) caches stationary
+backgrounds and draws the route, marker, shadows and local feathering.
+At large magnifications the live view has a finite resolution. Select a
+sheet number to open the full SVG, or **All sheets** to inspect the PDF.
 
 ## Following the arrows
 
@@ -76,8 +94,8 @@ branch when the first or second term was true.
 The octal strip follows the live flip-flops at each displayed clock.
 P and S are the primary and secondary PCB address fields, B is the
 buffer, C and W select the character and word, F holds flags, U shows
-the control address, and E is the auxiliary counter. **Registers** opens
-the details below the sheets, leaving the calculator accessible. The
+the control address, and E is the auxiliary counter. The details open below
+the sheets by default. Use **Registers** to hide or reopen them. The
 binary values appear alongside the drawing's flip-flop numbers.
 
 The core table shows all 40 words in three banks. Each row includes
@@ -136,7 +154,8 @@ sequence restores the preceding stable machine state.
 The compressed SVG files in `web/charts` are sufficient to build the
 [website](../README.md#build-and-test-the-website). The build decompresses
 them to ordinary SVG and assembles a PDF with one bookmark per sheet.
-The viewer requests only the sheets it shows.
+The [preprocessor](../web/wasm/prepare_sheets.py) also prepares sheets 1–18
+for the live renderer. The viewer requests only the sheets it shows.
 
 To retrace from the scan, put Potrace 1.16 on PATH and run the following
 from the repository root with a Python virtual environment active.

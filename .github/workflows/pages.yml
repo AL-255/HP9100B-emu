@@ -68,6 +68,15 @@ jobs:
         run: python -m pip install --only-binary=':all:' -r web/requirements.txt
       - name: Bundle the emulator and unpack the SVG sheets
         run: node web/build.js
+      - name: Restore compressed sheets for the WebAssembly viewer
+        uses: actions/cache@v6
+        id: sheets
+        with:
+          path: web/dist/charts/*.bin
+          key: wasm-sheets-${{ hashFiles('web/wasm/prepare_sheets.py', 'web/requirements.txt', 'web/charts/*.svgz') }}
+      - name: Prepare the 18 interactive sheets
+        if: steps.sheets.outputs.cache-hit != 'true'
+        run: npm --prefix web run build:sheets
       - name: Restore the vector book
         uses: actions/cache@v6
         id: book

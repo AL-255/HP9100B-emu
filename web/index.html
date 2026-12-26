@@ -49,8 +49,7 @@
       </div>
     </div>
     <div class="cloud" id="cloud" role="img" aria-label="Main ROM">
-      <div class="drawing" id="drawing"></div>
-      <div class="focus" id="focus" hidden></div>
+      <canvas class="drawing" id="drawing" aria-hidden="true"></canvas>
       <span class="loading" hidden></span>
     </div>
   </div>
@@ -64,8 +63,7 @@
       </div>
     </div>
     <div class="cloud" id="control-cloud" role="img" aria-label="Control ROM">
-      <div class="drawing"></div>
-      <div class="focus" hidden></div>
+      <canvas class="drawing" aria-hidden="true"></canvas>
       <span class="loading" hidden></span>
     </div>
   </div>
@@ -73,7 +71,7 @@
     <div id="main-caption"></div>
     <div class="register-bar">
       <dl id="latches" aria-label="Machine registers in octal"></dl>
-      <button id="inspect" aria-controls="cpu-detail" aria-expanded="false" title="Show register bits and core storage">Registers
+      <button id="inspect" aria-controls="cpu-detail" aria-expanded="false" title="Toggle register bits and core storage">Registers
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>

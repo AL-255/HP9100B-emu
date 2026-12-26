@@ -57,27 +57,14 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   flex:1;
   width:100%; min-height:0; position:relative; overflow:hidden; isolation:isolate;
   pointer-events:none; user-select:none;
-  background:white;
-  mask-image:radial-gradient(ellipse 50% 50%,#000 48%, #000e 62%,#0005 80%,transparent),
-             radial-gradient(ellipse 33% 30% at 34% 32%,#0007 26%,transparent),
-             radial-gradient(ellipse 32% 37% at 68% 58%,#0009 23%,transparent);
 }
-.cloud::after {
-  content:""; position:absolute; inset:0; backdrop-filter:blur(4px);
-  mask-image:radial-gradient(ellipse 50% 50%,transparent 56%,#0003 70%,#000 91%);
-}
-.drawing,.focus,.loading { position:absolute; left:50%; top:50% }
-.drawing img { position:absolute; top:0; left:0; max-width:none; display:block }
-.focus,.loading { transform:translate(-50%,-50%) }
-.focus { border-radius:8px; outline:2px solid #107994; background:#57d9f42b; box-shadow:0 0 14px #136c8c26 }
+.drawing { position:absolute; inset:0; width:100%; height:100% }
+.loading { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) }
 .loading { background:#fffefaed; color:#405257; padding:7px 12px; font-size:13px; border-radius:6px }
 #stepper #local-view { height:31px; font-size:12px; padding:0 10px; gap:6px; border:1px solid #233c4529 }
 #local-view[aria-pressed=false] { background:var(--paper) }
 #local-view svg { width:16px }
-.whole .cloud { mask-image:none; background:transparent }
-.whole .cloud::after,.whole .rom-zoom { display:none }
-.whole .drawing img { outline:1px solid #20374030; box-shadow:0 2px 6px #233c4517 }
-.whole .focus { will-change:transform; border-radius:2px; outline:2px solid #006580; background:#22deff73; box-shadow:0 0 0 4px #ffffffcc,0 0 12px 4px #00556c66 }
+.whole .rom-zoom { display:none }
 @media(width < 960px) {
   .step-settings { display:grid; grid-template-columns:auto auto; gap:3px 18px }
   #step-info { grid-column:1 / -1; text-align:center }
@@ -130,8 +117,6 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   #step-info { font-size:11px }
 }
 
-/* The last connector is still visible at one clock per display frame. */
-.trace { position:absolute; left:50%; top:50%; width:1px; height:1px; overflow:visible; stroke:#0089a5b8; stroke-width:2.5 }
 #main-caption { font-size:13px; color:#305260; font-weight:550; text-align:center; padding:0 6px; text-wrap:balance }
 .register-bar,#latches,#latches div,.inspect-title,.core-title { display:flex; align-items:center }
 .register-bar { gap:12px }

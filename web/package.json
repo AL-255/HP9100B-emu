@@ -3,9 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.js && npm run build:pdf",
+    "build": "node build.js && npm run build:sheets && npm run build:pdf",
+    "build:sheets": "python3 wasm/prepare_sheets.py dist/charts",
     "build:pdf": "python3 ../tools/vector_pdf.py charts dist/charts/HP9100B-flowcharts.pdf",
-    "test": "node --test crt.test.js travel.test.js pace.test.js && node smoke.js",
+    "benchmark": "node benchmark.js",
+    "test": "node --test crt.test.js sheet.test.js travel.test.js pace.test.js && node smoke.js",
     "start": "python3 -m http.server --bind 127.0.0.1 --directory dist 9101"
   },
   "dependencies": {

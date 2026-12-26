@@ -10,7 +10,7 @@ const prefix = '/HP9100B-emu/'
 const mime = {
   '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
-  '.json': 'application/json', '.zip': 'application/zip', '.woff2': 'font/woff2'
+  '.json': 'application/json', '.bin': 'application/octet-stream', '.woff2': 'font/woff2'
 }
 
 // Serving below the repository path catches accidental root-relative asset URLs.
@@ -97,11 +97,28 @@ try {
   for (const key of ['Escape', '4', 'Enter', '3', '+']) await page.keyboard.press(key)
   await idle()
   assert.equal((await rows())[1], '+7.  +00')
+  // Read the rendered pixels. This also detects blank sheets, invisible
+  // markers and regressions in RGBA ordering at the Wasm / canvas boundary.
+  function inspectDrawing(canvas) {
+    const {width, height} = canvas
+    const {data} = canvas.getContext('2d').getImageData(0,0,width,height)
+    let ink = 0, cyan = 0, x = 0, y = 0
+    for (let i = 0; i < data.length; i+=4) {
+      if (data[i+3] < 96) continue
+      if (data[i] === data[i+2] && data[i] < 231) ++ink
+      if (data[i+2]-data[i] > 75) {
+        ++cyan
+        x += i/4 % width
+        y += Math.floor(i/4 / width)
+      }
+    }
+    return {ink,cyan,x:x/cyan,y:y/cyan}
+  }
   const drawing = async (sheet, key) => {
     const pane = page.locator(sheet === 1 ? '#control-rom' : '#main-rom')
     await pane.locator(`.cloud[data-sheet="${sheet}"][data-state="${key}"]`).waitFor()
-    assert.ok(await pane.locator('.drawing img').last().evaluate(img => img.naturalWidth > 0))
-    assert.ok(await pane.locator('.focus').isVisible())
+    const pixels = await pane.locator('canvas.drawing').evaluate(inspectDrawing)
+    assert.ok(pixels.ink > 20 && pixels.cyan > 5, JSON.stringify(pixels))
   }
   const stride = page.locator('#stride')
   const slow = page.locator('#slow')
@@ -170,8 +187,7 @@ try {
       slow.click()
       resolve({
         count:ticks()-start,
-        paths:target.querySelectorAll('.trace path').length,
-        legs:target.querySelector('.trace path')?.getAttribute('d').split('M').length - 1,
+        trace:target.querySelector('canvas').toDataURL(),
         control:target.dataset.state,
         register:document.querySelectorAll('#latches dd')[6].textContent
       })
@@ -180,8 +196,8 @@ try {
     slow.click()
   }))
   assert.equal(batch.count,controlLimit)
-  assert.equal(batch.paths,1)
-  assert.ok(batch.legs >= 1)
+  // After the trace expires only the destination marker should remain.
+  await page.waitForFunction(trace => document.querySelector('#control-cloud canvas').toDataURL() !== trace, batch.trace)
   assert.equal(batch.control,batch.register)
   await page.emulateMedia({reducedMotion:'reduce'})
   const oneStep = await clocks()
@@ -195,7 +211,7 @@ try {
   assert.ok(await stride.isVisible())
   assert.equal(await stride.inputValue(), 'control')
   assert.ok(await page.locator('[data-level=control]').isHidden())
-  const width = rom => page.locator('#'+rom+'-rom .drawing img').last().evaluate(el => el.width)
+  const width = rom => page.locator('#'+rom+'-rom canvas').evaluate(el => 4400*el.dataset.scale)
   const local = page.getByRole('button', {name:'Local view'})
   assert.equal(await local.getAttribute('aria-pressed'), 'false')
   assert.ok(await page.locator('#control-rom .rom-zoom').isHidden())
@@ -203,19 +219,18 @@ try {
   assert.equal(await local.getAttribute('aria-pressed'), 'true')
   const mainWidth = await width('main'), controlWidth = await width('control')
   await page.locator('#main-rom .rom-zoom button').last().click()
-  await page.waitForFunction(w => document.querySelector('#drawing img').width > w, mainWidth)
+  await page.waitForFunction(w => 4400*document.querySelector('#drawing').dataset.scale > w, mainWidth)
   assert.equal(await width('control'), controlWidth)
   const control = await page.locator('#control-cloud').boundingBox()
   await page.mouse.move(control.x + control.width/2, control.y + control.height/2)
   await page.mouse.wheel(0,120)
-  await page.waitForFunction(w => document.querySelector('#control-cloud img').width < w, controlWidth)
+  await page.waitForFunction(w => 4400*document.querySelector('#control-cloud canvas').dataset.scale < w, controlWidth)
   const zoomed = await width('main')
   assert.ok(zoomed > mainWidth)
-  const mainSheet = page.locator('#drawing img').last()
-  const marker = page.locator('#focus')
+  const mainSheet = page.locator('#drawing')
   await local.click()
   const frame = await mainSheet.boundingBox()
-  const box = await marker.boundingBox()
+  const box = await mainSheet.evaluate(inspectDrawing)
   const pane = await page.locator('#cloud').boundingBox()
   assert.ok(frame.x >= pane.x && frame.y >= pane.y)
   assert.ok(frame.x + frame.width <= pane.x + pane.width && frame.y + frame.height <= pane.y + pane.height)
@@ -226,10 +241,9 @@ try {
   assert.equal(await page.locator('#key-polling').getAttribute('data-ready'), 'false')
   await page.locator('#next').click()
   await drawing(3, '0003')
-  assert.equal(await marker.evaluate(el => el.getAnimations().length), 0)
   assert.equal(await latches.nth(2).textContent(), '10') // 8 in octal
   assert.deepEqual(await mainSheet.boundingBox(), frame)
-  assert.notDeepEqual(await marker.boundingBox(), box)
+  assert.notEqual((await mainSheet.evaluate(inspectDrawing)).y, box.y)
   await local.click()
   assert.equal(await width('main'), zoomed)
   await stride.selectOption('control')
@@ -294,25 +308,22 @@ try {
   assert.equal(await page.locator('#key-polling').getAttribute('data-ready'), 'true')
   assert.ok(await page.locator('#notice').isHidden())
   await stride.selectOption('main')
-  // Sample a real cross-sheet move before the browser can advance its
-  // animation timeline. This remains deterministic on slow software GPUs.
+  // A real cross-sheet move starts on the old drawing and ends on the
+  // incoming one. Unit tests sample the intermediate poses deterministically.
   await page.emulateMedia({reducedMotion:'no-preference'})
-  const move = await page.evaluate(() => new Promise(resolve => {
+  const beforeMove = await mainSheet.evaluate(canvas => canvas.toDataURL())
+  const firstFrame = await page.evaluate(() => new Promise(resolve => {
     const cloud = document.querySelector('#cloud')
     const observer = new MutationObserver(() => {
       observer.disconnect()
-      const target = cloud.querySelector('.focus')
-      const [animation] = target.getAnimations()
-      if (!animation) return resolve(null)
-      animation.pause()
-      animation.currentTime = animation.effect.getTiming().duration * .3
-      resolve([cloud.querySelectorAll('img').length, target.getBoundingClientRect().width])
-      animation.finish()
+      resolve(cloud.querySelector('canvas').toDataURL())
     })
     observer.observe(cloud, {attributeFilter:['data-state']})
     document.querySelector('#next').click()
   }))
-  assert.deepEqual(move,[2,12])
+  assert.ok(firstFrame === beforeMove)
+  await page.waitForTimeout(1200)
+  assert.ok((await mainSheet.evaluate(canvas => canvas.toDataURL())) !== firstFrame)
   await drawing(2, '0001')
   assert.match(await page.locator('#main-caption').textContent(), /Display Routine/)
   await page.emulateMedia({reducedMotion:'reduce'})

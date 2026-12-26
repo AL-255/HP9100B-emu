@@ -1,165 +1,17 @@
-import {animateStep, framePaths, resting, sheetWidth, sheetHeight, trace} from './travel.js'
+import {address, chart} from './sheet-view.js'
+import {compile} from './wasm.js'
 import {showRegisters} from './registers.js'
-import {DEFAULT, FRAME, delayMs, describeDelay, playbackPace} from './pace.js'
+import {DEFAULT, delayMs, describeDelay, playbackPace} from './pace.js'
 
-// Positions were measured on 4400 × 2981 previews. The SVGs retain the full
-// 10319 × 6989 scan coordinates. Load just the sheets currently in view.
 const $ = selector => document.querySelector(selector)
-const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const two = number => String(number).padStart(2, '0')
-const address = key => key.length === 4 ? key.slice(0,2)+'·'+key.slice(2) : key
 const wide = matchMedia('(min-width: 960px)')
 const delay = $('#delay')
 const local = $('#local-view')
 const panel = $('#stepper')
 const caption = $('#main-caption')
 const loadData = name => fetch('./charts/'+name+'.json').then(result => result.json())
-const images = new Map()
 let index
-
-function loadSheet(sheet) {
-  if (images.has(sheet)) return images.get(sheet)
-  const image = new Image()
-  image.src = './charts/'+two(sheet)+'.svg'
-  image.alt = ''
-  image.draggable = false
-  const decoded = image.decode().then(() => image)
-  images.set(sheet, decoded)
-  // A few adjacent sheets cover most loops without keeping the whole book.
-  if (images.size > 4) images.delete(images.keys().next().value)
-  return decoded
-}
-
-function chart(level) {
-  const pane = $('#'+level+'-rom')
-  const cloud = pane.querySelector('.cloud')
-  const drawing = pane.querySelector('.drawing')
-  const highlight = pane.querySelector('.focus')
-  const loading = pane.querySelector('.loading')
-  const link = pane.querySelector('a')
-  const [minus, plus] = pane.querySelectorAll('.rom-zoom button')
-  const heading = pane.querySelector('b')
-  let current, requested, zoom = 1, zoomFrame, scale, stop
-
-  function magnify(factor) {
-    zoom = Math.min(2.5, Math.max(.5, zoom * factor))
-    minus.disabled = zoom <= .5
-    plus.disabled = zoom >= 2.5
-    if (zoomFrame) return
-    zoomFrame = requestAnimationFrame(() => {
-      zoomFrame = null
-      redraw()
-    })
-  }
-  minus.onclick = () => magnify(1/1.2)
-  plus.onclick = () => magnify(1.2)
-  pane.addEventListener('wheel', event => {
-    if (panel.classList.contains('whole') || event.ctrlKey || !event.deltaY) return
-    event.preventDefault()
-    const amount = event.deltaY * (event.deltaMode ? 32 : 1)
-    magnify(Math.exp(-Math.max(-100, Math.min(100, amount))*.002))
-  }, {passive:false})
-
-  function place(target, routes, budget, paths) {
-    stop?.()
-    stop = null
-    const {image,box,key,sheet} = target
-    const fixed = panel.classList.contains('whole')
-    // Only resize or zoom invalidates the coordinate plane between clocks.
-    if (!scale) {
-      scale = fixed
-        ? Math.min((cloud.clientWidth-20)/sheetWidth, (cloud.clientHeight-12)/sheetHeight)
-        : zoom * Math.max(.74, Math.min(cloud.clientWidth / 485, cloud.clientHeight / 320, 1.68))
-    }
-    const pose = resting(box,scale,fixed)
-    if (current?.image !== image || target === current) {
-      image.style.width = sheetWidth*scale+'px'
-      image.style.height = sheetHeight*scale+'px'
-      image.dataset.sheet = sheet
-      if (current?.image !== image) drawing.replaceChildren(image)
-    }
-    if (!fixed || current?.image !== image || target === current) image.style.transform = pose.image
-    Object.assign(highlight.style,pose.marker)
-    highlight.hidden = false
-    if (current && budget && !motion.matches) {
-      stop = paths ? trace(cloud,paths,scale,fixed,FRAME,box)
-                   : animateStep(highlight,routes,current,target,scale,fixed,budget)
-    }
-    current = target
-    cloud.dataset.state = key
-    cloud.dataset.sheet = sheet
-    cloud.setAttribute('aria-label','Sheet '+sheet+', '+(level === 'main' ? 'main ROM ' : 'control ')+address(key))
-    loading.hidden = true
-  }
-
-  function redraw() {
-    scale = null
-    if (current && cloud.clientWidth) place(current)
-  }
-  new ResizeObserver(redraw).observe(cloud)
-
-  function clear() {
-    if (pane.hidden) return
-    stop?.()
-    stop = null
-    pane.hidden = true
-    current = requested = scale = null
-    drawing.replaceChildren()
-    highlight.hidden = loading.hidden = true
-    delete cloud.dataset.state
-    delete cloud.dataset.sheet
-  }
-
-  async function focus(key, selected, positions, routes, budget, branch, trail) {
-    // A frame can leave and return to the same address several times.
-    const loop = budget && (trail?.length || routes[key+'>'+key])
-    if (current?.key === key && selected === current.selected && !requested && !loop) return
-    pane.hidden = false
-    heading.textContent = address(key)
-    const request = requested = {}
-    const delayed = setTimeout(() => {
-      if (request === requested) {
-        loading.textContent = 'Loading drawing…'
-        loading.hidden = false
-      }
-    }, current ? 220 : 0)
-    try {
-      const box = positions[key], sheet = box[0]
-      if (sheet !== current?.sheet || current.selected !== selected) {
-        for (const anchor of selected ? [link, $('#sheet')] : [link]) {
-          anchor.href = './charts/'+two(sheet)+'.svg'
-          anchor.querySelector('span').textContent = 'Sheet '+two(sheet)
-        }
-        if (selected) $('#book').href = './charts/HP9100B-flowcharts.pdf#page='+sheet
-      }
-      if (current?.key === key && !loop) {
-        current.selected = selected
-        loading.hidden = true
-        return
-      }
-      const image = sheet === current?.sheet ? current.image : await loadSheet(sheet)
-      if (request !== requested) return
-      const paths = current && trail?.length && !motion.matches
-        ? framePaths(routes,positions,current,trail,sheet) : null
-      place({image,box,key,sheet,selected,branch},routes,budget,paths)
-    } catch (error) {
-      if (request !== requested) return
-      console.error(error)
-      stop?.()
-      stop = current = null
-      images.clear()
-      drawing.replaceChildren()
-      highlight.hidden = true
-      loading.textContent = 'Drawing unavailable. Step again to retry.'
-      loading.hidden = false
-      throw error
-    } finally {
-      if (request === requested) requested = null
-      clearTimeout(delayed)
-    }
-  }
-  return {focus, clear, redraw}
-}
 
 export function connectFlow(send, onPlayback) {
   const toggle = $('#debug')
@@ -167,7 +19,7 @@ export function connectFlow(send, onPlayback) {
   const slow = $('#slow')
   const finish = $('#finish')
   const stride = $('#stride')
-  const charts = {main:chart('main'), control:chart('control')}
+  const charts = {main:chart('main',panel), control:chart('control',panel)}
   const info = $('#step-info')
   const poll = $('#key-polling')
   const clocks = $('#clock-state')
@@ -247,10 +99,10 @@ export function connectFlow(send, onPlayback) {
     const finishCaption = flow.key ? 'Finish key' : 'Run to poll'
     if (finish.textContent !== finishCaption) finish.textContent = finishCaption
     try {
-      index ??= Promise.all([loadData('positions'),loadData('navigation')])
-      const [positions,{routes,captions}] = await index
+      index ??= Promise.all([compile('renderer'),loadData('captions')])
+      const [module,captions] = await index
       if (render !== revision) return
-      const sheet = positions[flow.main][0]
+      const sheet = charts[level].pageNumber(module,flow.main)
       if (caption.dataset.sheet !== String(sheet)) {
         caption.dataset.sheet = sheet
         caption.textContent = 'Main ROM · '+two(sheet)+' · '+captions[sheet]
@@ -262,7 +114,7 @@ export function connectFlow(send, onPlayback) {
         const trail = stepped ? (flow.edges ?? flow.trail)?.[name] : null
         const advances = trail ? trail.length : stepped &&
           (name === 'main' ? flow.control === '00' : command.level === 'control')
-        return chart.focus(flow[name], name === level, positions, routes,
+        return chart.focus(module, flow[name], name === level,
                            advances ? (playing ? pace.interval : Infinity) : 0,
                            name === 'main' ? flow.branch : 0, trail)
       }))
