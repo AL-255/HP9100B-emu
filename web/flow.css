@@ -14,7 +14,7 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 .step-settings,.pace { display:flex; align-items:center; gap:20px }
 .pace { gap:8px; color:#405257; font-size:12px; font-weight:550 }
 #delay { accent-color:var(--ink); cursor:pointer; margin:0; width:clamp(86px,12vw,180px); height:24px; touch-action:pan-y }
-#delay-value { font-variant-numeric:tabular-nums; min-width:4.2ch }
+#delay-value { font-variant-numeric:tabular-nums; min-width:7.5ch }
 #stepper button { font-size:13px; padding:0 13px; white-space:nowrap }
 #stepper b { font:600 14px monospace; letter-spacing:.04em }
 #stepper a { font-weight:600; font-size:13px; color:var(--ink); gap:5px; text-decoration:none; white-space:nowrap }
@@ -67,13 +67,13 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 .focus,.loading { transform:translate(-50%,-50%) }
 .focus { border-radius:8px; outline:2px solid #107994; background:#57d9f42b; box-shadow:0 0 14px #136c8c26 }
 .loading { background:#fffefaed; color:#405257; padding:7px 12px; font-size:13px; border-radius:6px }
-#stepper #whole-sheet { height:31px; font-size:12px; padding:0 10px; gap:6px; border:1px solid #233c4529 }
-#whole-sheet[aria-pressed=false] { background:var(--paper) }
-#whole-sheet svg { width:16px }
+#stepper #local-view { height:31px; font-size:12px; padding:0 10px; gap:6px; border:1px solid #233c4529 }
+#local-view[aria-pressed=false] { background:var(--paper) }
+#local-view svg { width:16px }
 .whole .cloud { mask-image:none; background:transparent }
 .whole .cloud::after,.whole .rom-zoom { display:none }
 .whole .drawing img { outline:1px solid #20374030; box-shadow:0 2px 6px #233c4517 }
-.whole .focus { border-radius:2px; outline:2px solid #006580; background:#22deff73; box-shadow:0 0 0 4px #ffffffcc,0 0 12px 4px #00556c66 }
+.whole .focus { will-change:transform; border-radius:2px; outline:2px solid #006580; background:#22deff73; box-shadow:0 0 0 4px #ffffffcc,0 0 12px 4px #00556c66 }
 @media(width < 960px) {
   .step-settings { display:grid; grid-template-columns:auto auto; gap:3px 18px }
   #step-info { grid-column:1 / -1; text-align:center }

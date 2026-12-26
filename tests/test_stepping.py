@@ -97,6 +97,29 @@ class SteppingTests(unittest.TestCase):
         self.assertEqual((self.panel.cpu.control, self.panel.cpu.pc), (0, addr("0301")))
         self.assertEqual(self.send("key", id="2")["rows"][2], "+2.  +00")
 
+    def test_switches_reformat_stable_digits_during_a_read(self):
+        self.send("key", id="7")
+        before = self.send("debug", enabled=True)
+        cpu = self.panel.cpu
+        # Stop after IRDM has cleared X.D9, with the 7 still in B.
+        for _ in range(50):
+            state = self.send("step", level="control")
+            if cpu.core.read(0, 9) == 0:
+                break
+        self.assertEqual(cpu.b, 7)
+        self.assertEqual(cpu.core.read(0, 9), 0)
+        self.assertEqual(state["rows"], before["rows"])
+        self.assertEqual(self.send("change", id="format", value=True)["rows"][2], "+7.00")
+        self.assertEqual(self.send("change", id="digits", value=1)["rows"][2], "+7.0")
+        program = self.send("change", id="mode", value=False)
+        self.assertEqual(program["rows"][0], "+0.0          00")
+        self.assertEqual(program["rows"][2], "+7.  +00")
+        self.assertEqual(self.send("change", id="mode", value=True)["rows"][2], "+7.0")
+        self.assertEqual(cpu.ticks, state["ticks"])
+        self.assertEqual(cpu.core.read(0, 9), 0)
+        self.send("step", level="control")
+        self.assertEqual(cpu.core.read(0, 9), 7)
+
     def test_mode_switch_finishes_only_a_pending_key(self):
         self.send("debug", enabled=True)
         for key, mode in [("7", False), ("2", True)]:

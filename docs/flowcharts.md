@@ -54,12 +54,14 @@ temporarily hold a counter, vector or constant pointer.
 At widths of 960 CSS pixels and above, the two drawings follow the same
 machine snapshot. On narrower screens the selected tab determines which
 drawing to load. Each drawing has independent wheel and button zoom.
-**Whole sheet** fits the entire page in each pane. The highlighted box
-moves in the page coordinate system. Normal viewing resumes at the same
-zoom when you toggle it off.
-**Control clock** is the initial step size. **Slow speed** starts the
-delay timer when the visible drawings are ready. The slider sets this
-delay from 0.2 to 4 seconds. Playback continues across keyboard polls. Use
+Each pane fits the entire page by default. **Local view** returns to the
+last close-up for each ROM.
+**Control clock** is the initial step size. **Slow speed** follows the
+browser frame clock with an adjustable interval of 0.0167 to 1 second.
+At the minimum the viewer targets 60 steps per second. It waits for the
+worker and visible sheets before requesting another step, so a slow
+device or a sheet download can reduce that rate. Playback continues
+across keyboard polls. Use
 **Pause** or Space to stop on the current instruction or control clock.
 
 The same key sequence drives normal and single-step execution. The released

@@ -1,9 +1,11 @@
 """JSON interface between the browser's front panel and one HP 9100B."""
 
 from copy import deepcopy
+from functools import lru_cache
 import json
 
 from hp9100b.machine import MAIN, Machine, Unmapped
+from hp9100b.memory import CoreMemory
 from hp9100b.programs import KEYBOARD
 from hp9100b.rom import addr, label
 from hp9100b.rope import ROPE
@@ -11,26 +13,28 @@ from hp9100b.rope import ROPE
 POLL = addr("0301")
 
 
-def _fixed(core, name, places):
-    """Approximate the CRT's fixed display, leaving the stored digits intact."""
-    raw = core.read_register(name)
+@lru_cache(maxsize=32)
+def _number(raw, places=None):
+    """Reuse a displayed row while all 14 cells and the precision match."""
+    if places is None:
+        return CoreMemory.format_register(raw)
     # D9..D0, G1, G0 in descending significance. The sign and blanking
     # wires do not contribute to a digit's numeric value.
     digits = [v & 15 for v in raw[9::-1] + raw[13:11:-1]]
     tens, units = raw[11] & 15, raw[10] & 15
     if max(*digits, tens, units) > 9:
-        return core.display(name)
+        return CoreMemory.format_register(raw)
     exponent = (10 * tens + units) * (-1 if raw[11] & 16 else 1)
     # Keep the selected precision. Use floating notation if the ten
     # mantissa positions cannot hold the fixed result.
     if max(1, exponent + 1) + places > 10:
-        return core.display(name)
+        return CoreMemory.format_register(raw)
     # Round the displayed magnitude at the selected decimal position.
     scale = 10 ** (11 - exponent - places)
     magnitude = int("".join(map(str, digits)))
     rounded = (magnitude + scale // 2) // scale
     if rounded >= 10**10:  # Rounding may add an integer digit.
-        return core.display(name)
+        return CoreMemory.format_register(raw)
     whole, fraction = divmod(rounded, 10**places)
     sign = "-" if raw[9] & 16 else "+"
     return f"{sign}{whole}." + (f"{fraction:0{places}d}" if places else "")
@@ -135,10 +139,6 @@ class Controller:
         if not self.stepping or not self.settings["power"]:
             return "Enable power and single-step mode first."
         self._save()
-        # Hold the last complete digits on the CRT while the control
-        # circuit clears and restores a cell between two A clocks.
-        if level == "control" and self.cpu.control == 0:
-            self._display_core = deepcopy(self.cpu.core)
         self._clock()
         if level == "main":
             while self.cpu.control != 0:
@@ -161,23 +161,24 @@ class Controller:
                     test=word.test, signals=word.signals, lines=ROPE[cpu.control])
 
     def _rows(self):
+        # Between A clocks a cell can be temporarily clear after IRDM.
+        # Keep the last complete registers, including both possible top
+        # rows, so switches can still change the display mid-instruction.
+        if self.cpu.control == 0:
+            self._display = {name: self.cpu.core.read_register(name) for name in "XYZP"}
         if not self.settings["power"]:
             return ["", "", ""]
-        core = self.cpu.core if self.cpu.control == 0 else self._display_core
-
-        def number(name):
-            if self.settings["format"] and self.settings["mode"]:
-                return _fixed(core, name, self.cpu.wheel)
-            return core.display(name)
-
+        places = None
         if self.settings["mode"]:
-            top = number("Z")
+            if self.settings["format"]:
+                places = self.cpu.wheel
+            top = _number(self._display["Z"], places)
         else:
             # PROGRAM displays the signed address and the octal key code.
             # The intervening positions of P are blanked on the CRT.
-            program = core.display("P")
+            program = _number(self._display["P"])
             top = program[:4] + " " * 10 + program[-2:]
-        return [top, number("Y"), number("X")]
+        return [top, _number(self._display["Y"], places), _number(self._display["X"], places)]
 
     def dispatch(self, message_json: str) -> str:
         """Handle a JSON request and return a complete panel snapshot."""

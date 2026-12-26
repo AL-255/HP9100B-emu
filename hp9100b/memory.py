@@ -51,6 +51,10 @@ def _index(word: int, char: int, f52: int) -> int:
     return row * 16 + column
 
 
+# Each register occupies 14 consecutive cells followed by IA1 and IA2.
+_START = {name: _index(word, 0, 0) for name, word in WORDS.items()}
+
+
 class CoreMemory:
     """Forty words of 14 data or program cells and two instant-access cells.
 
@@ -78,12 +82,12 @@ class CoreMemory:
 
     def read_register(self, name: str) -> tuple[int, ...]:
         """Return D0..D9, E0, E1, G0, G1, including all sign and blank bits."""
-        word = WORDS[name]
-        return tuple(self.read(word, char) for char in CHARACTERS)
+        start = _START[name]
+        return tuple(self._cells[start:start + 14])
 
     def write_register(self, name: str, values: Iterable[int]) -> None:
         """Load the 14 program positions, leaving both IA cells intact."""
-        start = _index(WORDS[name], 0, 0)
+        start = _START[name]
         values = tuple(values)
         if len(values) != 14:
             raise ValueError("expected 14 characters")
@@ -92,7 +96,12 @@ class CoreMemory:
         self._cells[start:start + 14] = bytes(values)
 
     def display(self, name: str) -> str:
-        """Inspect a register in floating notation, without rounding or CRT timing.
+        """Inspect a register in floating notation, without rounding or CRT timing."""
+        return self.format_register(self.read_register(name))
+
+    @staticmethod
+    def format_register(raw: tuple[int, ...]) -> str:
+        """Format a snapshot of the 14 cells returned by read_register.
 
         Use F24 at D9 and E1 for the signs, F25 for blanking, and the
         nondecimal glyphs from display flowchart 09100-90370 sheet 2.
@@ -100,7 +109,6 @@ class CoreMemory:
         def glyph(value: int) -> str:
             return " " if value & 0o40 else "0123456789-ab.cd"[value & 0o17]
 
-        raw = self.read_register(name)
         sign = "-" if raw[9] & 0o20 else "+"
         esign = "-" if raw[11] & 0o20 else "+"
         digits = "".join(map(glyph, raw[9::-1]))

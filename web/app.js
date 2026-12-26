@@ -16,6 +16,7 @@ addEventListener('keydown', event => {
 }, true)
 
 function showStatus(text, kind) {
+  if (status.textContent === text && status.dataset.state === kind) return
   status.textContent = text
   status.dataset.state = kind
 }
@@ -30,6 +31,7 @@ function failed(message) {
 
 function connect(model, worker, firstState) {
   let ready = false, playing = false
+  let lastRows, lastMode
   const pending = []
   // Collect input in order while the Python runtime loads.
   function send(action, automatic = false) {
@@ -51,7 +53,6 @@ function connect(model, worker, firstState) {
   })
 
   function display({rows, settings, error, message, ticks}) {
-    const lines = rows.map(row => row.replace(/^([+-]) \./, (_,sign) => sign+'0.'))
     // The physical controls already reflect any later inputs in the queue.
     // Synchronize them only once the worker has caught up.
     if (!pending.length) {
@@ -63,11 +64,19 @@ function connect(model, worker, firstState) {
       else if (document.body.hasAttribute('data-stepping')) showStatus(playing ? 'Slow speed' : 'Paused','ready')
       else showStatus(settings.mode ? 'Ready' : 'Program','ready')
     } else showStatus('Running', 'busy')
-    model.setDisplay(...lines)
-    const names = settings.mode ? 'ZYX' : 'PYX'
-    $('#registers').textContent = settings.power
-      ? lines.map((line,i) => names[i]+' '+line).join(', ') : ''
+    // A control clock rarely changes what is on the CRT. Don't redraw or
+    // re-announce the same three registers on every animation frame.
+    if (lastMode !== settings.mode || rows.some((row,i) => row !== lastRows[i])) {
+      const lines = rows.map(row => row.replace(/^([+-]) \./, (_,sign) => sign+'0.'))
+      model.setDisplay(...lines)
+      const names = settings.mode ? 'ZYX' : 'PYX'
+      $('#registers').textContent = settings.power
+        ? lines.map((line,i) => names[i]+' '+line).join(', ') : ''
+      lastMode = settings.mode
+      lastRows = rows
+    }
     status.title = ticks.toLocaleString()+' firmware clocks'
+    if (!message && notice.hidden) return
     clearTimeout(timer)
     notice.hidden = !message
     notice.textContent = message
