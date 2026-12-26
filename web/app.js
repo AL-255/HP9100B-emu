@@ -29,19 +29,23 @@ function failed(message) {
 }
 
 function connect(model, worker, firstState) {
-  let ready = false
+  let ready = false, playing = false
   const pending = []
   // Collect input in order while the Python runtime loads.
-  function send(action) {
+  function send(action, automatic = false) {
+    if (automatic && pending.length) return
     pending.push(action)
     if (!ready) return
-    showStatus('Running', 'busy')
+    if (!automatic) showStatus('Running', 'busy')
     worker.postMessage(action)
   }
   model.setDisplay('','','')
   model.addEventListener('press', ({id}) => send({type:'key',id}))
   model.addEventListener('change', ({id,value}) => send({type:'change',id,value}))
-  const updateFlow = connectFlow(send)
+  const updateFlow = connectFlow(send, active => {
+    playing = active
+    showStatus(playing ? 'Slow speed' : 'Paused', 'ready')
+  })
   model.addEventListener('lid', ({open}) => {
     if (open && document.body.hasAttribute('data-stepping')) send({type:'debug', enabled:false})
   })
@@ -56,7 +60,8 @@ function connect(model, worker, firstState) {
       }
       if (!settings.power) showStatus('Off','off')
       else if (error) showStatus('Error','error')
-      else showStatus(document.body.hasAttribute('data-stepping') ? 'Paused' : settings.mode ? 'Ready' : 'Program','ready')
+      else if (document.body.hasAttribute('data-stepping')) showStatus(playing ? 'Slow speed' : 'Paused','ready')
+      else showStatus(settings.mode ? 'Ready' : 'Program','ready')
     } else showStatus('Running', 'busy')
     model.setDisplay(...lines)
     const names = settings.mode ? 'ZYX' : 'PYX'

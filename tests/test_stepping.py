@@ -80,20 +80,37 @@ class SteppingTests(unittest.TestCase):
         self.assertEqual(self.send("finish"), result)
 
     def test_exit_restores_a_destructively_read_cell(self):
-        self.send("debug", enabled=True)
+        before = self.send("debug", enabled=True)
         cpu = self.panel.cpu
-        saved = cpu.core.read(0, 15)
+        saved = cpu.core.read(0, 0)
         self.assertNotEqual(saved, 0)
-        for _ in range(5):
+        # X.D0 holds the blank bit. Clearing it would display a stray zero.
+        for _ in range(9):
             state = self.send("step", level="control")
+            self.assertEqual(state["rows"], before["rows"])
         self.assertIn("IWTM", state["flow"]["lines"])
-        self.assertEqual(cpu.core.read(0, 15), 0)
+        self.assertEqual(cpu.core.read(0, 0), 0)
         self.assertEqual(cpu.b, saved)
         state = self.send("debug", enabled=False)
         self.assertIsNone(state["flow"])
-        self.assertEqual(self.panel.cpu.core.read(0, 15), saved)
+        self.assertEqual(self.panel.cpu.core.read(0, 0), saved)
         self.assertEqual((self.panel.cpu.control, self.panel.cpu.pc), (0, addr("0301")))
         self.assertEqual(self.send("key", id="2")["rows"][2], "+2.  +00")
+
+    def test_mode_switch_finishes_only_a_pending_key(self):
+        self.send("debug", enabled=True)
+        for key, mode in [("7", False), ("2", True)]:
+            self.send("key", id=key)
+            self.assertEqual(self.send("step", level="main")["flow"]["main"], "0003")
+            state = self.send("change", id="mode", value=mode)
+            self.assertFalse(state["flow"]["active"])
+            self.assertEqual(state["rows"][2], "+7.  +00")
+            self.assert_key(None)
+        self.assertEqual(self.panel.cpu.core.read_register("+0")[:2], (2, 0))
+        idle = self.send("step", level="control")
+        changed = self.send("change", id="mode", value=False)
+        self.assertEqual(changed["ticks"], idle["ticks"])
+        self.assertEqual(changed["flow"], idle["flow"])
 
     def test_program_holds_the_key_for_two_visits_to_ll12(self):
         self.send("change", id="mode", value=False)
@@ -143,6 +160,16 @@ class SteppingTests(unittest.TestCase):
         self.assert_key(None)
         self.send("key", id="8")
         self.assertEqual(self.send("finish")["rows"][2], "+7.8  +01")
+
+    def test_timeout_during_exit_still_leaves_debug_mode(self):
+        before = self.send("init")
+        self.send("debug", enabled=True)
+        self.send("key", id="7")
+        self.panel._deadline = self.panel.cpu.ticks
+        result = self.send("debug", enabled=False, rejected=True)
+        self.assertIsNone(result["flow"])
+        self.assertEqual(self.send("init"), before)
+        self.assert_key(None)
 
     def test_normal_press_and_debug_exit_have_the_same_timing(self):
         # Counts from ordinary press() before key_cycle was introduced.

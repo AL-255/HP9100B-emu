@@ -39,16 +39,41 @@
       <span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M8 6h10v10"/></svg>
     </a>
   </div>
-  <div id="cloud" role="img" aria-label="Current flowchart state">
-    <div id="drawing"></div>
-    <div id="focus" hidden></div>
-    <span id="loading" hidden>Loading drawing…</span>
+  <div class="rom" id="main-rom">
+    <div class="rom-title">
+      <h2>Main ROM <b></b></h2>
+      <a target="_blank" rel="noopener" title="Open the main ROM drawing"><span></span> ↗</a>
+    </div>
+    <div class="cloud" id="cloud" role="img" aria-label="Main ROM">
+      <div class="drawing" id="drawing"></div>
+      <div class="focus" id="focus" hidden></div>
+      <span class="loading" hidden></span>
+    </div>
+  </div>
+  <div class="rom" id="control-rom">
+    <div class="rom-title">
+      <h2>Control ROM <b></b></h2>
+      <a target="_blank" rel="noopener" title="Open the control ROM drawing"><span></span> ↗</a>
+    </div>
+    <div class="cloud" id="control-cloud" role="img" aria-label="Control ROM">
+      <div class="drawing"></div>
+      <div class="focus" hidden></div>
+      <span class="loading" hidden></span>
+    </div>
   </div>
   <div class="flow-footer">
     <div id="step-info" aria-live="polite"></div>
     <div class="step-buttons">
+      <select id="stride" aria-label="Step size">
+        <option value="main">Main instruction</option>
+        <option value="control">Control clock</option>
+      </select>
       <button id="next" aria-keyshortcuts="Space" title="Step forward (Space)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zM19 5v14"/></svg>Step
+      </button>
+      <button id="slow" aria-pressed="false" title="Advance once a second">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 14 8-14 8z"/></svg>
+        <span>Slow speed</span>
       </button>
       <button id="finish" title="Run to the next keyboard poll">Finish key</button>
       <a id="book" href="./charts/HP9100B-flowcharts.pdf" target="_blank" rel="noopener" title="All 21 vector sheets, PDF, 50 MB">
@@ -91,7 +116,7 @@
   <div class="example"><kbd>2</kbd><kbd>↑</kbd><kbd>3</kbd><kbd>+</kbd><span>Y = 5</span></div>
   <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
   <p>Choose Keyboard for a straight-on view. Drag to rotate, scroll or pinch to zoom, and tap a key to operate it. Click switches to change settings and scroll the decimal wheel to set precision. Opening the lid turns off power. Choose Inside to view the assembled circuitry. Close the lid and switch power on again to resume.</p>
-  <p>Choose <strong>Single step</strong> and press a calculator key. <strong>Step</strong> or Space advances one main ROM instruction. Choose <strong>Control</strong> for one clock. <strong>Finish key</strong> runs to the next keyboard poll. The sheet number opens the full drawing.</p>
+  <p>Choose <strong>Single step</strong> and press a calculator key. Select a main instruction or a control clock. Use <strong>Step</strong> or Space to advance once, or <strong>Slow speed</strong> to advance every second. Press <strong>Pause</strong> or Space to stop. <strong>Finish key</strong> runs to the next keyboard poll. A sheet number opens the full drawing.</p>
   <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
   <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>
   <a href="./charts/HP9100B-flowcharts.pdf" target="_blank" rel="noopener">Flowcharts (PDF, 50 MB)</a> · <a href="./notices.txt" target="_blank" rel="noopener">Software notices</a>

@@ -51,6 +51,12 @@ at the next A clock, even if the address has not changed. Until then the
 main marker stays on the calling instruction while the address lines may
 temporarily hold a counter, vector or constant pointer.
 
+At widths of 960 CSS pixels and above, the two drawings follow the same
+machine snapshot. On narrower screens the selected tab determines which
+drawing to load. **Slow speed** schedules the next step one second after
+the current drawings are ready. It continues across keyboard polls. Use
+**Pause** or Space to stop on the current instruction or control clock.
+
 The same key sequence drives normal and single-step execution. The released
 display pass runs when latching a key. The emulator pauses with that key
 down at 03·01. In PROGRAM, it holds the key through the two visits to
@@ -62,7 +68,7 @@ sequence restores the preceding stable machine state.
 The compressed SVG files in `web/charts` are sufficient to build the
 [website](../README.md#build-and-test-the-website). The build decompresses
 them to ordinary SVG and assembles a PDF with one bookmark per sheet.
-Only the selected sheet is requested during single-step operation.
+The viewer requests only the sheets it shows.
 
 To retrace from the scan, put Potrace 1.16 on PATH and run the following
 from the repository root with a Python virtual environment active.

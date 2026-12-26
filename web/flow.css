@@ -6,9 +6,9 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 #stepper {
   position:fixed; right:0; top:50%; transform:translateY(-50%);
   width:var(--flow-width); height:min(calc(100svh - 200px),680px);
-  display:grid; grid-template-rows:auto 1fr auto; justify-items:center;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto;
 }
-.flow-header,.flow-footer,.step-buttons,#stepper a { display:flex; align-items:center; justify-content:center }
+.flow-header,.flow-footer,.step-buttons,.rom-title,#stepper a { display:flex; align-items:center; justify-content:center }
 .flow-header,.step-buttons { gap:14px }
 .flow-footer { flex-direction:column; gap:12px }
 #stepper button { font-size:13px; padding:0 13px; white-space:nowrap }
@@ -17,11 +17,29 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 #stepper a:hover { text-decoration:underline; text-underline-offset:3px }
 #stepper a svg { width:16px }
 #step-info { color:#4c5c61; font:13px/1.4 monospace; letter-spacing:.02em }
-#finish { background:var(--paper); border:1px solid #233c4529 }
+#finish,#slow,#stride { background:var(--paper); border:1px solid #233c4529 }
 #stepper .step-buttons button { border-radius:10px; height:42px; padding:0 18px }
-#next:hover { background:#103e50 }
+#slow { min-width:9.7em }
+#slow[aria-pressed=true] { color:white; background:var(--ink) }
+#slow[aria-pressed=true] path { stroke-width:4 }
+#stride { height:42px; font-size:13px; padding:0 9px }
+#next:enabled:hover { background:#103e50 }
 #finish:enabled:hover { background:white }
-#cloud {
+.rom { min-width:0; min-height:0; display:flex; flex-direction:column }
+.rom-title { gap:24px; height:44px }
+.rom-title h2 { display:flex; align-items:center; gap:10px; font-size:15px; margin:0 }
+.rom-title b { color:var(--ink); background:#17536910; padding:4px 8px; border-radius:6px }
+@media(min-width:960px) {
+  body[data-stepping] { --flow-width:min(65vw,1500px) }
+  #stepper { grid-template: minmax(0,1fr) auto / 1fr 1fr }
+  .flow-header { display:none }
+  .flow-footer { grid-column:1 / -1 }
+}
+@media(width < 960px) {
+  .rom-title,#stride { display:none }
+}
+.cloud {
+  flex:1;
   width:100%; min-height:0; position:relative; overflow:hidden; isolation:isolate;
   pointer-events:none; user-select:none;
   background:white;
@@ -29,19 +47,21 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
              radial-gradient(ellipse 33% 30% at 34% 32%,#0007 26%,transparent),
              radial-gradient(ellipse 32% 37% at 68% 58%,#0009 23%,transparent);
 }
-#cloud::after {
+.cloud::after {
   content:""; position:absolute; inset:0; backdrop-filter:blur(4px);
   mask-image:radial-gradient(ellipse 50% 50%,transparent 56%,#0003 70%,#000 91%);
 }
-#drawing,#focus,#loading { position:absolute; left:50%; top:50% }
-#drawing img { position:absolute; top:0; left:0; max-width:none; display:block }
-#focus,#loading { transform:translate(-50%,-50%) }
-#focus { border-radius:8px; outline:2px solid #107994; background:#57d9f42b; box-shadow:0 0 14px #136c8c26 }
-#loading { background:#fffefaed; color:#405257; padding:7px 12px; font-size:13px; border-radius:6px }
-@media(max-width:1000px) {
+.drawing,.focus,.loading { position:absolute; left:50%; top:50% }
+.drawing img { position:absolute; top:0; left:0; max-width:none; display:block }
+.focus,.loading { transform:translate(-50%,-50%) }
+.focus { border-radius:8px; outline:2px solid #107994; background:#57d9f42b; box-shadow:0 0 14px #136c8c26 }
+.loading { background:#fffefaed; color:#405257; padding:7px 12px; font-size:13px; border-radius:6px }
+@media(max-width:1100px) {
   .flow-header,.step-buttons { gap:8px }
   #stepper button,#stepper a,#stepper b { font-size:12px; gap:4px }
   #stepper button,#stepper .step-buttons button { padding:0 9px }
+  #slow { min-width:8.8em }
+  #stride { font-size:12px }
 }
 @media(max-width:760px) and (orientation:portrait) {
   body[data-stepping] { --flow-height:min(41svh,390px) }
@@ -62,11 +82,12 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   .tools #debug { padding:0 8px }
   .tools #debug svg { display:none }
 }
-@media(max-width:370px), (orientation:landscape) and (max-width:800px) {
+@media(max-width:430px), (orientation:landscape) and (max-width:925px) {
   .flow-header,.step-buttons { gap:5px }
   #stepper button,#stepper .step-buttons button,#stepper a,#stepper b { font-size:11px; gap:4px }
   #stepper button,#stepper .step-buttons button { padding:0 6px }
-  #stepper a svg { display:none }
+  #stepper a svg,.step-buttons button svg { display:none }
+  #slow { min-width:7em }
 }
 @media(max-width:370px) and (orientation:portrait) {
   body[data-stepping] #machine { height:calc(100svh - var(--flow-height) - 190px) }
@@ -75,7 +96,7 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 }
 @media(orientation:landscape) and (max-height:565px) {
   #stepper { height:calc(100svh - 128px) }
-  #stepper button,#stepper .step-buttons button { height:28px }
+  #stepper button,#stepper .step-buttons button,#stride { height:28px }
   #stepper .group { padding:2px }
   #step-info { font-size:11px }
   .flow-footer { gap:3px }

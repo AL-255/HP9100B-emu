@@ -43,6 +43,12 @@ released-key display pass, latches the key, and pauses at the keyboard poll
 on sheet 3. Press **Step** or Space. The main ROM goes from `03·01` to
 `00·03`. Without a key it takes the other path, to `00·01` on sheet 2.
 
+On a wide screen both ROMs are visible. Choose **Main instruction** or
+**Control clock** to set the step size. On a phone, the two tabs select
+both the drawing and the step size.
+
+* **Slow speed** advances once a second until you choose **Pause** or
+  press Space. It waits for each drawing to load before continuing.
 * **Main ROM** advances to the next instruction boundary. A loop can return
   to the same box. The elapsed clock count still changes.
 * **Control** advances one clock on sheet 1. The main address stays on the

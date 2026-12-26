@@ -58,6 +58,10 @@ class Controller:
             self.cpu.wheel = value
         elif name not in self.settings or type(value) is not bool:
             raise ValueError("Invalid switch setting.")
+        # RUN releases the key at 0003, PROGRAM on the second visit to
+        # 2603. Finish the latched key with the same mode that sampled it.
+        if name == "mode" and value != self.settings[name] and self._cycle is not None:
+            self._finish()
         self.settings[name] = value
         self.cpu.pins.update(YRUN=self.settings["mode"], YRAD=self.settings["angle"],
                              YFXD=self.settings["format"])
@@ -128,6 +132,10 @@ class Controller:
         if not self.stepping or not self.settings["power"]:
             return "Enable power and single-step mode first."
         self._save()
+        # Hold the last complete digits on the CRT while the control
+        # circuit clears and restores a cell between two A clocks.
+        if level == "control" and self.cpu.control == 0:
+            self._display_core = deepcopy(self.cpu.core)
         self._clock()
         if level == "main":
             while self.cpu.control != 0:
@@ -152,7 +160,7 @@ class Controller:
     def _rows(self):
         if not self.settings["power"]:
             return ["", "", ""]
-        core = self.cpu.core
+        core = self.cpu.core if self.cpu.control == 0 else self._display_core
 
         def number(name):
             if self.settings["format"]:
@@ -182,11 +190,11 @@ class Controller:
                 case {"type": "key", "id": str(key)}:
                     message = self._press(key)
                 case {"type": "debug", "enabled": bool(enabled)}:
-                    if not enabled:
-                        self._finish()
-                    elif not self.stepping:
+                    if enabled and not self.stepping:
                         self._main = self.cpu.pc
                     self.stepping = enabled
+                    if not enabled:
+                        self._finish()
                 case {"type": "step", "level": ("main" | "control") as level}:
                     message = self._step(level)
                 case {"type": "finish"}:
