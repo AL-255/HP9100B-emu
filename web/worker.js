@@ -6,6 +6,34 @@ import {profileLimit,PROBE_LIMIT} from './pace.js'
 let profilePort
 self.onmessage = event => { profilePort = event.ports[0] }
 
+function closeProfilePort() {
+  profilePort?.postMessage(null)
+  profilePort?.close()
+  profilePort = null
+}
+
+// Cold WebGL initialization can occupy the main thread for seconds.
+// In that case keep profiling the actual worker and snapshot clone,
+// excluding the one-time wait for the viewer to start.
+async function deliveryTime(data) {
+  const start = performance.now()
+  if (!profilePort) {
+    structuredClone(data)
+    return performance.now()-start
+  }
+  return new Promise(resolve => {
+    const timeout = setTimeout(() => {
+      closeProfilePort()
+      resolve(0)
+    },150)
+    profilePort.onmessage = () => {
+      clearTimeout(timeout)
+      resolve(performance.now()-start)
+    }
+    profilePort.postMessage(data)
+  })
+}
+
 async function profile(py) {
   // Run real display/keyboard cycles in a disposable machine. Only the
   // measured limits reach the live controller, never the probe's state.
@@ -18,21 +46,14 @@ async function profile(py) {
         const start = performance.now()
         const data = JSON.parse(probe(JSON.stringify({type:'step',level,count})))
         if (data.message) throw new Error(data.message)
-        if (profilePort) {
-          await new Promise((resolve,reject) => {
-            const timeout = setTimeout(() => reject(new Error('Profile timed out')),1500)
-            profilePort.onmessage = () => { clearTimeout(timeout); resolve() }
-            profilePort.postMessage(data)
-          })
-        }
-        return performance.now()-start
+        const elapsed = performance.now()-start
+        return elapsed + await deliveryTime(data)
       })
     }
     return limits
   } finally {
     probe.destroy()
-    profilePort?.postMessage(null)
-    profilePort?.close()
+    closeProfilePort()
   }
 }
 

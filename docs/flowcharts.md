@@ -102,7 +102,9 @@ scale gives more room to short delays.
 At page load a separate calculator runs display cycles to measure the
 browser's throughput for control clocks and main instructions independently.
 Each sample includes firmware execution, snapshot encoding and a round
-trip through the worker channel. The profiler increases the batch size,
+trip through the worker channel. If the 3D viewer is still starting up
+and delays a reply, the worker times a local copy of the snapshot instead.
+The profiler increases the batch size,
 then validates the estimate with seven timed batches. It uses the second
 slowest time and budgets 10 ms of each 16.67 ms frame for that work, leaving
 room for drawing and input. The left endpoint uses the measured limit for
