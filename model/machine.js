@@ -34,7 +34,10 @@ export class HP9100B extends THREE.Group {
     this.lidOpen = false
     this.lidProgress = 0
     addCase(lid)
-    this.crt = addDisplay(this,lid)
+    const {crt,lamp} = addDisplay(this,lid)
+    this.crt = crt
+    this.lamp = lamp
+    this.errorLamp = false
     this.setDisplay(...this.rows)
   }
 
@@ -141,6 +144,14 @@ export class HP9100B extends THREE.Group {
     if (this.crt.write(this.rows)) this.dispatchEvent({type:'display'})
   }
 
+  setErrorLamp(value) {
+    const lit = Boolean(value && this.settings.power)
+    if (lit === this.errorLamp) return
+    this.errorLamp = lit
+    this.lamp.setScalar(lit ? 1 : 0)
+    this.dispatchEvent({type:'display'})
+  }
+
   setControl(id, value, emit = true) {
     const {part} = this.controls.get(id)
     if (part.userData.kind === 'wheel') {
@@ -155,6 +166,7 @@ export class HP9100B extends THREE.Group {
     this.settings[id] = value
     if (id === 'mode' && this.crt) this.crt.write(this.rows)
     if (id === 'power' && this.crt) {
+      if (!value) this.setErrorLamp(false)
       const instant = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       this.crt.power(value,this.rows,instant)
       this.dispatchEvent({type:'display'})

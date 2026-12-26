@@ -65,6 +65,8 @@ function connect(model, worker, firstState) {
       else if (document.body.hasAttribute('data-stepping')) showStatus(playing ? 'Slow speed' : 'Paused','ready')
       else showStatus(settings.mode ? 'Ready' : 'Program','ready')
     } else if (!playing) showStatus('Running', 'busy')
+    // Board 9 can set or clear the lamp before the next display scan.
+    model.setErrorLamp(error)
     // A control clock rarely changes what is on the CRT. Don't redraw or
     // re-announce the same three registers on every animation frame.
     if (lastMode !== settings.mode || rows.some((row,i) => row !== lastRows[i])) {

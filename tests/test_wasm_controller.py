@@ -77,6 +77,28 @@ class WasmControllerTests(unittest.TestCase):
             change("format", True), change("digits", 9), DEBUG,
         ])
 
+    def test_error_lamp_changes_before_the_display(self):
+        # Board 9 latches IQC1 + IQS7 at 2017 and resets at 0003 on
+        # the next key. Neither edge depends on a change in the CRT rows.
+        states = self.compare([
+            *keys("1 CHS"), DEBUG, *keys("SQRT"),
+            step("control", 36), step("control"), FINISH,
+            change("power", False), change("power", True),
+            *keys("CLRX"), step("control", 3), step("control"),
+        ], limit=36)
+        before, lit, done, off, on, pressed, clearing, cleared = states[-8:]
+        self.assertEqual(before["flow"]["main"], "2017")
+        self.assertFalse(before["error"])
+        self.assertTrue(lit["error"])
+        self.assertEqual(before["rows"], lit["rows"])
+        self.assertEqual(done["rows"][2], "+1.000000000  +00")
+        self.assertTrue(done["error"])
+        self.assertFalse(off["error"])
+        self.assertTrue(on["error"] and pressed["error"] and clearing["error"])
+        self.assertEqual(clearing["flow"]["main"], "0003")
+        self.assertFalse(cleared["error"])
+        self.assertEqual(clearing["rows"], cleared["rows"])
+
     def test_latch_open_read_and_mixed_batches(self):
         self.compare([
             DEBUG, *keys("7 8"), step("control", 107),

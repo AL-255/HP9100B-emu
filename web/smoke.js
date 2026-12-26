@@ -91,6 +91,30 @@ try {
     }, [id,offset])
   }
   const clickControl = async id => page.touchscreen.tap(...await controlPoint(id))
+  // Check the visible amber lamp beside the CRT, independently of the
+  // status in the page header. Read the WebGL frame before compositing.
+  const lampLit = () => page.evaluate(async () => {
+    const {model,camera} = await import('./viewer.js')
+    const panel = model.getObjectByName('Indicator panel')
+    const center = panel.localToWorld(panel.position.clone().set(-139,-2,2.5)).project(camera)
+    const gl = document.querySelector('#machine').getContext('webgl2')
+    const x = Math.floor((1+center.x)*gl.drawingBufferWidth/2)
+    const y = Math.floor((1+center.y)*gl.drawingBufferHeight/2)
+    const pixels = new Uint8Array(32*20*4)
+    model.dispatchEvent({type:'display'})
+    await new Promise(requestAnimationFrame)
+    gl.readPixels(x-16,y-10,32,20,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+    let amber = 0
+    for (let i=0;i<pixels.length;i+=4) {
+      if (pixels[i]>200 && pixels[i+1]>95 && pixels[i+2]<150) amber++
+    }
+    return amber>8 && pixels[(10*32+16)*4]<180
+  })
+  for (const id of ['1','CHS','SQRT','CLRX']) {
+    await clickControl(id)
+    await idle()
+    assert.equal(await lampLit(),id==='SQRT','Error lamp after '+id)
+  }
   for (const id of ['2','UP','3','+']) await clickControl(id)
   await idle()
   assert.equal((await rows())[1], '+5.  +00')
@@ -145,6 +169,7 @@ try {
   for (const key of ['format', 'CLR', '9', 'SQRT']) await clickControl(key)
   await idle()
   assert.match((await rows())[2], /^\+3\.000/)
+  assert.equal(await lampLit(),false)
   for (const key of ['Escape', '4', 'Enter', '3', '+']) await page.keyboard.press(key)
   await idle()
   assert.equal((await rows())[1], '+7.  +00')

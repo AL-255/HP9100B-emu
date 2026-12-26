@@ -19,6 +19,34 @@ function surroundRing(upperWidth,lowerWidth,top,bottom,zt,zb,r) {
   return [...ring,ring[0]]
 }
 
+// The error lamp shines through a rectangular mask under the smoked
+// panel. Keep the unlit face continuous and confine the glow to the mask.
+function errorLens(width,height,x,y) {
+  const map = texture(256,192,ctx => {
+    ctx.fillStyle = '#000'
+    ctx.fillRect(0,0,256,192)
+    // Eight texels/mm. A 1.5 mm luminous stroke surrounds a dark centre.
+    ctx.beginPath()
+    ctx.roundRect(86,80,84,32,5)
+    ctx.lineWidth = 12
+    ctx.strokeStyle = ctx.shadowColor = '#ff6000'
+    ctx.shadowBlur = 29
+    ctx.stroke()
+    ctx.shadowBlur = 9
+    ctx.strokeStyle = '#ff9427'
+    ctx.stroke()
+    ctx.shadowBlur = 0
+    ctx.lineWidth = 7
+    ctx.strokeStyle = '#ffda62'
+    ctx.stroke()
+  })
+  // Reuse the surround's UVs. Clamp the small black-bordered texture
+  // around the lamp instead of allocating another full-panel image.
+  map.repeat.set(width/32,height/24)
+  map.offset.set(.5-(width/2+x)/32,.5-(height/2+y)/24)
+  return map
+}
+
 export function addDisplay(model, lid) {
   const black = material(0x090a0c, .75)
   const bezel = material(0x101114, .53,.3)
@@ -57,6 +85,8 @@ export function addDisplay(model, lid) {
   const window = [[-28,-2,169,52,3]]
   const surround = plate(panel,material(0x111217,.65,.18),319,71,5,7,0,-2,4,1,window)
   finish(surround,319,71,window)
+  surround.name = 'Indicator panel'
+  surround.material.emissiveMap = errorLens(319,71,-139,-2)
   plate(panel,black,169,52,1.5,3,-28,-4,4.6)
   const map = texture(1024,448, () => {})
   const phosphor = new THREE.MeshBasicMaterial({map})
@@ -73,7 +103,7 @@ export function addDisplay(model, lid) {
     label(panel,word,32,7,36.5,10-i*14,5.5,'#ebb469',style)
   }
   addShelf(model, hood, bezel, black)
-  return crtDisplay(map, model.settings)
+  return {crt:crtDisplay(map, model.settings), lamp:surround.material.emissive}
 }
 
 function addShelf(model, hood, bezel, black) {

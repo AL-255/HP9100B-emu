@@ -62,9 +62,11 @@ model.addEventListener('release', ({id}) => console.log('up', id))
 model.addEventListener('change', ({id, value}) => console.log(id, value))
 model.addEventListener('lid', ({open}) => console.log('opening', open))
 model.setDisplay('+1.000000000  +00', '+2.000000000  +00', '+3.000000000  +00')
+model.setErrorLamp(false)
 ```
 
 - Supply strings in Z, Y, X order. Positive signs occupy a blank position. Turning power off preserves the last visible scan for the afterglow. Calls to `setDisplay` while off update the next reading without repainting the fading digits.
+- Pass the controller's error signal to `model.setErrorLamp(on)` even when the CRT rows are unchanged. The amber outline to the left of the CRT goes dark immediately when power is switched off.
 - `model.press(id)` and `model.release(id)` drive momentary keys. Call `model.update(elapsedSeconds)` before rendering. Its return value indicates whether another frame is needed. For on-demand rendering, listen for `display` and the four events above.
 - `await model.setLidOpen(true)` switches power off through the usual `change` event if necessary, loads the electronics and starts raising the lid. Pass `false` to lower it. The `lid` event reports the new target, `model.lidOpen`. The current `model.lidProgress` runs from 0 (closed) to 1 (open) over a nominal 1.05 seconds. The viewer limits the hinge advance on slow frames.
 - While loaded, `model.interior.cards` maps each of the 12 B-series IDs to a group with `userData.card` metadata. In the GLB this is stored in `extras.card`. Release any external references when the lid closes. The model sets `interior` back to `null`.
@@ -74,6 +76,8 @@ model.setDisplay('+1.000000000  +00', '+2.000000000  +00', '+3.000000000  +00')
 - The 65 keyboard IDs in `layout.js` follow the emulator mnemonics. `STEP` is the physical key for the internal LN10 code. Translate `X<-()` to the shared `HYPER` code when sending a key to the core. Handle the card reader's `RECORD` and `ENTER` separately.
 
 ## References
+
+The error lamp's position and dimensions are estimates from [AnalogMiko's close-up of the illuminated 9100B panel](https://analogmiko.com/static/HP9100B/9100_05-1024x683.jpg). The [9100B operating manual, p. 21](https://hp9100.info/wp-content/uploads/2018/06/HP_ModNr9100B_Operating_and_Programming.pdf#page=31) describes the error conditions.
 
 The [HP Memory Project photograph of the open 9100B](https://www.hpmemoryproject.org/pict/timeline/dave_cochran/hp9100b_open_hr.jpg) and [HP service manual 09100-90034](https://hpmuseum.net/exhibit.php?hwdoc=50), figures 4–8, 18, 20, 23 and 29–30, guided the internal assemblies. B numbers follow the [schematic board numbers](../docs/schematics.md). A numbers identify service assemblies. B2 and B5 are two copies of service part A2.
 

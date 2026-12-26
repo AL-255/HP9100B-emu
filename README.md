@@ -27,6 +27,9 @@ the decimal wheel up for more places or down for fewer. The camera stays
 still until you release the wheel, when it snaps to the nearest digit.
 You can also scroll, click to add one place, or Shift-click to subtract one.
 
+To test the error lamp, press **1**, **CHG SIGN**, then **√x**. An amber
+rectangle lights up to the left of the CRT. Press **CLEAR x** to clear it.
+
 The 3D calculator requires WebGL 2. Drag to rotate and scroll or pinch to
 zoom. The power switch blanks the CRT and preserves
 memory for the current session. Reloading starts a fresh machine. The
