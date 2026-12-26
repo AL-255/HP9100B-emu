@@ -9,8 +9,14 @@ export function addTray(root) {
   const felt = material(0x2c2c29,.95)
   const rubber = material(0x17191a,.76)
   const paint = material(0xbdbbad,.55,.08)
-  plate(tray,paint,393,471,2.5,7,0,31,0,.45).rotation.x = -Math.PI/2
-  plate(tray,alloy,382,459,1.2,5,0,32.5,0).rotation.x = -Math.PI/2
+  // The card rack bolts to the bottom of the well. Only the keyboard
+  // has a raised bed. The two long ROM sense boards pass underneath it.
+  plate(tray,alloy,373,348,1.2,5,0,6.4,-49,.18).rotation.x = -Math.PI/2
+  plate(tray,paint,393,471,2.5,7,0,32.6,0,.4,
+    [[0,68,376,316,6]]).rotation.x = -Math.PI/2
+  for (const x of [-182,182]) {
+    box(tray,alloy,4,23,140,x,19.5,155,.65)
+  }
 
   const cassette = group(tray,'Keyboard cassette')
   box(cassette,rubber,346,27,131,0,47.5,156,3)
@@ -43,24 +49,24 @@ export function addLidMounts(lid) {
   const steel = material(0xa8aaaa,.32,.58)
   // Folded shield under the shelf. The dark lip wraps around the edge
   // of the plate and stands slightly proud of the steel on both sides.
-  const shield = group(frame,'Shelf shield',0,98,50)
-  shield.rotation.x = -Math.atan(.1)
-  box(shield,steel,366,2,69,0,0,0,.65)
-  box(shield,dark,365,10.5,12,0,-4,29,1.25)
-  box(shield,dark,347,5,7,0,-2,-32,1)
+  const shield = group(frame,'Shelf shield',0,105.3,64)
+  shield.rotation.x = -Math.atan(.02)
+  box(shield,steel,363,2,38,0,0,0,.65)
+  box(shield,dark,363,5,9,0,-2,15,1.25)
+  box(shield,dark,347,5,7,0,-2,-15,1)
   for (const x of [-156,28,158]) {
-    box(shield,steel,11,4,61,x,-2,-3,.8)
-    for (const z of [-22,19]) {
+    box(shield,steel,11,4,28,x,-2,-2,.8)
+    for (const z of [-12,9]) {
       cylinder(shield,dark,3,.9,x,-4,z)
       cylinder(shield,steel,2.4,1.5,x,-4,z)
       box(shield,dark,3,.2,.6,x,-4.8,z).rotation.y = x
     }
   }
   for (const x of [-53,94]) {
-    box(shield,steel,124,3,46,x,-1,-4,1)
+    box(shield,steel,124,3,25,x,-1,-2,1)
     for (const dx of [-54,54]) {
-      box(shield,steel,3,4,43,x+dx,-4,-4,1)
-      cylinder(shield,dark,2,1,x+dx,-6,-17)
+      box(shield,steel,3,4,23,x+dx,-4,-2,1)
+      cylinder(shield,dark,2,1,x+dx,-6,-10)
     }
   }
   // Bosses around the removable keyboard insert face down into the case.
@@ -77,9 +83,9 @@ export function addLidMounts(lid) {
     box(frame,enamel,10,59,12,side*193,68,-135,2)
     boss(side*193,41,-135)
     boss(side*167,162,-132)
-    box(frame,steel,3,36,40,side*186,53,-146,1)
+    box(frame,steel,3,36,40,side*188,53,-146,1)
     for (const z of [-156,-136]) {
-      cylinder(frame,dark,3,3.5,side*186,49,z,16).rotation.z = Math.PI/2
+      cylinder(frame,dark,3,3.5,side*188,49,z,16).rotation.z = Math.PI/2
     }
   }
   // Moving leaf reaches the fixed hinge barrel through alternating tabs.

@@ -8,33 +8,35 @@ import { circuit } from './pcb.js'
 export function addReader(base) {
   const b = circuit(base,'A40','Magnetic card reader')
   const {card,laminate,block,pin,can,track,axial,finger,silver,red,black} = b
-  card.position.set(-50,64,76)
+  card.position.set(-50,68.5,74.5)
   card.rotation.y = Math.PI
 
   // A front backing plate carries the circuit board and the transport.
   const steel = material(0xadada3,.37,.46)
   const frame = group(card,'Reader mounting plate')
-  box(frame,steel,322,50,2,-49,0,-5,1)
-  box(frame,steel,322,2,9,-49,-24,-8)
+  box(frame,steel,322,62,2,-49,0,-5,1)
+  box(frame,steel,322,2,9,-49,-30,-8)
   for (const x of [-202,-184,78,100]) {
     pin(silver,x,0,-6.6,2.7,1.4)
     block(black,x,0,-7.33,3.5,.6,.12)
   }
-  // Chamfered corners, key between fingers 3 and 4, tin eyelets.
-  laminate(0,0,222,48)
-  laminate(-25,-27,62,6)
-  b.profile([[-111,-24],[-56,-24],[-56,-29],[-55,-30],[5,-30],[6,-29],[6,-24],
-    [111,-24],[111,14],[98,24],[-98,24],[-111,14]])
+  // The 500 × 135 px main board and 140 × 18 px tongue share the
+  // component layout's scale. The connector points down into the tray.
+  laminate(0,0,222,60)
+  laminate(-25,-34,62,8)
+  b.profile([[-111,-30],[-56,-30],[-56,-37],[-55,-38],[5,-38],[6,-37],[6,-30],
+    [111,-30],[111,17],[98,30],[-98,30],[-111,17]])
   for (let i=0; i<20; i++) {
     const x=-53.5+3*i
-    finger(x,-26.05,2.15,7)
+    finger(x,-33,2.15,9)
     const dest=x+(i-10)*.56
-    track(x,-23,x,-21.7,dest,-17.8,dest,-15.5)
+    track(x,-29,x,-27.5,dest,-22.5,dest,-19.5)
   }
 
   // Component centers in PA4TIM's front-on photograph. The board is
   // inverted here because its fingers point down into the chassis.
-  const X=u=>(285-u)*.444, Y=v=>(v-112)*.35
+  const pitch=222/500
+  const X=u=>(285-u)*pitch, Y=v=>(v-112.5)*pitch
   function foil(...pairs) {
     track(...pairs.map((v,i)=>i%2?Y(v):X(v)))
   }
@@ -97,8 +99,8 @@ export function addReader(base) {
   }
   for(const u of [503,516]) axial(X(u),Y(143),b.enamel,10.18,2.2,'y',false,14.1)
   axial(X(374),Y(96),silver,14.6,2.88,'y',false,18.1)
-  label(card,'MADE IN U.S.A.',12,1.53,103,-22.6,.16,'#fae4a3')
-  for (const [x,y] of [[-106,8],[93,10]]) {
+  label(card,'MADE IN U.S.A.',12,1.53,103,-28.4,.16,'#fae4a3')
+  for (const [x,y] of [[-106,10],[93,12.5]]) {
     pin(silver,x,y,.12,1.8,.24)
     pin(black,x,y,.28,.98,.14)
   }

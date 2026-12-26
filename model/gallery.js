@@ -9,18 +9,15 @@ const ease = THREE.MathUtils.smootherstep
 export function measureBoard(part) {
   const box = new THREE.Box3().setFromObject(part,true)
   const center = box.getCenter(new V())
-  const {face,expandY=1,expandZ=1} = part.userData.card
+  const {face} = part.userData.card
   const direction = new V(face.endsWith('Y') ? 0 : .16,.2,.18)
   direction[face[1].toLowerCase()] = face[0] === '+' ? 1 : -1
   const rotation = new Q().setFromRotationMatrix(new M().lookAt(direction,new V(),part.up))
   box.translate(center.clone().negate())
-  const extension = new V(1,expandY,expandZ)
-  box.min.multiply(extension)
-  box.max.multiply(extension)
   box.applyMatrix4(new M().makeRotationFromQuaternion(rotation.clone().invert()))
   const size = box.getSize(new V())
   const lift = new V(0,.153,0)
-  return {part,center,rotation,size,lift,extension}
+  return {part,center,rotation,size,lift}
 }
 
 function layer(part,enabled) {
@@ -35,7 +32,7 @@ export function thumbnails(renderer,scene,boards,tiles) {
   const cam = new THREE.OrthographicCamera()
   cam.layers.set(2)
   atlas.scissorTest = true
-  for (const [i,{part,center,rotation,size,extension}] of boards.entries()) {
+  for (const [i,{part,center,rotation,size}] of boards.entries()) {
     const x = i%cols*w, y = Math.floor(i/cols)*h
     atlas.viewport.set(x,y,w,h)
     atlas.scissor.copy(atlas.viewport)
@@ -45,11 +42,9 @@ export function thumbnails(renderer,scene,boards,tiles) {
     cam.updateProjectionMatrix()
     cam.quaternion.copy(rotation)
     cam.position.set(0,0,1).applyQuaternion(rotation).add(center)
-    const stretch = new M().makeTranslation(...center.toArray()).scale(extension)
-    stretch.multiply(new M().makeTranslation(-center.x,-center.y,-center.z))
-    transformPart(part,stretch)
+    layer(part,true)
     renderer.render(scene,cam)
-    restore({part})
+    layer(part,false)
   }
   const pixels = new Uint8Array(atlas.width*atlas.height*4)
   renderer.readRenderTargetPixels(atlas,0,0,atlas.width,atlas.height,pixels)
@@ -79,8 +74,7 @@ function place(board,from,to,t,slide) {
     const up = new V(0,1,0).applyQuaternion(from.orientation)
     rot.premultiply(new Q().setFromAxisAngle(up,-.32*slide))
   }
-  const dimensions = new V(1,1,1).lerp(board.extension,u)
-  dimensions.multiplyScalar(THREE.MathUtils.lerp(1,scale,u))
+  const dimensions = new V().setScalar(THREE.MathUtils.lerp(1,scale,u))
   const transform = new M().compose(pos,new Q().slerp(rot,u),dimensions)
   transform.multiply(new M().makeTranslation(-center.x,-center.y,-center.z))
   transformPart(part,transform)

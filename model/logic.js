@@ -3,6 +3,7 @@
 // The positions below use the photographs' top-left origin. The small change
 // of scale down the photograph is removed before drawing or placing parts.
 import * as THREE from 'three'
+import { cardZ, tongueY } from './rack.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { group, material, mesh, texture } from './parts.js'
 import { contactShadows, drawLaminate, etchedFinish } from './pcb.js'
@@ -35,10 +36,9 @@ export class LogicCard {
     this.bottom = control ? 367 : 350
     this.pitch = control ? .343 : .357
     this.height = (this.bottom-this.top)*this.pitch
-    const part = this.part = group(frame,id+' '+title,x,44,-207)
+    const part = this.part = group(frame,id+' '+title,x,tongueY,cardZ)
     part.rotation.y = -Math.PI/2
-    part.scale.y = 74/this.height
-    part.userData.card = {id,title,description,face:'-X',expandY:1/part.scale.y}
+    part.userData.card = {id,title,description,face:'-X'}
     this.outline = control ? [
       [31,348],[42,90],[276,44],[370,44],[370,29],[375,23],[530,22],
       [538,25],[541,42],[575,42],[584,22],[689,21],[731,94],[733,176],
@@ -215,7 +215,8 @@ export class LogicCard {
     path.lineTo(-sign*1.5,.03)
     path.closePath()
     const geo=new THREE.ExtrudeGeometry(path,{bevelSize:.18,bevelThickness:.18,bevelSegments:2,depth:1.25})
-    mesh(this.part,geo,mat,p.x,p.y,1.12)
+    // Stow the extractor against the end guide (service manual fig. 30).
+    mesh(this.part,geo,mat,p.x,p.y,1.12).rotation.z = -sign*1.14
     this.face(mat,p,2.52,1.58)
     this.face(this.silver,this.point(x,y,1.41),.97,3.71)
     this.face(this.dark,this.point(x,y,3.32),.39,.2)

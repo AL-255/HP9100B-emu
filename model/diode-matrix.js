@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { deckY, deckZ } from './rack.js'
 import { group, material, mesh, plate, texture } from './parts.js'
 import { drawLaminate, etchedFinish } from './pcb.js'
 
@@ -165,7 +166,7 @@ function axial(resistor) {
 // The bent wire, fillets and clipped stubs repeat at every occupied site.
 // Fitting the elbows to the drill pitch avoids free ends in a side view.
 export function motherboard(frame) {
-  const gate = group(frame,'B6 Diode logic motherboard',0,41.5,-76)
+  const gate = group(frame,'B6 Diode logic motherboard',0,deckY,deckZ)
   gate.userData.card = {id:'B6',title:'Diode logic motherboard',face:'+Y',
     description:'Rows of diodes combine signals from the plug-in cards into logic gates. They drive the registers and help choose the next control step.'}
   laminate(gate)

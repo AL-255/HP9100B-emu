@@ -2,7 +2,7 @@
 // HP Memory Project's hp9100b_open_hr.jpg. Coordinates here are as viewed
 // through the opened lid, with the top of the CRT at the display shelf.
 import * as THREE from 'three'
-import { box, group, label, loft, material, mesh } from './parts.js'
+import { box, group, label, loft, material, mesh, plate } from './parts.js'
 import { circuit } from './pcb.js'
 
 export function addTube(hood) {
@@ -45,6 +45,11 @@ export function addTube(hood) {
     return [...ring,ring[0]]
   }
   box(deck,black,130,8,71,-53,-3,0,3)
+  // The compression boot seats the rectangular face against the raked
+  // back of the recess. The CRT itself stays in its two saddles.
+  const frame = [[-64,-35],[64,-35],[64,35],[-64,35],[-64,-35]]
+  loft(deck,black,[frame.map(([x,z])=>[x-53,0,z]),
+    frame.map(([x,z])=>[x-53,13.45+.32*z,z])],true)
   bar(deck,bright,-53,-8,36,113,2,1)
   bar(deck,black,-53,-6,36,21,13,4)
   const shoulder = section(-69,39,29,.67)
@@ -61,35 +66,42 @@ export function addTube(hood) {
   ]) drum(tube,mat,0,y,0,r,h,'y')
 
   // Two folded saddles span the lid, tucked behind the tube and socket.
-  for (const [y,z] of [[-70,-22],[-186,4]]) {
-    bar(deck,steel,-57,y,z,191,14,3)
-    bar(deck,bright,-57,y+6.4,z-4.5,189.2,2,8)
-    for (const x of [-145,30]) {
+  for (const [y,z] of [[-70,-24.25],[-202,6]]) {
+    bar(deck,steel,-70,y,z,165,14,3)
+    bar(deck,bright,-70,y+6.4,z-4.5,163.2,2,8)
+    for (const x of [-145,6]) {
       bar(deck,steel,x,y,z-4,14,13,8)
       fastener(deck,x,y,z+2)
     }
   }
-  bar(deck,black,-53,-189,8,73,14,5)
-  for (const x of [-83,-23]) fastener(deck,x,-189,11,brass)
+  bar(deck,black,-53,-201,10,73,14,5)
+  for (const x of [-83,-23]) fastener(deck,x,-201,13,brass)
   for (const x of [-95,-11]) {
     bar(deck,steel,x,-9,36,13,6,3)
     fastener(deck,x,-9,38)
   }
 
   for (const x of [-40,40]) {
-    bar(tube,black,x,-141,-28,7,46,6)
+    // Leave the connector slots clear for the plated tongues.
+    for (const side of [-1,1]) bar(tube,black,x+.8+side*2.3,-141,-28,2.4,46,6)
     bar(tube,steel,x,-141,-32,8,54,2)
     addDeflection(tube,x<0)
   }
 
   // A20 carries A21 and the high-voltage board, behind the focus and
   // intensity access holes. The silver can is a filter capacitor.
-  const supply = group(deck,'A20 Power supply',94,-8,-22)
+  const supply = group(deck,'A20 Power supply',113,-8,-22)
   supply.rotation.x = -.201
-  box(supply,steel,108,177,3,0,-81,0,1.2)
-  for (const x of [-52.8,52.8]) bar(supply,steel,x,-81,-10.4,2,175,20)
-  for (const x of [-47,47]) {
-    for (const y of [-9,-154]) drum(supply,steel,x,y,-10,4,19)
+  // The two adjustment shafts pass through the deck from A20A2.
+  plate(supply,steel,108,177,3,1.2,0,-81,0,.25,[
+    [-36,21,11.5,11.5,5.7], [17,62,11.5,11.5,5.7]
+  ])
+  // The right flange returns either side of the captive screw boss.
+  bar(supply,steel,-52.8,-81,-10.4,2,175,20)
+  bar(supply,steel,52.8,-61.75,-10.4,2,136.5,20)
+  bar(supply,steel,52.8,-158.75,-10.4,2,19.5,20)
+  for (const x of [-50,50]) {
+    for (const y of [-9,-154]) drum(supply,steel,x,y,-10,2.5,19)
   }
   for (const x of [-47,0,47]) fastener(supply,x,1,2)
   for (const y of [-31,-80,-129]) bar(supply,black,-51,y,1.6,2.4,27,.5)
@@ -117,7 +129,7 @@ export function addTube(hood) {
   for (const x of [-26,26]) fastener(supply,x,-127,23)
   // XA21 bolts directly onto the metal deck. The connector tongue seats
   // in this socket along the normal to the panel.
-  bar(supply,black,46,-86,4.5,8,42,6)
+  for (const x of [44.3,49.3]) bar(supply,black,x,-86,4.5,2.8,42,6)
   for (const y of [-110.5,-61.5]) {
     bar(supply,steel,46,y,3.15,9,7,3.3)
     fastener(supply,46,y,5)

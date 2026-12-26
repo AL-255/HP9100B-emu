@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:fit": "node check-fit.mjs",
     "test:routing": "node check-routing.mjs",
     "build": "node build.js",
     "start": "python3 -m http.server 9100 --bind 127.0.0.1"

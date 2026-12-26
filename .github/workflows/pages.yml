@@ -61,6 +61,8 @@ jobs:
         run: npm ci --prefix model --ignore-scripts
       - name: Check the 3D circuit board routing
         run: npm --prefix model run test:routing
+      - name: Check board dimensions, lid clearance and rear vents
+        run: npm --prefix model run test:fit
       - uses: actions/setup-python@v7
         with:
           python-version: '3.14'

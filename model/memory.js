@@ -1,10 +1,11 @@
 import * as THREE from 'three'
+import { cardZ, tongueY } from './rack.js'
 import { box, group, label, material, mesh, texture } from './parts.js'
 import { contactShadows, drawLaminate, etchedFinish } from './pcb.js'
 
 // All card dimensions are millimetres. Correct perspective separately on
 // each reference, leaving the lower card-edge connectors at local Y = 0.
-const width = 252, height = 114, installed = 70/height
+const width = 252, height = 114
 
 // Douglas Jones' XYselectA photograph registers both the B3 etched artwork
 // and the individual component bodies in the same coordinate system.
@@ -122,10 +123,9 @@ export function addMemory(frame) {
   function main(driver) {
     const id = driver ? 'B3' : 'B4'
     const title = driver ? 'Core address drivers' : 'Core sense and inhibit'
-    const part = group(frame,id+' '+title,driver?22:38,44,-207)
+    const part = group(frame,id+' '+title,driver?22:38,tongueY,cardZ)
     part.rotation.y = -upright
-    part.scale.y = installed
-    part.userData.card = {id,title,face:'-X',expandY:1/installed,description:driver
+    part.userData.card = {id,title,face:'-X',description:driver
       ? 'The two orange rows contain 52 capacitors. The drivers select one of 20 rows and one of 32 columns in magnetic memory.'
       : 'Six channels detect bits as the cores switch. Each inhibit driver controls which value is written back after a read.'}
     const {add,pin,finish} = hardware(part)
@@ -271,7 +271,7 @@ export function addMemory(frame) {
   for (const [x,y] of header) solder(x,y)
   posts.finish()
   addCorePlane(core)
-  const bridge = group(frame,'Bridge Memory interconnect',30,120,-57)
+  const bridge = group(frame,'Bridge Memory interconnect',30,tongueY+height+6,cardZ+151)
   bridge.rotation.x = -upright
   const sockets = hardware(bridge)
   const bridgeBoard = material(0xffffff,.42,.18)
@@ -280,8 +280,11 @@ export function addMemory(frame) {
   label(bridge,'0911-66568 REV A',20,2.7,0,38.9,.82,'#f6d292')
   label(bridge,'0911-66568 REV A',20,2.7,0,-38.9,-.82,'#f6d292').rotation.x=Math.PI
   for (const x of [-8,8]) {
-    box(bridge,plastic,11,73.5,8.8,x,0,-5.15,.7)
-    box(bridge,black,2.3,71,.25,x,0,-9.6)
+    // Split the connector around the 1.42 mm plated tongue.
+    box(bridge,plastic,11,73.5,4.5,x,0,-3,.4)
+    for (const side of [-1,1]) {
+      box(bridge,plastic,4.5,73.5,4.4,x+side*3.25,0,-7.35,.38)
+    }
     for (let i=0;i<18;i++) {
       const y=(i-8.5)*3.97
       for (const side of [-1,1]) {
@@ -347,7 +350,8 @@ function populateDrivers({transistor,capacitor,axial,jumper,handle,blue,black,si
   axial(1035,319,silver,false,10,1.4,16.6)
   axial(68,614,black,true)
   axial(171,645,black,false,24,1.2)
-  jumper([973,300,2],[934,274,6],[881,249,6],[884,227,6],[937,234,6],[991,267,2])
+  // Dress the loop around the outside cheek of the bridge socket.
+  jumper([973,300,2],[934,274,7],[881,249,7.5],[884,227,7.5],[937,234,7.5],[991,267,2])
   jumper([1269,296,1.5],[1256,269,5],[1197,259,6],[1159,281,6],[1199,315,6],[1271,325,2])
   jumper([1233,664,1.5],[1231,637,5],[1262,626,6],[1283,643,5],[1291,664,2])
 }

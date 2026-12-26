@@ -1,6 +1,5 @@
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { box, cylinder, group, material, mesh, plate, texture } from './parts.js'
+import { box, cylinder, group, loft, material, mesh, plate, texture } from './parts.js'
 
 // HP service manual 09100-90034, figs. 29–30. Dimensions in mm.
 export function addBase(root) {
@@ -10,18 +9,36 @@ export function addBase(root) {
   const steel = material(0xb6b3ac, .32, .64)
   const black = material(0x141414, .74)
 
-  // Side walls flare out slightly. The front has a much steeper bevel
-  // below the pull-out reference card tray.
-  const shell = new RoundedBoxGeometry(394, 27, 473, 4, 4)
-  const p = shell.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const t = .5 - p.getY(i) / 27
-    p.setX(i, p.getX(i) * (1 - .031 * t))
-    p.setZ(i, p.getZ(i) * (1 - .029 * t) - 5 * t)
+  // Hollow die casting. Roll the lower edge into the floor and leave
+  // the rim open right up to the keyboard. The ROM assembly sits in
+  // this well below the case seam (service manual figs. 5 and 30).
+  const ring = (x,y,back,front,r) => {
+    const row = []
+    for (let corner=0;corner<4;corner++) {
+      for (let i=0;i<=8;i++) {
+        const a = (corner+i/8)*Math.PI/2
+        const cx = (corner===0 || corner===3) ? x-r : r-x
+        const cz = corner<2 ? front-r : back+r
+        row.push([cx+r*Math.cos(a),y,cz+r*Math.sin(a)])
+      }
+    }
+    return [...row,row[0]]
   }
-  shell.computeVertexNormals()
-  mesh(base, shell, paint, 0, 16.5, 0)
-  box(base, rubber, 395, 2.5, 473, 0, 30.1, 0, .9)
+  const bottom = ring(186,3,-229,220,5)
+  const floor = ring(187,5.8,-229,220,5)
+  loft(base,paint,[
+    bottom, ring(188.8,3.6,-231.8,222.8,6), ring(190,5,-233,224,7),
+    ring(196.8,27,-236.5,235.8,9), ring(197,28.6,-236.5,236.5,9),
+    ring(196.6,29,-236,236,9), ring(192,29,-231,232,6),
+    ring(191.5,28.6,-230.5,231.5,6), ring(188,7,-230,221,5), floor
+  ],true)
+  for (const rim of [bottom,floor]) {
+    const cap = new THREE.ShapeGeometry(new THREE.Shape(rim.slice(0,-1)
+      .map(([x,,z])=>new THREE.Vector2(x,rim===floor ? -z : z))),1)
+    mesh(base,cap,paint,0,rim[0][1],0).rotation.x = rim===floor ? -Math.PI/2 : Math.PI/2
+  }
+  plate(base,rubber,395,473,2.5,9,0,30.1,0,.4,
+    [[0,0,380,458,6]]).rotation.x = -Math.PI/2
   const drawer = group(base, 'Reference card tray', 0, 16, 231.5)
   drawer.rotation.x = Math.atan(11.9 / 27)
   box(drawer, rubber, 237, 24, 2, 0, 0, 0, 1)

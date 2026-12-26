@@ -58,24 +58,24 @@ function castProfile() {
 
   // Tangent blend between the keyboard and the upright part of the visor.
   const knee = new THREE.QuadraticBezierCurve(new THREE.Vector2(99,deckY(99)),
-    new THREE.Vector2(77,deckY(77)),new THREE.Vector2(72,132))
+    new THREE.Vector2(83,deckY(83)),new THREE.Vector2(78,130))
   for (let i = 1; i <= 16; i++) {
     const t = i/16
     const {x:z,y} = knee.getPoint(t)
     const normal = knee.getTangent(t)
-    const x = 182.75-2.65*t*t
+    const x = 182.75-2.3*t*t
     edge(x,y,z,5.25-1.25*t,y+11*normal.x,z-11*normal.y)
   }
 
   // Roll the thin visor lip into the shoulder. Keep the outer curve
   // inside the inclined side plane all the way around the corner.
-  edge(177,161,65.6,4,157,54.5)
+  edge(177.6,159,71.4,4,155,60.5)
   const turn = rows.length
-  const brow = shoulder([159,204.6,48],[162,204.45,48],flank(183,38))
+  const brow = shoulder([159,204.6,55],[162,204.45,55],flank(184.7,45))
   for (let i = 0; i < brow.length; i++) {
     const a = i*Math.PI/(2*(brow.length-1)), s = Math.sin(a), c = Math.cos(a)
-    const lip = [159+15*c,187+15*s,60-3.2*s]
-    const rim = new THREE.Vector3(159+17*c,187+19*s,60-4.1*s)
+    const lip = [159+15*c,187+15*s,65-3.2*s]
+    const rim = new THREE.Vector3(159+17*c,187+19*s,65-4.1*s)
     const end = new THREE.Vector3(...brow.at(-1-i))
     const arc = new THREE.CubicBezierCurve3(rim,
       rim.clone().add(new THREE.Vector3(4.5*c,-.5*s,-2.7*s)),
@@ -88,11 +88,11 @@ function castProfile() {
   // The roof bows up across its width and falls away towards the rear.
   // Each station specifies the edge of the crown and the side tangent.
   const roof = [
-    [159,202,33,182,22], [159.5,198,10,179,0],
-    [160.5,193,-16,175,-24], [162,187,-45,170,-51],
-    [164,180.5,-75,164,-80], [166,173.7,-105,158,-109],
-    [169,166.7,-135,151.5,-138], [172,159.4,-165,145,-168],
-    [175,153,-190,139.5,-192], [179,149.5,-203,136,-203]
+    [159,202.3,39,183,29], [159.5,198.1,14,179.7,5],
+    [160.5,193,-13,175.4,-21], [162,187.4,-42,170.5,-49],
+    [164,181.4,-72,165.1,-78], [166,175,-102,159.6,-107],
+    [169,168.4,-132,153.7,-136], [172,161.5,-162,147.6,-165],
+    [175,154.8,-189,141.7,-191], [179,150.5,-203,137,-203]
   ]
   for (const [x,y,z,ey,ez] of roof) {
     rows.push(shoulder([x,y,z],[x+3,y-.14,z],flank(ey,ez)))
@@ -169,12 +169,16 @@ export function addCase(root) {
     }))
   loft(shell,paint,returns)
   const shade = material(0x282722,.78)
+  // The inside of the recess follows the rake of the CRT. Its lower
+  // edge turns forward to clear the card noses as the lid swings up.
+  const back = y => 29 - .32*(y-150)
   const aperture = rows.slice(sill,crest+1).map(([p]) => {
     const [x,y,z] = p
-    return [[x,y-7,15],p]
+    const h = y-4 + Math.max(0,127-y)/4
+    return [[x,h,back(h)],p]
   })
   // Carry the inner walls down to the bed at the two ends of the recess.
-  aperture.unshift([[182.75,96,15],[182.75,103,85]])
+  aperture.unshift([[182.75,106.8,back(106.8)],[182.75,106.8,85]])
   loft(shell,shade,[across(aperture[0][1]),span(aperture[0])])
   loft(shell,shade,[crown(aperture.at(-1)[0],4),crown(aperture.at(-1)[1],4)])
   // Close the back of the opening all the way up to the arched soffit.
@@ -213,7 +217,6 @@ export function addCase(root) {
 // The slots follow the rolled rear edge. Give each cut a short return
 // into the casting so its walls are visible from oblique angles.
 function addExhaust(shell,paint,bend) {
-  const shade = material(0x141415,.92)
   for (let j = 1; j < breaks.length; j++) {
     const a = breaks[j-1], b = breaks[j]
     const surface = bend.map(([[,y,z]]) => [[a,y,z],[b,y,z]])
@@ -226,7 +229,6 @@ function addExhaust(shell,paint,bend) {
     const rim = [top[0],top[1],mid[1],bottom[1],bottom[0],mid[0],top[0]]
     const inside = rim.map(([x,y,z]) => [x,y-4.5,z+3])
     loft(shell,paint,[rim,inside])
-    loft(shell,shade,[[inside[0],inside[1]],[inside[5],inside[2]],[inside[4],inside[3]]])
   }
 }
 

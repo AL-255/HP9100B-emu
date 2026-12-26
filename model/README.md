@@ -10,17 +10,17 @@ Choose **Open lid** to switch the machine off, blank the display immediately and
 
 ![Open 9100B showing the CRT, power supply and logic chassis](open.jpg)
 
-All 12 B-series cards (B1–B6, B8, B9 and B11–B14) stay installed, including the ROM stack beneath the motherboard. Drag to orbit the assembled machine. Scroll or pinch to zoom.
+All 12 B-series cards (B1–B6, B8, B9 and B11–B14) stay installed, including the ROM stack beneath the motherboard. The five tall cards keep their original modeled height of about 114–119 mm, including the tongues that seat in B6. The lower casting has a recessed floor for the ROM boards, which extend under the keyboard. The visor follows the rake of the display, and four vents pass through the rolled rear edge. Drag to orbit the assembled machine. Scroll or pinch to zoom.
 
 The viewer starts with the exterior only. **Open lid** shows **Loading…** while the viewer builds the electronics, compiles shaders and uploads the meshes and textures. The lid stays seated until the GPU finishes. The viewer uses the same geometry, shadows and resolution throughout opening and closing. Ambient occlusion around keys, recessed panels and board components is baked into the model.
 
 Once the lid seats, the viewer detaches the electronics from the scene. When memory permits, reopening reuses the same assembly and GPU resources. A closed GLB export contains only the exterior. The offline HTML embeds the code for these parts so it can run without a network connection.
 
-The casing, dished keycaps, key travel and opening angle are visual estimates. Some boards are compressed to fit the chassis. The traces follow visible copper on the photographed faces. Component placement and obscured areas remain approximate. The model omits undocumented rear traces and internal routing. It has no electrically verified PCB layout. The underside is a plain panel with four rubber feet. The optional printer and external cables are omitted. The standalone viewer starts with sample CRT readings and has no arithmetic or magnetic card simulation.
+The casing, dished keycaps, key travel and opening angle are visual estimates. The traces follow visible copper on the photographed faces. Board dimensions, component locations, connector alignment and obscured areas are estimates from photographs and service drawings. The model omits undocumented rear traces and internal routing. It has no electrically verified PCB layout. The underside is a plain panel with four rubber feet. The optional printer and external cables are omitted. The standalone viewer starts with sample CRT readings and has no arithmetic or magnetic card simulation.
 
 Above the diagonal crease, both side walls lean inward about 12° from vertical. The lower walls keep their original 1.6° slope. Studio lights pick out the fine grain of the matte enamel. The viewer uses WebGL multisampling when available. On devices with a stencil buffer, the case and moving lid cast a shadow across the tabletop. Other devices keep the soft contact shadow.
 
-![Closed HP 9100B rendered from the exported GLB](preview.jpg)
+![Closed HP 9100B in the standalone viewer](preview.jpg)
 
 ![Rounded keyboard edges and dished key tops](keys.jpg)
 
@@ -45,6 +45,8 @@ Open [localhost:9100](http://127.0.0.1:9100/). Run `npm run build` to regenerate
 ![Control ROM windings on B1](control-rom.jpg)
 
 The B1 model shows the 29 wound ferrite rings. B6 includes both diode banks and the socket contacts. The B2 and B5 cards share their board artwork. B3 and B4 use separate perspective corrections for each photographed face, with matching connector fingers and drill locations. Compare the [B3 solder side](b3-solder.jpg) and [B4 solder side](b4-solder.jpg) with [Douglas W. Jones’s photographs](https://homepage.cs.uiowa.edu/~jones/core/hp9100b/). Traces that vanish beneath the B3 transistor flanges stop where the photographs become ambiguous.
+
+Run `npm run test:fit` to check installed board dimensions, the space below B6, clearance at sampled lid angles and sightlines through the rear vents.
 
 Run `npm run test:routing` with Node 22 or newer after changing the artwork. The test checks exposed centerline crossings and connector counts. On B3 and B4 it also checks solder lands, exposed loose ends and alignment between faces. It excludes buried B6 wiring. Trace widths, copper fills and electrical connectivity still require independent review.
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { deckY, deckZ, romY } from './rack.js'
 import { material } from './parts.js'
 import { populateROM } from './program-rom.js'
 import { motherboard } from './diode-matrix.js'
@@ -21,7 +22,6 @@ class InterfaceCard extends LogicCard {
     this.pitch = width/w
     this.outline = [[x,y],[x+w,y],[x+w,y+h],[x,y+h]]
     this.part.position.set(...pos)
-    this.part.scale.set(1,1,1)
     this.part.rotation.set(0,0,0)
     const sign = face.startsWith('+') ? 1 : -1
     if (face.endsWith('Y')) this.part.rotation.x = -sign*Math.PI/2
@@ -51,30 +51,35 @@ class InterfaceCard extends LogicCard {
   }
   // End coordinates are the first and last contact centres in the photo.
   // Each comb has eighteen openings, plus a solid cheek at each end.
-  socket(a,b,y) {
+  socket(a,b,level) {
     const count=18, step=(b-a)/(count-1)
     const pitch=Math.abs(step*this.pitch), w=pitch*(count+2.7)
-    this.block(this.steel,(a+b)/2,y,2.31,w,8.13,3)
-    this.block(this.dark,(a+b)/2,y,3.97,w-.4,6.88,.35)
-    this.block(this.silver,(a+b)/2,y,5.59,w+.24,.76,3.38)
+    // Register the contact rows and the same artwork drills to the two
+    // actual motherboard heights. The ROM tongues stop farther inboard.
+    const [,top,,span]=this.rect
+    const y=top+span*(1-(level-this.part.position.y)/this.height)
+    const d=level===romY ? 3.5 : 0
+    this.block(this.steel,(a+b)/2,y,2.31+d/2,w,8.13,3+d)
+    this.block(this.dark,(a+b)/2,y,3.97+d,w-.4,6.88,.35)
+    this.block(this.silver,(a+b)/2,y,4.34+d,w+.24,.76,.36)
     this.shadows.push([(a+b)/2,y,w*.5,4.05,true])
     for (const sign of [-1,1]) {
       const v=y+sign*5.2
-      this.block(this.steel,(a+b)/2,y+sign*10.64,5.64,w+.28,.81,3.27)
+      this.block(this.steel,(a+b)/2,y+sign*10.64,5.64+d,w+.28,.81,3.27)
       for(const end of [a-step*1.21,b+step*1.21]) {
-        this.block(this.steel,end,v,5.55,pitch*1.24,3.48,3.22)
+        this.block(this.steel,end,v+sign*1.4,5.55+d,pitch*1.24,2.55,3.22)
       }
       for(let i=0;i<=count;i++) {
-        this.block(this.steel,a+(i-.5)*step,v,5.55,.53,3.42,3.22)
+        this.block(this.steel,a+(i-.5)*step,v+sign*1.4,5.55+d,.53,2.5,3.22)
         if(i===count) break
         const x=a+i*step
-        this.block(this.dark,x,v,4.33,pitch-.65,2.44,.38)
+        this.block(this.dark,x,v,4.33+d,pitch-.65,2.44,.38)
         // Paired contacts turn over the shoulder of the insulating comb.
-        this.block(this.gold,x,v-sign*1.93,5.55,pitch*.41,.42,2.63)
-        this.block(this.gold,x,v+sign*1.26,5.29,pitch*.39,.4,2.25)
-        const spring=this.point(x,v-sign*1.7,6.77)
+        this.block(this.gold,x,v-sign*1.93,5.55+d,pitch*.41,.42,2.63)
+        this.block(this.gold,x,v+sign*1.26,5.29+d,pitch*.39,.4,2.25)
+        const spring=this.point(x,v-sign*1.56,6.77+d)
         this.put(this.cylinder,this.gold,spring,new V(.385,pitch*.43,.385),across)
-        this.block(this.silver,x,v+sign*1.08,6.54,pitch*.38,.48,.31)
+        this.block(this.silver,x,v+sign*1.08,6.54+d,pitch*.38,.48,.31)
         this.pin(x,v)
       }
     }
@@ -106,14 +111,12 @@ function sideboards(frame) {
 
   const b9 = new InterfaceCard(frame,'B9','Branch and error logic',
     'This sideboard selects branches in the control sequence. A flip-flop holds the computation error indication until reset.',
-    '+X',[-178,34,53],[24,17,759,211],262,74)
-  b9.part.scale.y = 46/74
-  b9.part.userData.card.expandY = 74/46
+    '+X',[-183,deckY-26.8,deckZ+131],[24,17,759,211],262,74)
   b9.outline=[[24,224],[44,17],[579,17],[583,20],[583,42],[615,42],[615,22],
     [622,19],[721,19],[725,42],[756,42],[783,228],[24,228]]
-  const branchSockets = [b9.socket(52,240,151), b9.socket(288,480,152),
-    b9.socket(563,754,152), b9.socket(45,241,200), b9.socket(286,482,201),
-    b9.socket(567,760,201)]
+  const branchSockets = [b9.socket(52,240,deckY), b9.socket(288,480,deckY),
+    b9.socket(563,754,deckY), b9.socket(45,241,romY), b9.socket(286,482,romY),
+    b9.socket(567,760,romY)]
   b9.hole(46,119)
   b9.hole(400,119)
   b9.hole(750,122)
@@ -140,13 +143,11 @@ function sideboards(frame) {
 
   const b8 = new InterfaceCard(frame,'B8','Instruction decoder',
     'The right sideboard decodes even-numbered outputs from the program ROM and receives the mains timing signal.',
-    '-X',[178,34,-209],[774,226,-764,-226],262,77)
-  b8.part.scale.y=46/77
-  b8.part.userData.card.expandY=77/46
+    '-X',[183,deckY-21.2,deckZ-131],[774,226,-764,-226],262,77)
   b8.outline=[[12,214],[30,1],[758,4],[776,198],[749,198],[744,226],[622,226],
     [616,199],[582,199],[579,222],[16,220]]
-  const decoderSockets = [b8.socket(49,228,14), b8.socket(273,463,14),
-    b8.socket(41,225,62), b8.socket(270,463,62), b8.socket(549,747,62)]
+  const decoderSockets = [b8.socket(49,228,romY), b8.socket(273,463,romY),
+    b8.socket(41,225,deckY), b8.socket(270,463,deckY), b8.socket(549,747,deckY)]
   for(const x of [36,385,755]) b8.hole(x,111)
   const transistors=[56,73,90,113,133,150,176,194,213,239,258,277,312,331,349,
     412,430,449,489,509,529,553,574,593,624,640,660]
@@ -196,13 +197,13 @@ function sideboards(frame) {
 // The four boards in the program memory stack share the same photographic
 // datum. The sockets on 13 and 14 connect to the left and right sideboards.
 function programMemory(frame) {
+  // Component faces look up at B6. The long sense strips extend under
+  // the keyboard. The drive end of B11 laps the inner edge of B12.
   const driver = new InterfaceCard(frame,'B12','Program ROM drivers',
     'The decoder selects a drive line for the requested ROM address. Its pulse lets the two amplifier cards read that word.',
-    '-Y',[-175,39,-207],[30,15,725,245],350,118)
+    '+Y',[-175,romY,-103],[30,15,725,245],350,118)
   driver.outline=[[31,229],[34,65],[59,65],[59,51],[380,49],[398,18],[594,19],[594,56],[667,56],[668,20],[748,22],
     [751,253],[581,253],[572,245],[216,245],[208,253],[33,252]]
-  driver.part.scale.set(1,.55,.9)
-  driver.part.userData.card.expandZ=1/.55
   driverFoil(driver)
   driver.labels.push(['09100-66572    REV D',200,92,2.35,Math.PI],['hp',219,104,3,Math.PI])
   for(const [x,y] of [[55,249],[201,246],[610,246],[742,246],[410,24],[680,29]]) driver.hole(x,y,y>=246?1.03:1.48)
@@ -261,9 +262,7 @@ function programMemory(frame) {
     const b = new InterfaceCard(frame, odd?'B13':'B14',odd?'Odd ROM sense amplifiers':'Even ROM sense amplifiers',
       odd ? 'These circuits amplify the 32 odd-numbered bits of each ROM word. Some bits select the next address or control a branch.'
           : 'These circuits amplify the 32 even-numbered bits of each ROM word. Their outputs feed the decoder on the right sideboard.',
-      '-Y',[odd?-175:82,39,-140],[0,0,198,470],93,221)
-    b.part.scale.set(1,.87,.89)
-    b.part.userData.card.expandZ = 1/.87
+      '+Y',[odd?-175:82,romY,119],[0,0,198,470],93,221)
     const x = u => odd ? u : 198-u
     b.outline = [[19,2],[194,2],[194,470],[18,470],[18,366],[1,366],[1,201],
       [17,201],[17,179],[1,179],[1,10],[19,10]].map(([u,y]) => [x(u),y])
@@ -295,11 +294,7 @@ function programMemory(frame) {
 
   const rom = new InterfaceCard(frame,'B11','Printed-circuit program ROM',
     'The pattern of conductors inside this multilayer board permanently encodes 512 words of 64 bits. Pulses in the tracks induce a signal in the sense lines.',
-    '-Y',[-82,35.5,-140],[0,0,365,535],164,240)
-  // The shield and drive components lie in the shallow space between
-  // the tray and B6. Restore the full depth when the card is lifted out.
-  rom.part.scale.set(1,.81,.48)
-  Object.assign(rom.part.userData.card,{expandZ:1/.81,expandY:1/.48})
+    '+Y',[-82,26,125],[0,0,365,535],164,240)
   populateROM(rom)
   rom.finish()
 }

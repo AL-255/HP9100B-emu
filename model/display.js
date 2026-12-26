@@ -23,15 +23,14 @@ export function addDisplay(model, lid) {
   const black = material(0x090a0c, .75)
   const bezel = material(0x101114, .53,.3)
   const hood = group(lid,'Display hood',0,4,-13)
-  // Keep the front at Z=21. The casting already closes the back at Z=15,
-  // so recess this plate's rear face to Z=17 to leave a single visible skin.
-  // Leave clearance at both upper corners under the sloping shoulders.
-  box(hood,black,344,94,4,0,145,32,2)
-  box(hood,black,331,14,16,0,189,46,2)
+  // Sloping backing plate on the inner face of the visor. The ribs
+  // extend forward under the rolled edge, ahead of the main glass.
+  box(hood,black,334,88,4,0,145,45.32,2).rotation.x = -Math.atan(.32)
+  box(hood,black,316,12,21,0,187,47,2)
   // A dark baffle behind the ribs shields the CRT from overhead light.
-  box(hood,black,328,11,2,0,192,56,.5)
+  box(hood,black,316,10,2,0,189,61,.5)
   for (let x = -144; x <= 144; x += 36) {
-    box(hood,bezel,3.5,11,24,x,191,54,.75)
+    box(hood,bezel,3.5,10,24,x,190,59,.75)
   }
   // Roll over the outer rim and turn in to the flat land around the CRT.
   const lip = [
@@ -47,8 +46,9 @@ export function addDisplay(model, lid) {
     [152,156,176,115,44,71,4],
     [151,155,175,116,42.5,66.5,4]
   ]
-  loft(hood,bezel,lip.map(r => surroundRing(...r)))
-  const panel = group(hood,'CRT surround',0,147,47.6)
+  loft(hood,bezel,lip.map(([a,b,t,h,zt,zb,r]) =>
+    surroundRing(a-2,b,t+1,h+4,zt+6,zb+4,r)))
+  const panel = group(hood,'CRT surround',0,149,54.6)
   panel.rotation.x = -Math.atan(.4)
   plate(panel,black,323,73,5,8,0,-2,1,1)
   const window = [[-28,-2,169,52,3]]
@@ -74,10 +74,10 @@ export function addDisplay(model, lid) {
 }
 
 function addShelf(model, hood, bezel, black) {
-  const shelf = group(hood,'Card reader',0,108.6,86)
+  const shelf = group(hood,'Card reader',0,113.6,86)
   shelf.rotation.x = -Math.atan(4)
   // The short return rolls over the back of the keyboard insert.
-  box(shelf,bezel,363,9,4,0,-14,-1.6,1.4)
+  box(shelf,bezel,363,9,5,0,-14,-2.1,1.4)
   plate(shelf,bezel,342,26,8,5,0,0,-3,.8)
   plate(shelf,black,105,13,1.5,2,110,0,1.3)
   box(shelf,material(0x504e49),59,6,1,110,0,2)
