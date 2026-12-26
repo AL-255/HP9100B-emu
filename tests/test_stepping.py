@@ -2,8 +2,9 @@
 
 import json
 import unittest
+from unittest.mock import patch
 
-from hp9100b.machine import Machine
+from hp9100b.machine import MAIN, Machine
 from hp9100b.memory import WORDS
 from hp9100b.programs import KEYBOARD
 from hp9100b.rom import addr
@@ -167,9 +168,10 @@ class SteppingTests(unittest.TestCase):
     def test_failed_batch_rolls_back_without_trail(self):
         before = self.send("debug", enabled=True)
         self.send("key", id="7")
-        self.panel._deadline = self.panel.cpu.ticks + 3
-        result = self.send("step", level="control", count=20, rejected=True)
-        self.assertIn("limit", result["message"].lower())
+        with patch.dict(MAIN):
+            del MAIN[addr("0003")]
+            result = self.send("step", level="control", count=20, rejected=True)
+        self.assertEqual(result["message"], "main state 0003")
         self.assertEqual(result["flow"], before["flow"])
         self.assertEqual(self.send("init"), before)
         self.assert_key(None)
@@ -338,27 +340,129 @@ class SteppingTests(unittest.TestCase):
         self.assertEqual(self.panel.cpu.ticks, normal.ticks)
         self.assertEqual(core_contents(self.panel.cpu), core_contents(normal))
 
-    def test_timeout_rolls_back_and_releases_the_keyboard(self):
-        self.send("key", id="7")
-        before = self.send("debug", enabled=True)
-        memory = core_contents(self.panel.cpu)
-        # With no STOP in program memory CONT exceeds the clock budget.
-        self.send("key", id="CONT")
-        self.send("step", level="main")
-        result = self.send("finish", rejected=True)
-        self.assertIn("limit", result["message"].lower())
-        self.assertEqual(self.send("init"), before)
-        self.assertEqual(core_contents(self.panel.cpu), memory)
-        self.assert_key(None)
-        self.send("key", id="8")
-        self.assertEqual(self.send("finish")["rows"][2], "+7.8  +01")
+    def learn(self, keys):
+        self.send("key", id="END")
+        self.send("change", id="mode", value=False)
+        for key in keys.split():
+            self.send("key", id=key)
+        self.send("change", id="mode", value=True)
+        self.send("key", id="END")
 
-    def test_timeout_during_exit_still_leaves_debug_mode(self):
+    def test_stop_interrupts_a_counting_loop_beyond_half_a_million_clocks(self):
+        self.panel = Controller(max_batch=500001)
+        self.learn("1 + GOTO 0 0")
+        self.send("debug", enabled=True)
+        start = self.send("key", id="CONT")
+        state = self.send("step", level="control", count=500001)
+        self.assertEqual(state["ticks"] - start["ticks"], 500001)
+        self.assertEqual(state["rows"][1:], ["+2.99  +02", "+1.  +00"])
+        self.assertTrue(self.send("key", id="2", rejected=True)["busy"])
+        stop = self.send("key", id="STOP")
+        self.assertEqual(stop["flow"]["key"], "CONT")
+        self.assert_key("STOP")
+        done = self.send("finish")
+        self.assertFalse(done["running"])
+        self.assertEqual(done["ticks"] - state["ticks"], 425)
+        self.assertEqual(done["rows"], state["rows"])
+        self.assertEqual(done["flow"]["main"], "0301")
+        self.assertIsNone(done["flow"]["key"])
+        self.assert_key(None)
+
+    def test_stop_waits_for_cont_then_holds_until_ll12_samples_it(self):
+        self.learn("1 + GOTO 0 0")
+        self.send("debug", enabled=True)
+        self.send("key", id="CONT")
+        self.send("key", id="STOP")
+        self.assert_key("CONT")
+        self.send("step", level="main")
+        self.assert_key("STOP")
+        for _ in range(80):
+            state = self.send("step", level="main")
+            if state["flow"]["main"] == "2603":
+                break
+        else:
+            self.fail("STOP never reached LL12")
+        self.assert_key("STOP")
+        sampled = self.send("step", level="main")
+        self.assertEqual(sampled["flow"]["main"], "2603")
+        self.assertEqual(sampled["flow"]["registers"]["b"], KEYBOARD["STOP"])
+        self.assert_key(None)
+        self.assertFalse(self.send("finish")["flow"]["active"])
+
+    def test_late_stop_releases_at_poll_without_another_ll12(self):
+        self.learn("STOP")
+        self.send("debug", enabled=True)
+        self.send("key", id="CONT")
+        for _ in range(80):
+            if self.send("step", level="main")["flow"]["main"] == "2401":
+                break  # The stored STOP has already been fetched.
+        else:
+            self.fail("Program did not reach its stored STOP")
+        self.send("key", id="STOP")
+        self.assert_key("STOP")
+        self.assertFalse(self.send("finish")["flow"]["active"])
+        self.assert_key(None)
+
+    def test_debug_pauses_a_slice_and_preserves_the_calling_box(self):
+        self.send("debug", enabled=True)
+        self.send("key", id="7")
+        # Leave the next destructive read open after X.D9 is written.
+        with patch("web.controller.SLICE_CLOCKS", 107):
+            state = self.send("debug", enabled=False)
+        self.assertTrue(state["running"])
+        self.assertEqual(state["rows"][2], "+7.  +00")
+        paused = self.send("debug", enabled=True)
+        self.assertFalse(paused["running"])
+        self.assertIn("IWTM", paused["flow"]["lines"])
+        self.assertNotEqual(paused["flow"]["pc"], paused["flow"]["main"])
+        self.assertEqual(self.send("resume"), paused)
+        self.assertEqual(self.send("finish")["rows"][2], "+7.  +00")
+
+    def test_fast_finish_can_be_paused_by_power_debug_and_step(self):
+        self.learn("1 + GOTO 0 0")
+        self.send("debug", enabled=True)
+        start = self.send("key", id="CONT")
+        state = self.send("finish")
+        self.assertTrue(state["running"])
+        self.assertEqual(state["ticks"] - start["ticks"], 65536)
+        off = self.send("change", id="power", value=False)
+        self.assertFalse(off["running"])
+        self.assertEqual(self.send("resume"), off)
+        self.assertTrue(self.send("key", id="STOP", rejected=True)["busy"])
+        self.assertEqual(self.send("change", id="power", value=True), state)
+        paused = self.send("debug", enabled=True)
+        self.assertFalse(paused["running"])
+        self.assertEqual(self.send("resume"), paused)
+        self.assertTrue(self.send("finish")["running"])
+        step = self.send("step", level="control")
+        self.assertFalse(step["running"])
+        self.assertEqual(self.send("resume"), step)
+        self.send("key", id="STOP")
+        self.assertFalse(self.send("finish")["running"])
+
+    def test_program_switch_waits_for_the_current_program_step_to_complete(self):
+        self.learn("1 SIN GOTO 0 0")
+        self.assertTrue(self.send("key", id="CONT")["running"])
+        result = self.send("change", id="mode", value=False)
+        self.assertTrue(result["running"])
+        self.assertFalse(result["settings"]["mode"])
+        self.assertTrue(self.panel.cpu.pins["YRUN"])
+        self.assert_key("STOP")
+        for _ in range(8):
+            result = self.send("resume")
+            if not result["running"]:
+                break
+        self.assertFalse(result["running"])
+        self.assertFalse(self.panel.cpu.pins["YRUN"])
+        self.assert_key(None)
+
+    def test_unmapped_during_exit_still_leaves_debug_mode(self):
         before = self.send("init")
         self.send("debug", enabled=True)
         self.send("key", id="7")
-        self.panel._deadline = self.panel.cpu.ticks
-        result = self.send("debug", enabled=False, rejected=True)
+        with patch.dict(MAIN):
+            del MAIN[addr("0003")]
+            result = self.send("debug", enabled=False, rejected=True)
         self.assertIsNone(result["flow"])
         self.assertEqual(self.send("init"), before)
         self.assert_key(None)

@@ -174,8 +174,16 @@ control clock. While paused, Space advances one step.
 The same key sequence drives normal and single-step execution. The released
 display pass runs when latching a key. The emulator pauses with that key
 down at 03·01. In PROGRAM, it holds the key through the two visits to
-26·03. Finish runs to the next keyboard poll. A failed or timed-out
-sequence restores the preceding stable machine state.
+26·03. **Finish key** runs to the next keyboard poll. The worker yields
+after each 65,536 control clocks so the panel can handle input. It retains
+the live registers and any pending write-back across these intervals.
+There is no limit on total program clocks. A ROM reconstruction error
+still restores the last stable machine state.
+
+During CONT the physical STOP key drives octal 41 on the keyboard lines.
+The controller holds it through two visits to 26·03, where the ROM samples
+the contacts. The firmware completes the current operation and returns
+to the keyboard poll. This also works in Slow speed and while finishing a key.
 
 ## Rebuild
 

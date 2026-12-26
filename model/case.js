@@ -132,15 +132,17 @@ function closeSide(shell, paint, edge, rear, walls) {
   const upper = edge.slice(front,rear+1)
   const lower = [...edge.slice(0,front+1),...edge.slice(rear)]
   for (const loop of [upper,lower]) {
-    const outline = loop.map(([,y,z]) => new THREE.Vector2(z,y))
+    // Level the 1:4 deck in the triangulation plane and use integer
+    // micrometres. Roundoff along its straight edge otherwise produces
+    // sliver triangles with unstable normals. Keep the 3D vertices intact.
+    const outline = loop.map(([,y,z]) =>
+      new THREE.Vector2(Math.round(z*1000),Math.round((y+z/4)*1000)))
     const faces = THREE.ShapeUtils.triangulateShape(outline,[]).flat()
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position',new THREE.Float32BufferAttribute(loop.flat(),3))
     geo.setIndex(loop[0][0] > 0 ? faces.reverse() : faces)
     geo.computeVertexNormals()
-    const wall = mesh(shell,geo,paint)
-    wall.receiveShadow = false
-    walls.add(wall)
+    walls.add(mesh(shell,geo,paint))
   }
 }
 
@@ -152,6 +154,9 @@ export function addCase(root) {
   const paint = material(0xe3e0d4,.74)
   paint.name = 'Painted cast aluminium'
   paint.normalMap = grainNormal(256,.052)
+  // Both sides are visible when open. Cast from the back faces so the
+  // lit shoulder and wall can receive shadows without shading themselves.
+  paint.shadowSide = THREE.BackSide
   const {rows,bevel,sill,turn,crest,slots} = castProfile()
   const span = row => across(row[0])
   loft(shell,paint,rows.slice(0,bevel+2).map(span))

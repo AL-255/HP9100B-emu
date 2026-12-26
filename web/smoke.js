@@ -55,10 +55,14 @@ try {
     const gl = document.querySelector('#machine').getContext('webgl2')
     const {antialias,stencil} = gl.getContextAttributes()
     const tabletop = model.parent.children.some(part => part.material?.isShadowMaterial)
-    return {antialias,stencil,tabletop}
+    const paint = model.getObjectByName('Enamel casting').children.filter(
+      part => part.material?.name === 'Painted cast aluminium')
+    const continuous = paint.length > 0 && paint.every(part => part.receiveShadow)
+    return {antialias,stencil,tabletop,continuous}
   })
   assert.ok(lighting.antialias)
   assert.equal(lighting.tabletop,lighting.stencil)
+  assert.ok(lighting.continuous)
   assert.ok(await page.evaluate(async () => (await document.fonts.load('30px Michroma')).length))
   assert.equal(await page.locator('h1').evaluate(el => getComputedStyle(el).fontSize),'30px')
   assert.equal(await page.locator('.credit a').last().getAttribute('href'), 'https://github.com/AL-255/HP9100B-emu')
@@ -590,6 +594,34 @@ try {
   await page.locator('#debug').tap()
   await idle()
   assert.equal((await rows())[2], '+8.9  +01')
+  // Run through the actual worker loop, including the frames between
+  // slices. The first program stops itself, the second needs physical STOP.
+  const runProgram = async keys => {
+    await page.evaluate(async keys => {
+      const {model} = await import('./viewer.js')
+      const press = id => { model.press(id); model.release(id) }
+      press('CLR')
+      press('END')
+      model.setControl('mode',false)
+      keys.forEach(press)
+      model.setControl('mode',true)
+      press('END')
+      press('CONT')
+    },keys)
+  }
+  const beforeProgram = await clocks()
+  await runProgram(['1','SIN','SIN','STOP'])
+  await idle()
+  assert.ok(await clocks() > beforeProgram + 500000)
+  assert.equal((await rows())[2], '+3.046019500  -04')
+  const beforeLoop = await clocks()
+  await runProgram(['1','+','GOTO','0','0'])
+  await page.waitForFunction(t => Number(document.querySelector('#status').title.replace(/\D/g,'')) > t, beforeLoop + 600000)
+  assert.equal(await page.locator('#status').textContent(),'Running')
+  await clickControl('STOP')
+  await idle()
+  assert.ok(await clocks() > beforeLoop + 600000)
+  assert.ok(await page.locator('#notice').isHidden())
   // Inspect the actual CRT texture, advancing simulated time in one frame
   // so the checks do not depend on the runner's WebGL frame rate.
   await page.emulateMedia({reducedMotion:'no-preference'})

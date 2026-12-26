@@ -44,8 +44,8 @@ def main(argv=None):
     parser.add_argument("--rad", action="store_true", help="assert the radians switch")
     parser.add_argument("--program", action="store_true",
                         help="enter keys in PROGRAM mode, rewind with END and run with CONT")
-    parser.add_argument("--limit", type=int, default=500_000, metavar="N",
-                        help="maximum clocks per wait for a key or program (default 500000)")
+    parser.add_argument("--limit", type=int, metavar="N",
+                        help="maximum clocks per wait for a key or program (default unlimited)")
     args = parser.parse_args(argv)
     if args.list_keys:
         for name, code in KEYBOARD.items():

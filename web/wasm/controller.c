@@ -4,9 +4,8 @@
 #include <stddef.h>
 
 #define POLL ADDR(03, 01)
-#define CLOCK_LIMIT 500000
+#define RUN_SLICE 65536
 #define TRAIL_LIMIT 20
-#define TIMEOUT (-1000)
 #define TRY(expr) do { int status = (expr); if (status) return status; } while (0)
 
 enum Phase { IDLE, SAMPLE, PROGRAM_FIRST, PROGRAM_SECOND, RETURN };
@@ -16,11 +15,11 @@ static const uint16_t target[] = {
 };
 
 static Machine cpu, checkpoint;
-static bool active, stepping, angle, fixed, power, run;
+static bool active, stepping, finishing, angle, fixed, power, run;
 static uint8_t digits, branch, saved_branch, key;
 static enum Phase phase;
 static uint16_t main_pc;
-static uint64_t deadline;
+static unsigned stop_samples;
 static uint32_t max_batch;
 static char id[16], error_text[96], count_error[64];
 static const char *message;
@@ -29,15 +28,14 @@ static bool busy;
 static void apply_switches(void) {
     cpu.wheel = digits;
     cpu.yrad = angle;
-    cpu.yrun = run;
-    cpu.yfxd = fixed && run;
+    if (phase == IDLE) cpu.yrun = run;
+    cpu.yfxd = fixed && cpu.yrun;
 }
 
 static void save(void) {
     if (active) return;
     checkpoint = cpu;
     saved_branch = branch;
-    deadline = cpu.ticks + CLOCK_LIMIT;
     active = true;
 }
 
@@ -47,20 +45,23 @@ static void rollback(void) {
     main_pc = cpu.pc;
     branch = saved_branch;
     phase = IDLE;
-    active = false;
+    active = finishing = false;
+    stop_samples = 0;
     apply_switches();
 }
 
-/* An ordinary press and the initial synchronization of a stepped press
- * visit each boundary anew, even for the two consecutive visits to LL12. */
-static int run_until(uint16_t pc, bool fresh) {
-    if (fresh) TRY(machine_tick(&cpu));
-    const uint64_t limit = cpu.ticks + CLOCK_LIMIT;
-    while (cpu.control || cpu.pc != pc) {
-        if (cpu.ticks >= limit) return TIMEOUT;
-        TRY(machine_tick(&cpu));
-    }
-    return 0;
+static void keyboard(uint8_t code, bool down) {
+    cpu.key = code;
+    cpu.ykdn = down;
+    cpu.yskic = !down;
+}
+
+/* During CONT, SLRN checks for a physical STOP at LL12 (26-03).
+ * Hold the key through both samples, just as for a PROGRAM key. */
+static void request_stop(void) {
+    if (stop_samples) return;
+    stop_samples = 2;
+    if (phase == RETURN) keyboard(041, true);
 }
 
 static void advance_key(void) {
@@ -69,38 +70,36 @@ static void advance_key(void) {
     } else if (phase == PROGRAM_FIRST) {
         phase = PROGRAM_SECOND;
     } else if (phase == RETURN) {
+        keyboard(077, false);
+        stop_samples = 0;
         phase = IDLE;
+        apply_switches();
     } else {
-        cpu.ykdn = false;
-        cpu.yskic = true;
-        cpu.key = 077;
+        if (stop_samples) keyboard(041, true);
+        else keyboard(077, false);
         phase = RETURN;
     }
 }
 
+static int finish(void);
+
 static int press(uint8_t code) {
     save();
-    TRY(run_until(POLL, false));
-    TRY(run_until(POLL, true));   /* released-key display pass */
-    cpu.key = key = code;
-    cpu.ykdn = true;
-    cpu.yskic = false;
+    // Synchronize the idle display, then allow one released-key pass.
+    while (cpu.control || cpu.pc != POLL) TRY(machine_tick(&cpu));
+    do { TRY(machine_tick(&cpu)); } while (cpu.control || cpu.pc != POLL);
+    key = code;
+    keyboard(code, true);
     phase = SAMPLE;
     main_pc = cpu.pc;
-    deadline = cpu.ticks + CLOCK_LIMIT;
-    if (!stepping) {
-        while (phase != IDLE) {
-            TRY(run_until(target[phase], true));
-            advance_key();
-        }
-        active = false;
-    }
-    return 0;
+    return stepping ? 0 : finish();
 }
 
 static int reset(void) {
     machine_init(&cpu);
-    active = stepping = angle = fixed = false;
+    active = stepping = finishing = angle = fixed = false;
+    stop_samples = 0;
+    digits = 0;
     phase = IDLE;
     branch = 0;
     power = run = true;
@@ -113,20 +112,16 @@ static int reset(void) {
 /* The address lines may carry constants or a return vector during a
  * microsequence. Hold the calling main box and the branch selected on A. */
 static inline int clock_one(void) {
-    if (cpu.ticks >= deadline) return TIMEOUT;
     const bool selecting = !cpu.control;
     TRY(machine_tick(&cpu));
     if (selecting) branch = cpu.branch;
     if (!cpu.control) {
         main_pc = cpu.pc;
+        if (stop_samples && phase == RETURN && main_pc == ADDR(026, 03) &&
+            !--stop_samples) keyboard(077, false);
         if (phase && main_pc == target[phase]) advance_key();
-        if (main_pc == POLL && !phase) active = false;
+        if (main_pc == POLL && !phase) active = finishing = false;
     }
-    return 0;
-}
-
-static int finish(void) {
-    while (active) TRY(clock_one());
     return 0;
 }
 
@@ -137,6 +132,22 @@ static uint8_t display[4][16];
 static inline void capture_display(void) {
     __builtin_memcpy(display, cpu.core, 3 * 16);
     __builtin_memcpy(display[3], cpu.core + 5 * 16, 16);
+}
+
+/* Yield to the front panel periodically, retaining every flip-flop, open
+ * memory read and keyboard signal. Only the firmware ends a program. */
+static int finish(void) {
+    finishing = active;
+    if (!power) return 0;
+    for (unsigned i = 0; active && i < RUN_SLICE; ++i) {
+        TRY(clock_one());
+        if (!cpu.control) capture_display();
+    }
+    return 0;
+}
+
+static bool running(void) {
+    return power && active && (!stepping || finishing);
 }
 
 /* For large batches use the address pair to look up a mask of branches
@@ -186,6 +197,7 @@ static int step(bool control, uint32_t count, uint32_t tick_budget) {
         message = "Switch the calculator on and open Flow Chart first.";
         return 0;
     }
+    finishing = false;
     // Automatic Main playback is bounded by real control clocks as well
     // as the selected instruction rate. Zero leaves manual steps unchanged.
     const uint64_t stop = tick_budget ? cpu.ticks + tick_budget : UINT64_MAX;
@@ -312,7 +324,9 @@ static bool matches(const char *name) {
 }
 
 static int enter_key(void) {
-    if (phase != IDLE) {
+    if (power && phase && cpu.yrun && key == 047 && matches("STOP")) {
+        request_stop();
+    } else if (phase != IDLE) {
         busy = true;
         message = "previous key is still running, please wait";
     } else if (!power) {
@@ -338,7 +352,10 @@ static int change(int value, bool boolean) {
         }
         digits = value;
     } else if (boolean && matches("mode")) {
-        if (value != run && phase) TRY(finish());
+        if (value != run && phase) {
+            if (cpu.yrun && key == 047) request_stop();
+            TRY(finish());
+        }
         run = value;
     } else if (boolean && matches("power")) {
         power = value;
@@ -355,7 +372,7 @@ static int change(int value, bool boolean) {
 }
 
 /* The adapter supplies typed arguments. -1 denotes an invalid integer. */
-enum Action { INIT, RESET, CHANGE, KEY, DEBUG, STEP_MAIN, STEP_CONTROL, FINISH };
+enum Action { INIT, RESET, CHANGE, KEY, DEBUG, STEP_MAIN, STEP_CONTROL, FINISH, RESUME };
 static int handle(enum Action action, int value, bool boolean, uint32_t tick_budget) {
     switch (action) {
     case INIT: return 0;
@@ -363,12 +380,13 @@ static int handle(enum Action action, int value, bool boolean, uint32_t tick_bud
     case CHANGE: return change(value, boolean);
     case KEY: return enter_key();
     case DEBUG:
-        if (value && !stepping) main_pc = cpu.pc;
         stepping = value;
+        finishing = false;
         return stepping ? 0 : finish();
     case STEP_MAIN: case STEP_CONTROL:
         return step(action == STEP_CONTROL, value, tick_budget);
     case FINISH: return finish();
+    case RESUME: return running() ? finish() : 0;
     default:
         message = "Invalid front panel request.";
         return 0;
@@ -384,8 +402,9 @@ typedef struct {
     const char *key, *test, *signals, *lines, *core;
     uint32_t b, c, w, f, e, key_code, paths;
     const Path *control_path, *main_path;
+    uint32_t running;
 } Snapshot;
-_Static_assert(sizeof(Snapshot) == 33 * 4, "simulator.js expects 33 wasm32 words");
+_Static_assert(sizeof(Snapshot) == 34 * 4, "simulator.js expects 34 wasm32 words");
 _Static_assert(offsetof(Path, edges) == 4 && sizeof(Edge) == 6, "unexpected path layout");
 
 __attribute__((export_name("panel_init")))
@@ -414,12 +433,8 @@ const Snapshot *panel_dispatch(enum Action action, int value, bool boolean, uint
     message = "";
     int status = handle(action, value, boolean, tick_budget);
     if (status) {
-        if (status == TIMEOUT) {
-            message = "Clock limit reached. Restored the state before this key.";
-        } else {
-            machine_message(&cpu, status, error_text);
-            message = error_text;
-        }
+        machine_message(&cpu, status, error_text);
+        message = error_text;
         rollback();
         clear_paths();
     }
@@ -438,7 +453,7 @@ const Snapshot *panel_dispatch(enum Action action, int value, bool boolean, uint
         stepping, main_pc, cpu.control, cpu.pc, active, branch,
         phase ? key_names[key] : NULL, main_tests[main_pc], main_signals[main_pc],
         control_lines[cpu.control], core, cpu.b, cpu.c, cpu.w, cpu.f, cpu.e, cpu.key,
-        paths, &control_path, &main_path
+        paths, &control_path, &main_path, running()
     };
     return &result;
 }

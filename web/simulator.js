@@ -46,6 +46,7 @@ export function createSimulator(module,maxBatch=20) {
                               'count' in request ? integer(request.count) : 1, 0,
                               request.level === 'main' ? Math.max(0,integer(request.tickBudget)) : 0)
       case 'finish': return panel_dispatch(7)
+      case 'resume': return panel_dispatch(8)
     }
     return panel_dispatch(-1)
   }
@@ -70,15 +71,15 @@ export function createSimulator(module,maxBatch=20) {
   }
 
   return function dispatch(request) {
-    // Snapshot has 33 wasm32 words, with ticks split low then high.
+    // Snapshot has 34 wasm32 words, with ticks split low then high.
     const p = send(request)>>2
     const [z,y,x,message,low,high,error,busy,angle,fixed,power,run,digits,
       stepping,main,control,pc,active,branch,key,test,ops,lines,core,b,c,w,f,e,keyCode,
-      paths,controlPath,mainPath] = words.subarray(p,p+33)
+      paths,controlPath,mainPath,running] = words.subarray(p,p+34)
     const state = {
       rows:[text(z),text(y),text(x)],ticks:high*4294967296+low,error:!!error,
       settings:{angle:!!angle,format:!!fixed,power:!!power,mode:!!run,digits},
-      flow:null,message:text(message),busy:!!busy
+      flow:null,message:text(message),busy:!!busy,running:!!running
     }
     if (stepping) {
       state.flow = {

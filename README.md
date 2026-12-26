@@ -33,6 +33,11 @@ memory for the current session. Reloading starts a fresh machine. The
 browser runs a WebAssembly emulator in a worker. Fixed-point
 rounding is approximate. The card reader and printer are unavailable.
 
+Programs can run for any number of clocks. To try a loop, press **CLR**
+and **END**, switch to PROGRAM and enter **1 + GO TO 0 0**. Switch to
+RUN, press **END** and then **CONT**. Press **STOP** to return to the
+keyboard with the count in Y. You can open **Flow Chart** mid-program.
+
 To explore the hardware, choose **Open lid**, then **Inside**. Drag to
 orbit the assembled chassis, or zoom in to see the boards in place. Opening
 the lid switches off power. The lid stays closed while the viewer prepares
@@ -80,15 +85,17 @@ Choose **Local view** for a close-up. Scroll over a drawing or use its
   identifies the Main ROM routine, including when a phone shows Control.
 * **Key Polling** lights green when the calculator can accept a key.
   If you press another key too early, the current operation continues
-  and the extra press is ignored. Calculator keys and warnings leave
+  and the extra press is ignored. During **CONT**, the program can still
+  sample **STOP**. Calculator keys and warnings leave
   **Slow speed** running at the selected frequency. Use **Pause** to stop.
 * **Main ROM** advances to the next instruction boundary. A loop can return
   to the same box. The elapsed clock count still changes.
 * **Control** advances one clock on sheet 1. The main address stays on the
   calling box during memory pulses, constant fetches and other internal
   sequences. Switching levels by itself advances neither clock nor program.
-* **Finish key** runs to the next keyboard poll. Closing **Flow Chart**
-  also completes outstanding operations, including destructive reads. The
+* **Finish key** runs to the next keyboard poll. Choose **Pause** to
+  inspect a program along the way. Closing **Flow Chart** lets the
+  calculator continue normally, including any pending memory write. The
   calculator's physical STEP PRGM key remains a separate program function.
 
 The sheet number opens the entire SVG. **All sheets** opens the
@@ -124,8 +131,9 @@ without rounding the two guard digits into the display.
   metacharacters such as `'*'` and `'Y->()'`.
 * `--program` switches to PROGRAM, enters the keys using the learn routine,
   switches back to RUN, presses `END` to rewind, and presses `CONT`. Include a
-  terminating `STOP` or `END` in the program. A wait for the keyboard is
-  limited to 500,000 clocks by default. Use `--limit N` for longer programs.
+  terminating `STOP` or `END` for a program that finishes on its own.
+  Execution is unlimited by default. Use `--limit N` to set an optional
+  clock budget per wait while debugging.
 * Degrees are selected by default. `--rad` selects radians.
 
 ## Follow the clocks

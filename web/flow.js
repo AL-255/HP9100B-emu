@@ -79,7 +79,7 @@ export function connectFlow(send, onPlayback) {
   async function showState(command) {
     cancelStep()
     const render = ++revision
-    const {flow, ticks, settings} = snapshot
+    const {flow, ticks, settings, running} = snapshot
     if (!flow) {
       for (const chart of Object.values(charts)) chart.clear()
       return
@@ -100,10 +100,10 @@ export function connectFlow(send, onPlayback) {
     clocks.textContent = (flow.key ? 'Key '+flow.key+' · ' : '· ')+ticks.toLocaleString()+' clocks'
     info.title = level === 'main'
       ? [flow.test, ...flow.signals].join(' ') : flow.lines.join(' ')
-    step.disabled = playing || !settings.power
-    slow.disabled = !settings.power
-    finish.disabled = !flow.active
-    const finishCaption = flow.key ? 'Finish key' : 'Run to poll'
+    step.disabled = playing || running || !settings.power
+    slow.disabled = running || !settings.power
+    finish.disabled = !flow.active || !settings.power
+    const finishCaption = running ? 'Pause' : flow.key ? 'Finish key' : 'Run to poll'
     if (finish.textContent !== finishCaption) finish.textContent = finishCaption
     try {
       index ??= Promise.all([compile('renderer'),loadData('captions')])
@@ -135,7 +135,7 @@ export function connectFlow(send, onPlayback) {
     }
     // Keep just one request in flight. Each batch loads only the sheets
     // needed to show its final state, including when several pages changed.
-    if (playing && settings.power && render === revision) {
+    if (playing && !running && settings.power && render === revision) {
       const wait = deadline - performance.now() - 20
       const queue = () => { frame = requestAnimationFrame(advance) }
       if (wait > 0) timer = setTimeout(queue, wait)
@@ -225,7 +225,7 @@ export function connectFlow(send, onPlayback) {
   }
   finish.onclick = () => {
     if (playing) playback(false)
-    send({type:'finish'})
+    send(snapshot.running ? {type:'debug',enabled:true} : {type:'finish'})
   }
   addEventListener('keydown', event => {
     if (event.code !== 'Space' || panel.hidden || $('#help').open ||

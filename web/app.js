@@ -31,7 +31,7 @@ function failed(message) {
 
 function connect(model, worker, firstState) {
   let ready = false, playing = false, waitingForPoll = false
-  let lastRows, lastMode
+  let lastRows, lastMode, continuation
   const pending = []
   // Collect input in order while the firmware starts.
   function send(action, automatic = false) {
@@ -52,7 +52,7 @@ function connect(model, worker, firstState) {
     if (open && document.body.hasAttribute('data-stepping')) send({type:'debug', enabled:false})
   })
 
-  function display({rows, settings, error, message, ticks, flow, busy}, action) {
+  function display({rows, settings, error, message, ticks, flow, busy, running}, action) {
     // The physical controls already reflect any later inputs in the queue.
     // Synchronize them only once the worker has caught up.
     if (!pending.length) {
@@ -60,6 +60,7 @@ function connect(model, worker, firstState) {
         if (model.settings[id] !== value) model.setControl(id,value,false)
       }
       if (!settings.power) showStatus('Off','off')
+      else if (running) showStatus('Running','busy')
       else if (error) showStatus(playing ? 'Slow speed · Error' : 'Error','error')
       else if (document.body.hasAttribute('data-stepping')) showStatus(playing ? 'Slow speed' : 'Paused','ready')
       else showStatus(settings.mode ? 'Ready' : 'Program','ready')
@@ -78,7 +79,7 @@ function connect(model, worker, firstState) {
     status.title = ticks.toLocaleString()+' firmware clocks'
     // A busy warning expires at the next poll. Other notices (for example
     // PRINT without a printer) must survive the next automatic clock too.
-    if (!message && (notice.hidden || (waitingForPoll ? flow?.key : action?.type === 'step'))) return
+    if (!message && (notice.hidden || (waitingForPoll ? flow?.key || running : action?.type === 'step'))) return
     waitingForPoll = busy
     clearTimeout(timer)
     notice.hidden = !message
@@ -87,6 +88,7 @@ function connect(model, worker, firstState) {
   }
 
   function update(data) {
+    cancelAnimationFrame(continuation)
     if (data.failed) return failed('Unable to run the emulator. Reload the page to try again.')
     let action
     if (ready) action = pending.shift()
@@ -97,6 +99,11 @@ function connect(model, worker, firstState) {
     }
     updateFlow(data, action)
     display(data, action)
+    // One slice at a time keeps STOP, power and the debugger responsive
+    // during long programs. Manual requests take precedence in send().
+    if (data.running && !pending.length) {
+      continuation = requestAnimationFrame(() => send({type:'resume'},true))
+    }
   }
   worker.onmessage = ({data}) => update(data)
   if (firstState) update(firstState)

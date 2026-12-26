@@ -208,15 +208,20 @@ class Machine:
         self.control = nxt
         self.ticks += 1
 
-    def run_until(self, pc, limit=100000):
-        """Stop *before* the A clock of the requested PCB state."""
-        deadline = self.ticks + limit
+    def run_until(self, pc, limit=None):
+        """Stop before the next A clock at pc, optionally bounding the wait."""
+        deadline = None if limit is None else self.ticks + limit
         while self.control != 0 or self.pc != pc:
-            if self.ticks >= deadline:
+            if deadline is not None and self.ticks >= deadline:
                 raise TimeoutError(f"did not reach {label(pc)} after {limit} ticks at {self}")
             self.tick()
 
-    def key_cycle(self, key: str, limit=500000):
+    def drive_key(self, code=None):
+        """Set keyboard contacts, or release them when code is None."""
+        self.key = 0o77 if code is None else code
+        self.pins.update(YKDN=code is not None, YSKIC=code is None)
+
+    def key_cycle(self, key: str, limit=None):
         """Latch a key at SDXT, yielding each subsequent pin-change boundary.
 
         Resume *after* reaching the next A clock at the yielded address.
@@ -229,9 +234,7 @@ class Machine:
         # clears the carry left by SPMD when it reaches state 0001.
         self.tick()
         self.run_until(poll, limit)
-        self.key = code
-        self.pins["YKDN"] = True
-        self.pins["YSKIC"] = False
+        self.drive_key(code)
         try:
             yield addr("0003")
             if not self.pins["YRUN"]:
@@ -240,12 +243,10 @@ class Machine:
                 yield addr("2603")
                 yield addr("2603")
         finally:
-            self.pins["YKDN"] = False
-            self.pins["YSKIC"] = True
-            self.key = 0o77
+            self.drive_key()
         yield poll
 
-    def press(self, key: str, limit=500000):
+    def press(self, key: str, limit=None):
         """Pulse a key at SDXT and run until the next keyboard poll."""
         cycle = self.key_cycle(key, limit)
         try:

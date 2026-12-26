@@ -1,7 +1,11 @@
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 import unittest
 from unittest.mock import patch
 
+from hp9100b.__main__ import main
+from hp9100b.machine import Unmapped
 from hp9100b.rom import addr
 from web.controller import Controller
 
@@ -16,6 +20,11 @@ class PanelTests(unittest.TestCase):
     def keys(self, sequence):
         for key in sequence.split():
             result = self.send("key", id=key)
+            for _ in range(32):
+                if not result["running"]:
+                    break
+                result = self.send("resume")
+            self.assertFalse(result["running"])
             self.assertEqual(result["message"], "")
         return result
 
@@ -77,6 +86,38 @@ class PanelTests(unittest.TestCase):
         self.send("change", id="angle", value=True)
         self.assertEqual(self.keys("0 DEC 5 COS")["rows"][2], "+8.775825618  -01")
 
+    def test_long_program_yields_and_keeps_its_state(self):
+        self.keys("END")
+        self.send("change", id="mode", value=False)
+        self.keys("1 SIN 1 SIN STOP")
+        self.send("change", id="mode", value=True)
+        before = self.keys("END")
+        state = self.send("key", id="CONT")
+        self.assertIsNone(state["flow"])
+        self.assertTrue(state["running"])
+        self.assertTrue(self.send("key", id="9")["busy"])
+        for _ in range(7):
+            resumed = self.send("resume")
+            self.assertTrue(resumed["running"])
+            self.assertEqual(resumed["ticks"] - state["ticks"], 65536)
+            self.assertEqual(resumed["message"], "")
+            state = resumed
+        result = self.send("resume")
+        self.assertFalse(result["running"])
+        self.assertEqual(result["ticks"] - before["ticks"], 563429)
+        self.assertEqual(result["rows"][2], "+1.745240643  -02")
+        self.assertEqual(self.send("resume"), result)
+
+    def test_cli_has_no_default_clock_limit_and_honors_an_explicit_limit(self):
+        args = "--program 1 SIN 1 SIN STOP".split()
+        with redirect_stdout(StringIO()) as out:
+            main(args)
+        self.assertIn("X +1.745240643  -02", out.getvalue())
+        with redirect_stderr(StringIO()) as err, self.assertRaises(SystemExit) as exit_info:
+            main(["--limit", "10000", *args])
+        self.assertEqual(exit_info.exception.code, 1)
+        self.assertIn("after 10000 ticks", err.getvalue())
+
     def test_learn_step_and_continue(self):
         self.send("change", id="mode", value=False)
         self.assertEqual(self.keys("2 UP 3 + STOP")["rows"][0], "+0.5          00")
@@ -95,6 +136,6 @@ class PanelTests(unittest.TestCase):
         for name, value in [("digits", 10), ("digits", True), ("power", 1), ("bad", False)]:
             self.assertTrue(self.send("change", id=name, value=value)["message"])
         self.assertTrue(json.loads(self.panel.dispatch("{"))["message"])
-        with patch("web.controller.Machine.press", side_effect=TimeoutError):
-            self.assertTrue(self.send("key", id="CONT")["message"])
+        with patch("web.controller.Machine.tick", side_effect=Unmapped("missing state")):
+            self.assertEqual(self.send("key", id="CONT")["message"], "missing state")
         self.assertEqual(self.send("init"), initial)

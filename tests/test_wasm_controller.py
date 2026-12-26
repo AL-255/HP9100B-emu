@@ -36,9 +36,15 @@ def step(level, count=1):
     return dict(type="step", level=level, count=count)
 
 
+def learn(sequence):
+    return [*keys("END"), change("mode", False), *keys(sequence),
+            change("mode", True), *keys("END")]
+
+
 DEBUG = dict(type="debug", enabled=True)
 EXIT = dict(type="debug", enabled=False)
 FINISH = dict(type="finish")
+RESUME = dict(type="resume")
 RESET = dict(type="reset")
 INIT = dict(type="init")
 
@@ -58,6 +64,7 @@ class WasmControllerTests(unittest.TestCase):
         for i, (request, snapshot) in enumerate(zip(actions, actual)):
             expected = json.loads(reference.dispatch(json.dumps(request)))
             self.assertEqual(snapshot, expected, f"after action {i}: {request}")
+        return actual
 
     def test_registers_display_and_switches(self):
         self.compare([
@@ -97,19 +104,94 @@ class WasmControllerTests(unittest.TestCase):
         self.compare(actions)
 
     def test_rom_subroutines_and_branches(self):
-        self.compare([
+        states = self.compare([
             *keys("3 5"), DEBUG, *keys("SIN"),
-            step("control", 32000), step("main", 16000), FINISH,
-            change("angle", True), *keys("COS"), step("main", 32000), FINISH,
+            step("control", 32000), step("main", 16000), FINISH, RESUME, RESUME,
+            change("angle", True), *keys("COS"), step("main", 32000), FINISH, RESUME, RESUME,
             EXIT, *keys("2 SQRT UP 3 /"), DEBUG,
         ], limit=32000)
+        self.assertFalse(any(s["busy"] for s in states))
 
-    def test_timeout_discards_paths_and_restores_checkpoint(self):
-        self.compare([
-            *keys("7"), DEBUG, *keys("CONT"), step("control", 20),
-            change("digits", 6), step("control", 500000), INIT,
-            *keys("8"), FINISH, EXIT, *keys("CONT"), DEBUG,
-        ], limit=1 << 24)
+    def test_sliced_program_reaches_stored_stop(self):
+        # Two successive sines in degrees take over 500,000 clocks.
+        states = self.compare([*learn("1 SIN SIN STOP"), *keys("CONT")] + [RESUME] * 7)
+        slices = states[-8:]
+        self.assertTrue(all(s["running"] and not s["message"] for s in slices[:-1]))
+        for a, b in zip(slices, slices[1:-1]):
+            self.assertEqual(b["ticks"] - a["ticks"], 65536)
+        end = slices[-1]
+        self.assertFalse(end["running"])
+        self.assertFalse(end["message"])
+        self.assertEqual(end["ticks"], 577006)
+        self.assertEqual(end["rows"][2], "+3.046019500  -04")
+
+    def test_stop_interrupts_a_loop_past_half_a_million_clocks(self):
+        states = self.compare([
+            *learn("1 + GOTO 0 0"), DEBUG, *keys("CONT"), step("control", 500001),
+            *keys("8 STOP"), FINISH, EXIT,
+        ], limit=500001)
+        start, loop, rejected, stop, end, closed = states[-6:]
+        self.assertEqual(loop["ticks"] - start["ticks"], 500001)
+        self.assertEqual(loop["flow"]["key"], "CONT")
+        self.assertTrue(rejected["busy"])
+        self.assertFalse(stop["busy"])
+        self.assertFalse(stop["message"])
+        self.assertEqual(stop["flow"]["registers"]["key"], KEYBOARD["STOP"])
+        # The ROM samples the physical STOP twice at LL12, then finishes
+        # the current program step before returning to the keyboard poll.
+        self.assertEqual(end["ticks"] - stop["ticks"], 425)
+        self.assertFalse(end["running"])
+        self.assertIsNone(end["flow"]["key"])
+        self.assertEqual(end["flow"]["main"], "0301")
+        self.assertEqual(end["rows"][1:], ["+2.99  +02", "+1.  +00"])
+        self.assertEqual(closed["rows"], end["rows"])
+        self.assertIsNone(closed["flow"])
+
+    def test_inspect_and_resume_an_active_program(self):
+        states = self.compare([
+            *learn("1 + GOTO 0 0"), *keys("STEP CONT"), DEBUG, RESUME,
+            step("control"), FINISH, RESUME, EXIT, RESUME, *keys("STOP"), RESUME,
+        ])
+        single, run, paused, stale, tick = states[-11:-6]
+        finish, resumed, closed, again, stop, end = states[-6:]
+        self.assertEqual(single["rows"][2], "+1.  +00")
+        self.assertFalse(single["running"])
+        self.assertTrue(run["running"])
+        self.assertFalse(paused["running"])
+        self.assertEqual(paused["ticks"], run["ticks"])
+        self.assertEqual(stale, paused)  # A queued resume cannot undo a pause.
+        self.assertEqual(tick["ticks"], run["ticks"] + 1)
+        self.assertTrue(finish["running"])
+        self.assertEqual(resumed["ticks"] - finish["ticks"], 65536)
+        self.assertIsNone(closed["flow"])
+        self.assertTrue(again["running"])
+        self.assertFalse(stop["busy"])
+        self.assertFalse(end["running"])
+        self.assertFalse(end["message"])
+
+    def test_power_interlock_and_switch_to_program_during_cont(self):
+        states = self.compare([
+            *learn("1 + GOTO 0 0"), DEBUG, *keys("CONT"), change("power", False),
+            *keys("STOP"), FINISH, RESUME, change("power", True), RESUME,
+            change("mode", False),
+        ])
+        off, rejected, finish, suspended, on, active, program = states[-7:]
+        self.assertTrue(rejected["busy"])
+        self.assertFalse(finish["running"])
+        self.assertEqual(suspended["ticks"], off["ticks"])
+        self.assertTrue(on["running"])
+        self.assertEqual(active["ticks"] - on["ticks"], 65536)
+        self.assertFalse(program["running"])
+        self.assertIsNone(program["flow"]["key"])
+        self.assertFalse(program["settings"]["mode"])
+
+    def test_stop_does_not_interrupt_ordinary_or_learned_keys(self):
+        states = self.compare([
+            DEBUG, *keys("7 STOP"), FINISH, change("mode", False),
+            *keys("CONT STOP"), FINISH, EXIT,
+        ])
+        self.assertTrue(states[2]["busy"])
+        self.assertTrue(states[6]["busy"])
 
     def test_invalid_actions(self):
         self.compare([

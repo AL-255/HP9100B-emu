@@ -12,6 +12,8 @@ from hp9100b.rom import addr, label
 from hp9100b.rope import ROPE
 
 POLL = addr("0301")
+LL12 = addr("2603")
+SLICE_CLOCKS = 65_536
 TRAIL_LIMIT = 20
 # One Base64 character per six-bit cell, with no intermediate bit packing.
 _CORE_ALPHABET = bytes.maketrans(
@@ -57,31 +59,52 @@ class Controller:
 
     def _reset(self):
         self.cpu = Machine()
-        self.cpu.press("CLR")
         self.settings = dict(angle=False, format=False, power=True, mode=True, digits=2)
-        self.cpu.wheel = self.settings["digits"]
         self.stepping = False
         self._checkpoint = None
         self._cycle = self._key = None
+        self._finishing = False
+        self._stop_samples = 0
         self._main = self.cpu.pc
         self._branch = 0
+        self._press("CLR")
+
+    @property
+    def running(self):
+        return (self.settings["power"] and self._checkpoint is not None
+                and (not self.stepping or self._finishing))
+
+    def _apply_switches(self):
+        # RUN releases the key at 0003, PROGRAM on the second visit to
+        # 2603. Keep the firmware in the mode that sampled the latched
+        # key until POLL, even when a long operation spans several slices.
+        if self._cycle is None:
+            self.cpu.pins["YRUN"] = self.settings["mode"]
+        self.cpu.wheel = self.settings["digits"]
+        self.cpu.pins.update(YRAD=self.settings["angle"],
+                             YFXD=self.settings["format"] and self.cpu.pins["YRUN"])
 
     def _change(self, name, value):
         if name == "digits":
             if type(value) is not int or not 0 <= value <= 9:
                 raise ValueError("Expected a decimal wheel position from 0 to 9.")
-            self.cpu.wheel = value
         elif name not in self.settings or type(value) is not bool:
             raise ValueError("Invalid switch setting.")
-        # RUN releases the key at 0003, PROGRAM on the second visit to
-        # 2603. Finish the latched key with the same mode that sampled it.
         if name == "mode" and value != self.settings[name] and self._cycle is not None:
+            self._request_stop()
             self._finish()
         self.settings[name] = value
-        # The RUN line gates both the fixed-point input and the display
-        # spacing pulses (factory schematics, instruction board, sheet 2).
-        self.cpu.pins.update(YRUN=self.settings["mode"], YRAD=self.settings["angle"],
-                             YFXD=self.settings["format"] and self.settings["mode"])
+        self._apply_switches()
+
+    def _request_stop(self):
+        if self._key != "CONT" or not self.cpu.pins["YRUN"]:
+            return False
+        if not self._stop_samples:
+            self._stop_samples = 2
+            # CONT may still be on the contacts until SDXT samples it.
+            if self._target == POLL:
+                self.cpu.drive_key(KEYBOARD["STOP"])
+        return True
 
     def _press(self, key):
         if not self.settings["power"]:
@@ -94,28 +117,21 @@ class Controller:
             key = "HYPER"
         if key not in KEYBOARD:
             raise ValueError("Unknown calculator key.")
-        if self.stepping:
-            self._save()
-            self._cycle = self.cpu.key_cycle(key)
-            # Synchronize to the released-key poll, exactly as press() does.
-            # Pause before the first clock with the new key down.
-            self._target = next(self._cycle)
-            self._key = key
-            self._main = self.cpu.pc
-            self._deadline = self.cpu.ticks + 500000
-            return ""
-        # An unbounded program can time out during a destructive read.
-        # Publish the new state only once the firmware reaches a key poll.
-        pending = deepcopy(self.cpu)
-        pending.press(key)
-        self.cpu = pending
+        self._save()
+        self._cycle = self.cpu.key_cycle(key)
+        # Synchronize to the released-key poll, exactly as press() does.
+        # Pause before the first clock with the new key down.
+        self._target = next(self._cycle)
+        self._key = key
+        self._main = self.cpu.pc
+        if not self.stepping:
+            self._finish()
         return ""
 
     def _save(self):
         if self._checkpoint is None:
             self._checkpoint = deepcopy(self.cpu)
             self._saved_branch = self._branch
-            self._deadline = self.cpu.ticks + 500000
 
     def _rollback(self):
         if self._checkpoint is None:
@@ -124,14 +140,14 @@ class Controller:
             self._cycle.close()
         self.cpu = self._checkpoint
         self._checkpoint = self._cycle = self._key = None
+        self._finishing = False
+        self._stop_samples = 0
         self._main = self.cpu.pc
         self._branch = self._saved_branch
-        self._change("digits", self.settings["digits"])
+        self._apply_switches()
 
     def _clock(self):
         cpu = self.cpu
-        if cpu.ticks >= self._deadline:
-            raise TimeoutError
         selecting = cpu.control == 0
         cpu.tick()
         if selecting:
@@ -152,14 +168,28 @@ class Controller:
             self._target = next(self._cycle, None)
             if self._target is None:
                 self._cycle = self._key = None
+            elif self._stop_samples and self._target == POLL:
+                cpu.drive_key(KEYBOARD["STOP"])
+        if self._stop_samples and self._target == POLL and cpu.pc == LL12:
+            # The first visit to LL12 samples STOP through ITKB. On the
+            # second, release the contacts so the ROM can leave the loop.
+            self._stop_samples -= 1
+            if not self._stop_samples:
+                cpu.drive_key()
         if cpu.pc == POLL and self._cycle is None:
+            if self._stop_samples:
+                cpu.drive_key()
+                self._stop_samples = 0
             self._checkpoint = None
+            self._finishing = False
+            self._apply_switches()
 
     def _step(self, level, count):
         if type(count) is not int or not 1 <= count <= self._max_batch:
             raise ValueError(f"Expected an integer step count from 1 to {self._max_batch}.")
         if not self.stepping or not self.settings["power"]:
             raise ValueError("Switch the calculator on and open Flow Chart first.")
+        self._finishing = False
         cpu = self.cpu
         control_step = level == "control"
         compact = count > TRAIL_LIMIT
@@ -201,10 +231,16 @@ class Controller:
             return dict(trail=trail)
 
     def _finish(self):
-        # Leaving the debugger halfway through a read must let the write-back
-        # and key release run before accepting an ordinary press.
-        while self._checkpoint is not None:
+        # Yield between slices even if the firmware never reaches POLL.
+        # A slice may end after IRDM but before the matching write-back.
+        self._finishing = self._checkpoint is not None
+        if not self.settings["power"]:
+            return
+        stop = self.cpu.ticks + SLICE_CLOCKS
+        while self._checkpoint is not None and self.cpu.ticks < stop:
             self._clock()
+            if not self.cpu.control:
+                self._capture_display()
 
     def _flow(self):
         if not self.stepping:
@@ -256,25 +292,26 @@ class Controller:
                     self._change(name, value)
                 case {"type": "key", "id": str(key)}:
                     if self._cycle is not None:
-                        busy = True
-                        message = "previous key is still running, please wait"
+                        if not (key == "STOP" and self.settings["power"] and self._request_stop()):
+                            busy = True
+                            message = "previous key is still running, please wait"
                     else:
                         message = self._press(key)
                 case {"type": "debug", "enabled": bool(enabled)}:
-                    if enabled and not self.stepping:
-                        self._main = self.cpu.pc
                     self.stepping = enabled
-                    if not enabled:
+                    if enabled:
+                        self._finishing = False
+                    else:
                         self._finish()
                 case {"type": "step", "level": ("main" | "control") as level} as request:
                     paths = self._step(level, request.get("count", 1))
                 case {"type": "finish"}:
                     self._finish()
+                case {"type": "resume"}:
+                    if self.running:
+                        self._finish()
                 case _:
                     message = "Invalid front panel request."
-        except TimeoutError:
-            self._rollback()
-            message = "Clock limit reached. Restored the state before this key."
         except Unmapped as exc:
             self._rollback()
             message = str(exc)
@@ -285,4 +322,5 @@ class Controller:
             flow.update(paths)
         return json.dumps(dict(rows=self._rows(), ticks=self.cpu.ticks,
                                error=self.settings["power"] and self.cpu.error,
-                               settings=self.settings, flow=flow, message=message, busy=busy))
+                               settings=self.settings, flow=flow, message=message, busy=busy,
+                               running=self.running))
