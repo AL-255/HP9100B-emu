@@ -374,8 +374,16 @@ try {
     const {model} = await import('./viewer.js')
     const prepare = model.prepareInterior
     const lid = document.querySelector('#lid')
-    const check = window.lidCheck = {frames:[]}
+    const canvas = document.querySelector('#machine')
+    const {width,height} = canvas
+    const check = window.lidCheck = {frames:[],lazy:!model.interior && !model.cachedInterior}
+    Object.defineProperty(navigator,'deviceMemory',{value:8, configurable:true})
+    const meshes = []
     model.prepareInterior = async interior => {
+      // Snapshot the assembled model before any upload or animation draw.
+      model.traverseVisible(part => {
+        if (part.isMesh) meshes.push([part,part.geometry,part.geometry.drawRange.count])
+      })
       await prepare(interior)
       await new Promise(requestAnimationFrame)
       check.seated = !model.lidOpen && model.lidProgress === 0 && !model.settings.power &&
@@ -385,14 +393,28 @@ try {
     const scene = model.parent, after = scene.onAfterRender
     scene.onAfterRender = function (...args) {
       after.apply(this,args)
+      const [renderer] = args
+      if (renderer.getRenderTarget()) return
+      // Check during the draw. A temporary downgrade can be undone before
+      // the next animation callback, even though it was visible on screen.
+      if (canvas.width !== width || canvas.height !== height) check.downgrade ??= 'resolution'
+      if (!renderer.shadowMap.enabled) check.downgrade ??= 'shadows'
+      for (const [part,geometry,count] of meshes) {
+        if (!part.visible || part.geometry !== geometry || geometry.drawRange.count !== count) {
+          check.downgrade ??= part.name || part.uuid
+          break
+        }
+      }
       if (model.lidOpen) check.frames.push(model.lidProgress)
       if (model.lidProgress === 1) scene.onAfterRender = after
     }
   })
   await page.locator('#lid').click()
-  await page.waitForFunction(() => window.lidCheck.frames.at(-1) === 1,null,{timeout:120000})
+  await page.waitForFunction(() => window.lidCheck.frames.at(-1) === 1,null,{timeout:300000})
   const lidCheck = await page.evaluate(() => window.lidCheck)
+  assert.equal(lidCheck.lazy,true)
   assert.equal(lidCheck.seated,true)
+  assert.equal(lidCheck.downgrade,undefined)
   assert.ok(lidCheck.frames.length >= 20)
   assert.ok(lidCheck.frames.every((v,i,frames) => {
     const change = v-(frames[i-1] ?? 0)
@@ -417,6 +439,23 @@ try {
   assert.deepEqual(await boards(), installed)
   await page.locator('#lid').click()
   await page.locator('#lid[aria-expanded=false]').waitFor()
+  // Re-open the existing assembly with reduced motion. No parts should
+  // remain in the scene while closed, or require a second GPU warm-up.
+  const cache = await page.evaluate(async () => {
+    const {model} = await import('./viewer.js')
+    const saved = model.cachedInterior
+    const lid = document.querySelector('#lid')
+    const detached = !!saved && !saved.base.parent && !saved.upper.parent
+    lid.click()
+    const reused = model.interior === saved && saved?.base.parent === model &&
+      saved.upper.parent === model.lid && model.lidOpen && !model.loading && !lid.ariaBusy
+    await Promise.resolve()
+    Object.defineProperty(navigator,'deviceMemory',{value:2, configurable:true})
+    lid.click()
+    delete navigator.deviceMemory
+    return {detached,reused,released:!model.interior && !model.cachedInterior}
+  })
+  assert.deepEqual(cache,{detached:true,reused:true,released:true})
   await idle()
   assert.deepEqual(await rows(), ['', '', ''])
   await clickControl('power')

@@ -5,7 +5,7 @@ import { box, cylinder, finish, group, label, material, mesh, plate, texture } f
 // The skirt fits the square switch opening. The shoulder rolls into a
 // much rounder fingertip well with a narrow polished lip. Polar sampling
 // keeps the edges continuous where the side changes into a corner.
-export function keyShape(moving = false) {
+function keyShape() {
   const pos = [], uv = [], color = [], faces = []
   // Half width, superellipse exponent, height at the axis, ambient shading.
   const rings = [
@@ -15,17 +15,16 @@ export function keyShape(moving = false) {
     [7.45,3.45,10.87,1],[7.29,3.28,11.01,1],[7.14,3.18,11.09,1],
     [6.99,3.12,11.115,1],[6.82,3.08,11.1,1]
   ]
-  const count = moving ? 16 : 64
+  const count = 64
   const dish = r => 10.39 + .0146*r*r
   // The shallow well needs fewer radial samples than the rolled lip.
   for (const r of [6.58,5.1,3.55,1.95,.38]) {
     rings.push([r,2+1.05*r/6.6,dish(r),1])
   }
-  // Retain the dish, legends and shoulder during lid travel. The keyboard
-  // then occupies only a small part of the overview camera.
-  const sections = moving ? [0,3,6,11,14,18].map(i => rings[i]) : rings
-  for (const [s,exponent,h,shade] of sections) {
+  for (const [s,exponent,h,shade] of rings) {
     const start = pos.length/3
+    // Neighbouring keys occlude the skirts but leave the legends exposed.
+    const light = shade**1.8
     for (let i = 0; i < count; i++) {
       const angle = i*Math.PI*2/count
       const a = Math.cos(angle), b = Math.sin(angle)
@@ -35,7 +34,7 @@ export function keyShape(moving = false) {
       const crown = Math.max(0,Math.min(1,(h-8)/2.3))*(dish(r)-dish(s))
       pos.push(x,y*.97,h+crown)
       uv.push(.5+x/15.4,.5+y/15.4)
-      color.push(shade,shade,shade)
+      color.push(light,light,light)
       if (start) {
         const j = start+i, k = start+(i+1)%count
         faces.push(j-count,k-count,k, j-count,k,j)

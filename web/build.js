@@ -10,6 +10,7 @@ await mkdir('dist')
 for (const name of ['index.html', 'style.css', 'worker.js', 'simulator.js', 'wasm.js', 'app.js', 'flow.js', 'flow.css', 'pace.js', 'frequency-scale.js', 'sheet-view.js', 'registers.js', 'icon.svg', 'cc.svg', 'notices.txt']) {
   await copyFile(name, 'dist/' + name)
 }
+await copyFile('../model/memory-policy.js','dist/memory-policy.js')
 // Serve ordinary SVG so the browser can open and zoom each sheet directly.
 await mkdir('dist/charts')
 for (const name of await readdir('charts')) {

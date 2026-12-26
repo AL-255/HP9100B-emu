@@ -43,6 +43,22 @@ export function etchedFinish(board,map) {
   board.bumpScale = .000067
 }
 
+// A dark contact edge falls away into a soft penumbra. Fill all bodies
+// in one path per band so overlapping shadows in a crowded row don't
+// repeatedly darken the same copper. Distances are in board millimetres.
+export function contactShadows(ctx,footprints) {
+  ctx.save()
+  ctx.fillStyle = '#0c100e'
+  for (const [spread,opacity] of [[0,.32],[.3,.27],[.62,.22],[.96,.17],
+                                 [1.3,.13],[1.65,.09],[2,.05],[2.36,.025]]) {
+    ctx.globalAlpha = opacity
+    ctx.beginPath()
+    footprints(spread)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
 // Model the laminate and connector tongue together. Both sides, plus a
 // strip of exposed glass at the sawn edge, share one sRGB texture.
 function substrate(card,id,panels,pads,traces,shadows,printing,outline) {
@@ -97,7 +113,12 @@ function substrate(card,id,panels,pads,traces,shadows,printing,outline) {
         ctx.fill()
       }
       if (!back) {
-        // Soft ambient shadows immediately under the component bodies.
+        contactShadows(ctx,spread => {
+          for (const [x,y,rx,ry,a=0] of shadows) {
+            ctx.moveTo(x+.18,y-.33)
+            ctx.ellipse(x+.18,y-.33,rx+spread,ry+spread,a,0,2*Math.PI)
+          }
+        })
         ctx.fillStyle = '#f5d48a'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
@@ -109,15 +130,6 @@ function substrate(card,id,panels,pads,traces,shadows,printing,outline) {
           ctx.font='bold '+size+'px sans-serif'
           ctx.fillText(text,0,0)
           ctx.restore()
-        }
-        ctx.fillStyle = '#10160f'
-        for (const [x,y,rx,ry,a=0] of shadows) {
-          for (let i=0;i<6;i++) {
-            ctx.globalAlpha = .31-i*.05
-            ctx.beginPath()
-            ctx.ellipse(x+.18,y-.33,rx+i*.38,ry+i*.38,a,0,2*Math.PI)
-            ctx.fill()
-          }
         }
       }
       ctx.restore()

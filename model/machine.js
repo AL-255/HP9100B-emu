@@ -4,6 +4,7 @@ import { addBase } from './base.js'
 import { addKeyboard } from './keyboard.js'
 import { addDisplay } from './display.js'
 import { group } from './parts.js'
+import { canRetain } from './memory-policy.js'
 
 const lidAngle = -THREE.MathUtils.degToRad(86)
 const lidSeconds = 1.05
@@ -27,6 +28,7 @@ export class HP9100B extends THREE.Group {
     this.hinge = group(this,'Lid hinge',0,34,-243.05)
     const lid = this.lid = group(this.hinge,'Upper assembly',0,-34,243.05)
     this.interior = null
+    this.cachedInterior = null
     this.prepareInterior = prepareInterior
     this.loading = null
     this.lidOpen = false
@@ -48,6 +50,12 @@ export class HP9100B extends THREE.Group {
       this.crt.power(false,this.rows,true)
       if (this.settings.power) this.setControl('power',false)
       else this.dispatchEvent({type:'display'})
+      if (this.cachedInterior) {
+        this.interior = this.cachedInterior
+        this.cachedInterior = null
+        this.add(this.interior.base)
+        this.lid.add(this.interior.upper)
+      }
     }
     if (open && !this.interior) {
       // Keep the hinge seated until the viewer has also finished uploading
@@ -80,8 +88,20 @@ export class HP9100B extends THREE.Group {
   }
 
   unloadInterior() {
-    this.interior?.dispose()
+    if (!this.interior) return
+    // Detached branches keep their GPU buffers but cost no closed-case
+    // draws, ray intersections or extra nodes in a closed GLB export.
+    if (canRetain()) {
+      this.interior.base.removeFromParent()
+      this.interior.upper.removeFromParent()
+      this.cachedInterior = this.interior
+    } else this.interior.dispose()
     this.interior = null
+  }
+
+  releaseCachedInterior() {
+    this.cachedInterior?.dispose()
+    this.cachedInterior = null
   }
 
   animationClips() {

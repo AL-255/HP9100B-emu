@@ -57,7 +57,7 @@ function laminate(gate) {
           }
         }
         for(const x of slots) for(const z of banks) {
-          ctx.fillStyle='#17121892'
+          ctx.fillStyle='#171218b8'
           ctx.fillRect(x-5.3,z-39,10.6,78)
         }
       }
@@ -70,7 +70,7 @@ function laminate(gate) {
       sites((x,z,r,occupied)=>{
         if(occupied && !back) {
           const w=r?3.5:2.25
-          ctx.fillStyle='#0f09099c'
+          ctx.fillStyle='#0f0909bd'
           ctx.fillRect(x-w,z-1.02,w*2,2.48)
           ctx.fillRect(x-halfLead,z+.13,halfLead*2,.48)
         }

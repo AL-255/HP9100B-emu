@@ -4,7 +4,7 @@ import { addTube } from './tube.js'
 import { addChassis } from './chassis.js'
 import { addReader } from './reader.js'
 
-// Everything in these two branches belongs to one opening of the machine.
+// These two branches can be detached and reused together across openings.
 // Shared rows of components and maps must be disposed just once.
 function release(...roots) {
   const resources = new Set()

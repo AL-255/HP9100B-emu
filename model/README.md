@@ -12,7 +12,9 @@ Choose **Open lid** to switch the machine off, blank the display immediately and
 
 All 12 B-series cards (B1–B6, B8, B9 and B11–B14) stay installed, including the ROM stack beneath the motherboard. Drag to orbit the assembled machine. Scroll or pinch to zoom.
 
-The viewer starts with the exterior only. **Open lid** shows **Loading…** while the viewer builds the electronics, compiles shaders and uploads the meshes and textures. The lid stays seated until the GPU finishes. During travel the viewer uses simpler keycaps and omits fine components and shadows. The full detail returns when the hinge stops. **Close lid** releases the electronics once the lid seats. The offline HTML embeds the code for these parts so it can run without a network connection.
+The viewer starts with the exterior only. **Open lid** shows **Loading…** while the viewer builds the electronics, compiles shaders and uploads the meshes and textures. The lid stays seated until the GPU finishes. The viewer uses the same geometry, shadows and resolution throughout opening and closing. Ambient occlusion around keys, recessed panels and board components is baked into the model.
+
+Once the lid seats, the viewer detaches the electronics from the scene. When memory permits, reopening reuses the same assembly and GPU resources. A closed GLB export contains only the exterior. The offline HTML embeds the code for these parts so it can run without a network connection.
 
 The casing, dished keycaps, key travel and opening angle are visual estimates. Some boards are compressed to fit the chassis. The traces follow visible copper on the photographed faces. Component placement and obscured areas remain approximate. The model omits undocumented rear traces and internal routing. It has no electrically verified PCB layout. The underside is a plain panel with four rubber feet. The optional printer and external cables are omitted. The standalone viewer starts with sample CRT readings and has no arithmetic or magnetic card simulation.
 

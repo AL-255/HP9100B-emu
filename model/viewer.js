@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { HP9100B } from './machine.js'
-import { keyShape } from './keyboard.js'
 import { texture } from './parts.js'
 
 const canvas = document.querySelector('#machine')
@@ -45,7 +44,7 @@ scene.add(key,rim,fill,new THREE.HemisphereLight(0xfffefd,0xd6d1ca,.43))
 
 const shadow = texture(1024,1024, ctx => {
   ctx.fillStyle = '#23201c'
-  for (const [radius,alpha,x,y] of [[65,.27,24,-25],[20,.42,6,-4],[6,.3,0,0]]) {
+  for (const [radius,alpha,x,y] of [[65,.32,24,-25],[20,.54,6,-4],[6,.46,0,0]]) {
     ctx.filter = 'blur('+radius+'px)'
     ctx.globalAlpha = alpha
     ctx.beginPath()
@@ -60,6 +59,8 @@ scene.add(floor)
 
 export const model = new HP9100B(prepareInterior)
 scene.add(model)
+addEventListener('memorypressure',() => model.releaseCachedInterior())
+canvas.addEventListener('webglcontextlost',() => model.releaseCachedInterior())
 if (!document.querySelector('#registers')) model.setDisplay('6.666666666 -01','1.732050807  00','3.141592653  00')
 
 // A fixed 15 mm near plane wastes most of a 24-bit depth buffer when
@@ -98,69 +99,29 @@ async function waitForGPU() {
 }
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-const caps = [...model.controls.values()].filter(({part}) => part.parent.name === 'Keyboard' && part.userData.kind === 'button')
-const detailedKey = caps[0].part.geometry
-const movingKey = keyShape(true)
-let stillRatio = 1
 let preparing = false
 
-// The full assembly has millions of triangles in windings, solder joints
-// and leads. Render the smaller components only after the camera settles.
-// Changes last for one draw so picking and GLB export always see the model.
-function renderScene(moving, interior = model.interior) {
+function renderScene() {
   fitDepth()
-  const ratio = moving ? Math.min(stillRatio,interior.motionRatio) : stillRatio
-  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
-  if (!moving) return renderer.render(scene,camera)
-  try {
-    for (const part of interior.details) part.visible = false
-    for (const {part} of caps) part.geometry = movingKey
-    renderer.shadowMap.enabled = false
-    renderer.render(scene,camera)
-  } finally {
-    renderer.shadowMap.enabled = true
-    for (const {part} of caps) part.geometry = detailedKey
-    for (const part of interior.details) part.visible = true
-  }
+  renderer.render(scene,camera)
 }
 
 async function prepareInterior(interior) {
   preparing = true
+  const culled = []
   try {
-    // The user may have zoomed in on a key. Prepare every new mesh even
-    // if it lies outside the current camera frustum.
-    const culled = []
-    const ranges = new Map()
-    interior.details = []
-    for (const root of [interior.base,interior.upper]) root.traverse(part => {
-      if (!part.isMesh || !part.visible) return
-      if (part.frustumCulled) culled.push(part)
-      const shape = part.geometry
-      ranges.set(shape,shape.drawRange.count)
-      if (!shape.boundingSphere) shape.computeBoundingSphere()
-      if (shape.boundingSphere.radius < 5) interior.details.push(part)
+    // Warm the same geometry, materials and shadows used for every frame
+    // of travel. The closed case hides the electronics during this draw.
+    // Include meshes outside the view even if the user zoomed in on a key.
+    for (const root of [interior.base,interior.upper]) root.traverseVisible(part => {
+      if (part.isMesh && part.frustumCulled) culled.push(part)
     })
     await renderer.compileAsync(scene,camera)
-    // The driver uploads the complete attribute arrays even for a single
-    // triangle. Avoid rasterizing millions of hidden faces during warm-up.
-    for (const shape of ranges.keys()) shape.drawRange.count = 3
     for (const part of culled) part.frustumCulled = false
-    try {
-      renderScene(false)
-    } finally {
-      for (const [shape,count] of ranges) shape.drawRange.count = count
-      for (const part of culled) part.frustumCulled = true
-    }
+    renderScene()
     await waitForGPU()
-    interior.motionRatio = 1
-    if (!reducedMotion.matches) {
-      // Warm the moving shader variants while the hinge is still closed.
-      const start = performance.now()
-      renderScene(true,interior)
-      await waitForGPU()
-      if (performance.now()-start > 80) interior.motionRatio = .65
-    }
   } finally {
+    for (const part of culled) part.frustumCulled = true
     preparing = false
     last = 0
   }
@@ -193,7 +154,7 @@ function invalidate() {
     pending = false
     last = more ? now : 0
     if (more) invalidate()
-    renderScene(model.lidProgress !== Number(model.lidOpen))
+    renderScene()
   })
 }
 orbit.addEventListener('change',invalidate)
@@ -215,7 +176,7 @@ const lidButton = document.querySelector('#lid')
 lidButton.onclick = async () => {
   lidButton.disabled = true
   try {
-    if (!model.lidOpen && !model.interior) {
+    if (!model.lidOpen && !model.interior && !model.cachedInterior) {
       lidButton.setAttribute('aria-busy','true')
       lidButton.querySelector('span').textContent = 'Loading…'
       document.querySelector('#save').disabled = true
@@ -280,8 +241,7 @@ function resize() {
   const width = canvas.clientWidth, height = canvas.clientHeight
   if (!width || !height) return
   const budget = Math.sqrt(4_000_000/(width*height))
-  stillRatio = Math.max(1,Math.min(2,budget))
-  renderer.setPixelRatio(stillRatio)
+  renderer.setPixelRatio(Math.max(1,Math.min(2,budget)))
   renderer.setSize(width,height,false)
   camera.aspect = width/height
   camera.updateProjectionMatrix()

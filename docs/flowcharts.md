@@ -55,7 +55,7 @@ temporarily hold a counter, vector or constant pointer.
 
 The browser loads [two WebAssembly modules](../web/wasm/). The worker owns
 the CPU. Each visible pane gets its own instance of the same compiled
-renderer. Closing Flow Chart releases both instances. The browser forwards
+renderer. The browser forwards
 controls and timestamps, fetches the required drawings and copies the
 finished RGBA buffers to the canvases.
 
@@ -68,6 +68,20 @@ a page change. The [compositor](../web/wasm/renderer.c) caches stationary
 backgrounds and draws the route, marker, shadows and local feathering.
 At large magnifications the live view has a finite resolution. Select a
 sheet number to open the full SVG, or **All sheets** to inspect the PDF.
+
+The viewer fetches sheets only as needed. Closing the panel or switching
+phone tabs stops drawing and clears the marker. Reopening can reuse the
+renderer and its two decoded slots. The tab also keeps visited compressed
+sheets, about 11 MiB for all 18, so an older sheet can be decoded again
+without a network request.
+
+The [memory policy](../model/memory-policy.js) is shared with the lid.
+If a browser reports less than 4 GB of device memory, less than 256 MiB
+of JavaScript heap headroom, or a previously discarded tab, the viewer
+releases hidden renderers and limits compressed data to the three most
+recent sheets. When memory estimates are unavailable, the viewer uses
+the normal bounded cache. A memory pressure event clears inactive caches
+in browsers that provide one.
 
 ## Following the arrows
 

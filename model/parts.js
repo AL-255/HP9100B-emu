@@ -93,20 +93,30 @@ export function finish(part, w, h, holes = []) {
   }
   part.material.map = texture(w*4,h*4,(ctx,width,height) => {
     const gradient = ctx.createLinearGradient(0,0,0,height)
-    gradient.addColorStop(0,'#666')
+    gradient.addColorStop(0,'#525252')
     gradient.addColorStop(.22,'#eee')
     gradient.addColorStop(.85,'#fff')
-    gradient.addColorStop(1,'#bbb')
+    gradient.addColorStop(1,'#999')
     ctx.fillStyle = gradient
     ctx.fillRect(0,0,width,height)
-    ctx.shadowColor = '#000b'
-    ctx.shadowBlur = 18
-    ctx.fillStyle = '#393939'
+    ctx.shadowColor = '#000e'
+    ctx.shadowBlur = 24
+    ctx.fillStyle = '#282828'
     for (const [x,y,a,b,r] of holes) {
       ctx.beginPath()
       ctx.roundRect(width/2+4*x-2*a,height/2-4*y-2*b,a*4,b*4,r*4)
       ctx.fill()
     }
+    // The outer rim blocks light from the sides of the recess as well.
+    const rim = ctx.createLinearGradient(0,0,width,0)
+    const edge = 32/width
+    rim.addColorStop(0,'#0007')
+    rim.addColorStop(edge,'#0000')
+    rim.addColorStop(1-edge,'#0000')
+    rim.addColorStop(1,'#0007')
+    ctx.shadowColor = 'transparent'
+    ctx.fillStyle = rim
+    ctx.fillRect(0,0,width,height)
     const grain = ctx.getImageData(0,0,width,height)
     const pixels = grain.data
     let seed = 1024
@@ -116,6 +126,10 @@ export function finish(part, w, h, holes = []) {
     }
     ctx.putImageData(grain,0,0)
   })
+  // The finish is grayscale. Its red channel also attenuates ambient
+  // reflections around each cutout without a second texture or render pass.
+  part.material.aoMap = part.material.map
+  part.material.aoMapIntensity = .85
 }
 
 // Join equally sampled section curves. Keep vertices shared across the sweep

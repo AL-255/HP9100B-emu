@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { box, group, label, material, mesh, texture } from './parts.js'
-import { drawLaminate, etchedFinish } from './pcb.js'
+import { contactShadows, drawLaminate, etchedFinish } from './pcb.js'
 
 // All card dimensions are millimetres. Correct perspective separately on
 // each reference, leaving the lower card-edge connectors at local Y = 0.
@@ -506,24 +506,19 @@ function laminate(part,driver,pads,shadows,vias) {
       ctx.fill()
     }
     if (back) { ctx.restore(); continue }
-    ctx.fillStyle='#0e1121'
-    // Bake a compact contact shadow plus a wider offset penumbra. It also
-    // stays present when the card is pulled out, or exported without lights.
-    for (const [x,y,w,h,lift=1,angle=0] of shadows) {
-      ctx.save()
-      ctx.translate(x,y)
-      ctx.rotate(angle)
-      for(let i=0;i<5;i++) {
-        const spread = .28*i*Math.sqrt(lift)
-        const a=w+spread, b=h+spread
-        ctx.globalAlpha=.24-.045*i
-        ctx.beginPath()
+    // The high capacitor rows and core plane cast a broader penumbra
+    // than the low axial components alongside them.
+    contactShadows(ctx,spread => {
+      for (const [x,y,w,h,lift=1,angle=0] of shadows) {
+        const margin = spread*.7*Math.sqrt(lift)
+        const a=w+margin, b=h+margin
+        ctx.save()
+        ctx.translate(x,y)
+        ctx.rotate(angle)
         ctx.roundRect(.29*lift-a,-.53*lift-b,2*a,2*b,Math.min(a,b,3.2))
-        ctx.fill()
+        ctx.restore()
       }
-      ctx.restore()
-    }
-    ctx.globalAlpha=1
+    })
     const x=driver?201:4, y=driver?109:97
     ctx.translate(x,y)
     ctx.scale(1,-1)

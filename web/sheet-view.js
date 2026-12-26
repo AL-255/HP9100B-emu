@@ -1,22 +1,34 @@
 // Browser bindings for one WebAssembly canvas. The renderer owns the sheet
 // cache, projection, animation timeline, strokes and final RGBA pixels.
+import {canRetain} from './memory-policy.js'
+
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const two = n => String(n).padStart(2,'0')
 const files = new Map()
 
+// The full set of compressed drawings is about 11 MiB. Fetch only the
+// sheets we visit. On smaller devices keep the three most recent requests.
+window.addEventListener('memorypressure', () => files.clear())
+
+function trimFiles() {
+  while (files.size > 3) files.delete(files.keys().next().value)
+}
+
 function load(sheet) {
-  if (!files.has(sheet)) {
-    const request = fetch('./charts/'+two(sheet)+'.bin').then(async response => {
+  let request = files.get(sheet)
+  if (request) files.delete(sheet)
+  else {
+    request = fetch('./charts/'+two(sheet)+'.bin').then(async response => {
       if (!response.ok) throw new Error('Missing sheet '+sheet)
       return new Uint8Array(await response.arrayBuffer())
     }).catch(error => {
-      files.delete(sheet)
+      if (files.get(sheet) === request) files.delete(sheet)
       throw error
     })
-    files.set(sheet, request)
-    if (files.size > 5) files.delete(files.keys().next().value)
   }
-  return files.get(sheet)
+  files.set(sheet, request)
+  if (!canRetain()) trimFiles()
+  return request
 }
 
 // A main address has separate primary and secondary octal fields. The
@@ -38,6 +50,14 @@ export function chart(level, panel) {
   const heading = pane.querySelector('b')
   let current, requested, zoom = 1, zoomFrame, animation, timer
   let renderer, pixels, slots = []
+
+  function release() {
+    renderer = null
+    slots = []
+  }
+  window.addEventListener('memorypressure', () => {
+    if (pane.hidden) release()
+  })
 
   function pageNumber(module, key) {
     renderer ??= new WebAssembly.Instance(module).exports
@@ -125,11 +145,19 @@ export function chart(level, panel) {
   new ResizeObserver(redraw).observe(cloud)
 
   function clear() {
-    if (pane.hidden && !renderer) return
+    if (pane.hidden) return
     stop()
+    cancelAnimationFrame(zoomFrame)
+    zoomFrame = null
+    clearTimeout(requested?.delay)
     pane.hidden = true
-    current = requested = pixels = renderer = null
-    slots = []
+    current = requested = pixels = null
+    // Retain the two decoded pages, but never animate from stale state
+    // when this pane is shown again.
+    if (!canRetain()) {
+      release()
+      trimFiles()
+    }
     canvas.width = 0
     loading.hidden = true
     delete cloud.dataset.state
@@ -143,6 +171,7 @@ export function chart(level, panel) {
     if (current?.id === id && selected === current.selected && !requested && !loop) return
     pane.hidden = false
     heading.textContent = address(key)
+    clearTimeout(requested?.delay)
     const request = requested = {}
     if (sheet !== current?.sheet || current.selected !== selected) {
       for (const anchor of selected ? [link, document.querySelector('#sheet')] : [link]) {
@@ -151,7 +180,6 @@ export function chart(level, panel) {
       }
       if (selected) document.querySelector('#book').href = './charts/HP9100B-flowcharts.pdf#page='+sheet
     }
-    let delayed
     try {
       if (current?.id === id && !loop) {
         current.selected = selected
@@ -160,7 +188,7 @@ export function chart(level, panel) {
       }
       let slot = slots.indexOf(sheet)
       if (slot < 0) {
-        delayed = setTimeout(() => {
+        request.delay = setTimeout(() => {
           if (request !== requested) return
           loading.textContent = 'Loading drawing…'
           loading.hidden = false
@@ -168,7 +196,10 @@ export function chart(level, panel) {
         const data = await load(sheet)
         if (request !== requested) return
         slot = current?.slot === 0 ? 1 : 0
-        if (data.length > renderer.sheet_capacity()) throw new Error('Oversized sheet '+sheet)
+        if (data.length > renderer.sheet_capacity()) {
+          files.delete(sheet)
+          throw new Error('Oversized sheet '+sheet)
+        }
         new Uint8Array(renderer.memory.buffer,renderer.sheet_input(),data.length).set(data)
         if (!renderer.sheet_load(slot,data.length)) {
           files.delete(sheet)
@@ -192,7 +223,7 @@ export function chart(level, panel) {
       throw error
     } finally {
       if (request === requested) requested = null
-      clearTimeout(delayed)
+      clearTimeout(request.delay)
     }
   }
   return {focus, clear, redraw, pageNumber}

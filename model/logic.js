@@ -5,7 +5,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { group, material, mesh, texture } from './parts.js'
-import { drawLaminate, etchedFinish } from './pcb.js'
+import { contactShadows, drawLaminate, etchedFinish } from './pcb.js'
 
 const V = THREE.Vector3
 const Y = new V(0,1,0)
@@ -352,17 +352,17 @@ export class LogicCard {
       }
     }
     if(!mask && !back) {
-      for(const [x,y,w,h,rect] of this.shadows) {
-        const [u,v]=xy(x,y)
-        for(let i=0;i<4;i++) {
-          ctx.fillStyle='rgba(10,8,0,'+(.26-.047*i)+')'
-          ctx.beginPath()
-          const rx=w+.47*i, ry=h+.45*i
-          if(rect) ctx.roundRect(u+.37-rx,v+.45-ry,2*rx,2*ry,.7+i*.43)
-          else ctx.ellipse(u+.37,v+.45,rx,ry,0,0,Math.PI*2)
-          ctx.fill()
+      contactShadows(ctx,spread => {
+        for(const [x,y,w,h,rect] of this.shadows) {
+          const [u,v]=xy(x,y)
+          const rx=w+spread*.85, ry=h+spread*.85
+          if(rect) ctx.roundRect(u+.37-rx,v+.45-ry,2*rx,2*ry,.7+spread*.8)
+          else {
+            ctx.moveTo(u+.37,v+.45)
+            ctx.ellipse(u+.37,v+.45,rx,ry,0,0,Math.PI*2)
+          }
         }
-      }
+      })
     }
     ctx.fillStyle=conductor
     for(const [text,x,y,size,angle=0] of back?this.backLabels:this.labels){

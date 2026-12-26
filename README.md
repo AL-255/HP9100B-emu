@@ -34,8 +34,15 @@ rounding is approximate. The card reader and printer are unavailable.
 To explore the hardware, choose **Open lid**, then **Inside**. Drag to
 orbit the assembled chassis, or zoom in to see the boards in place. Opening
 the lid switches off power. The lid stays closed while the viewer prepares
-the electronics and uploads them to the GPU. Close it and flip the power
-switch to resume.
+the electronics and uploads them to the GPU. The full assembly stays visible
+as the lid moves. Close it and flip the power switch to resume.
+
+The browser loads the interior and flowchart drawings on first use. When
+memory permits, the tab keeps the assembled interior and visited sheets
+for quick reopening. On devices reporting less than 4 GB of memory or
+little available JavaScript heap space, it releases the closed interior
+and hidden drawing buffers and keeps only three compressed sheets.
+
 The component layout is illustrative. See the [3D model](model/) for the
 standalone viewer and the [board notes](docs/schematics.md) for the wiring
 used by the emulator.
