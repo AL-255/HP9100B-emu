@@ -154,9 +154,6 @@ export function addCase(root) {
   const paint = material(0xe3e0d4,.74)
   paint.name = 'Painted cast aluminium'
   paint.normalMap = grainNormal(256,.052)
-  // Both sides are visible when open. Cast from the back faces so the
-  // lit shoulder and wall can receive shadows without shading themselves.
-  paint.shadowSide = THREE.BackSide
   const {rows,bevel,sill,turn,crest,slots} = castProfile()
   const span = row => across(row[0])
   loft(shell,paint,rows.slice(0,bevel+2).map(span))

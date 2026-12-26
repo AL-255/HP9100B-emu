@@ -56,9 +56,12 @@ key.castShadow = true
 key.shadow.mapSize.set(2048,2048)
 Object.assign(key.shadow.camera,{left:-.49,right:.49,top:.73,bottom:-.36,near:.32,far:2.2})
 key.shadow.camera.updateProjectionMatrix()
-key.shadow.radius = 3
+// At this scale the two-texel filter spans about 1 mm from its centre.
+// Offset the lookup along the normal so the rolled edge does not shadow
+// itself. Both faces of the thin casting must still block the studio light.
+key.shadow.radius = 2
 key.shadow.bias = -.00008
-key.shadow.normalBias = .00035
+key.shadow.normalBias = .0012
 const rim = new THREE.DirectionalLight(0xedf2ff,1.04)
 rim.position.set(-.78,.56,-.92)
 // Light the space sheltered by the display hood when the machine is open.
