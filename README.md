@@ -1,3 +1,5 @@
+<img src="web/icon.svg" width="288" alt="HP 9100B programmable calculator">
+
 # HP 9100B firmware emulator
 
 [Open the HP9100B Virtual Museum](https://al-255.github.io/HP9100B-emu/)

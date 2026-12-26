@@ -1,34 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="205 120 835 507" role="img" aria-labelledby="name">
   <title id="name">HP 9100B desktop calculator</title>
+  <style>
+    .mini { display:none }
+    @media (max-width:64px) {
+      .detail { display:none }
+      .mini { display:inline }
+    }
+  </style>
   <defs>
-    <path id="case" d="M5 40Q5 35 12 33L72 13Q77 11 82 14L96 22Q100 24 101 30L105 53L121 70Q124 73 123 80L121 89Q121 93 116 95L51 116Q45 118 40 114L8 86Q5 84 5 79Z"/>
-    <g id="keys" stroke-linecap="round" stroke-width="4.6">
-      <path stroke="#d7ad7a" d="M5 0h1m6 0h1m5 0h1m36 0h1m6 0h1"/>
-      <path stroke="#ffefbf" d="M26 0h1m6 0h1m6 0h1"/>
-      <path stroke="#ac8165" d="M47 0h1"/>
+    <path id="shell" d="M222 325V297Q222 271 237 257L275 218Q294 194 332 188L665 136Q686 133 707 140L820 176Q841 183 849 204L883 279L1007 358Q1023 369 1022 396L1018 423L990 443L985 454L553 606Q533 613 514 597L244 368Q231 357 229 338Z"/>
+    <g id="key">
+      <rect x="-13" y="-5" width="22" height="22" rx="6" fill="#312f2c"/>
+      <rect x="-11" y="-11" width="21" height="21" rx="5" stroke="#4d4941" stroke-width="1.2"/>
+    </g>
+    <g id="three">
+      <use href="#key"/><use href="#key" x="24"/><use href="#key" x="48"/>
+    </g>
+    <g id="bank">
+      <use href="#three"/><use href="#three" y="24"/><use href="#three" y="48"/>
+      <use href="#three" y="72"/><use href="#three" y="96"/>
+    </g>
+    <g id="toggle">
+      <path fill="#262728" d="M-13 5L7 0L16 7L-4 13Z"/>
+      <path d="M-6 7L-8-9L1-11L4 5Z" fill="#d3c5ab" stroke="#363536" stroke-width="3"/>
     </g>
   </defs>
-  <use href="#case" fill="#ede6cd" stroke="#fff9e7" stroke-width="8"/>
-  <g stroke="#182930" stroke-linecap="round" stroke-linejoin="round">
-    <path fill="#adaca2" stroke-width="3" d="M6 38L25 48L32 74L48 95L46 115L6 82Z"/>
-    <path fill="#fff4d4" stroke-width="3" d="M6 37L76 12L100 25L26 49Z"/>
-    <path fill="none" stroke="#c7b798" stroke-width="2.7" d="M22 36l9 4m-2-6 9 4m-2-6 9 4"/>
-    <path fill="#e7d5b1" stroke-width="3" d="M24 48L100 24L105 54L32 77Z"/>
-    <path fill="#152f2b" stroke-width="4" d="M30 51L96 30L99 51L35 71Z"/>
-    <g transform="matrix(1 -.31 .18 1 37 53)" fill="none">
-      <path stroke="#79ffa7" stroke-width="2.9" d="M0 0h15m5 0h7m6 0h4M1 5.5h6m6 0h12m8 0h4M2 11h17m14 0h4"/>
-      <path stroke="#dab473" stroke-width="2" d="M46 0h6m-6 5.5h6m-6 5.5h6"/>
+  <use href="#shell" fill="#9f9e93" stroke="#faf6e8" stroke-width="17" stroke-linejoin="round"/>
+  <!-- Lower casting, front seam and recessed base. -->
+  <path fill="#595952" d="M227 318L536 531L1019 381L1018 423L990 443L985 454L541 609L517 600L242 366Z"/>
+  <path fill="#272b2b" d="M530 547L1019 391L1016 418L537 587Z"/>
+  <path fill="#858278" d="M542 501L1021 356L1018 407L532 570Z"/>
+  <path fill="#b3afa0" d="M228 328L532 571L1017 407L1017 423L534 591L237 356Z"/>
+  <path fill="#303333" d="M232 331L530 559L1016 397L1016 409L532 576Z"/>
+  <path fill="#343634" d="M567 569L628 548L618 561L562 581ZM901 455L976 430L966 443L892 469Z"/>
+  <!-- One broad plane of shade on the left, with a light enamel crown. -->
+  <path fill="#bab9ae" d="M222 325V297Q222 271 237 257L275 218Q294 194 332 188L420 204L451 351L557 484L535 551Z"/>
+  <path fill="#e4e1d2" d="M232 265L278 213Q297 193 332 188L665 136Q686 133 707 140L820 176Q841 183 849 204L883 279L1007 358Q1023 369 1022 396L553 549Q534 557 518 540L398 385L387 292Q383 268 366 266L254 255Q243 254 232 265Z"/>
+  <path fill="#fcf8e9" d="M252 243L283 211Q301 194 334 189L665 137Q685 134 705 141L818 177L432 247Q404 250 388 261L366 252Z"/>
+  <path fill="#d3cfbc" d="M386 264Q397 257 422 253L820 180L751 199L441 261Q417 267 420 286L443 368L546 488L1009 362L1021 389L546 541Q533 546 523 533L405 379Z"/>
+  <!-- Recessed display, reader and the three green register traces. -->
+  <g stroke-linejoin="round">
+    <path fill="#24292b" stroke="#5a5a53" stroke-width="8" d="M426 273Q424 260 445 256L810 185Q827 181 833 195L870 276L452 378Z"/>
+    <path fill="#414143" d="M441 281L822 203L847 257L454 348Z"/>
+    <path fill="#122825" d="M479 278L682 234L699 287L492 334Z"/>
+    <g transform="matrix(1 -.22 .25 1 503 285)" fill="none" stroke="#81ff9a" stroke-linecap="round">
+      <path stroke-width="6" d="M0 0h14m8 0h23m9 0h27m11 0h21m20 0h12M0 15h11m7 0h15m9 0h29m62 0h12M0 30h13m10 0h16m94 0h12"/>
+      <path class="detail" stroke="#c5a373" stroke-width="4" d="M165 0h11m-11 15h11m-11 15h11"/>
     </g>
-    <path fill="#cebea4" stroke-width="3" d="M45 95L123 72L120 91L46 116Z"/>
-    <path fill="#fff3d7" stroke-width="3" d="M31 76L105 53L123 73L46 98Z"/>
-    <g transform="matrix(1 -.313 .74 .83 35 77)">
-      <rect width="68" height="21" rx="2" fill="#433d37" stroke-width="2"/>
-      <use href="#keys" y="4"/>
-      <use href="#keys" y="10.5"/>
-      <use href="#keys" y="17"/>
-    </g>
-    <path fill="none" stroke-width="4" d="M62 101l46-14"/>
-    <path fill="none" stroke="#7c8178" stroke-width="2.6" d="M10 73l29 25"/>
-    <use href="#case" fill="none" stroke-width="4.7"/>
+    <path fill="#171c1c" d="M454 352L849 259L865 276L464 374Z"/>
+    <path fill="#4087ac" d="M461 353L481 348L492 361L472 366Z"/>
+    <path fill="#aa9b80" d="M739 286L839 262L850 267L749 292Z"/>
+    <path class="detail" stroke="#252823" stroke-width="3" d="M758 286L830 268"/>
   </g>
+  <!-- Key centres and deck corners projected from the Overview camera. -->
+  <path fill="#55534f" stroke="#2c3131" stroke-linejoin="round" stroke-width="6" d="M441 370L859 265L979 348L550 483Z"/>
+  <g class="detail">
+    <use href="#toggle" x="506" y="354"/><use href="#toggle" x="614" y="327"/>
+    <use href="#toggle" x="722" y="300"/><use href="#toggle" x="820" y="275"/>
+    <use href="#bank" transform="matrix(1.17 -.30 .74 .73 496 374)" fill="#c5a57e"/>
+    <g transform="matrix(1.05 -.28 .76 .68 607 345)" fill="#fff1ce">
+      <use href="#bank" fill="#827668"/>
+      <use href="#key"/><use href="#key" x="24"/>
+      <use href="#key" y="24"/><use href="#key" x="24" y="24"/>
+      <use href="#key" y="48"/><use href="#key" x="24" y="48"/>
+    </g>
+    <g transform="matrix(.96 -.26 .78 .63 706 320)">
+      <g fill="#827668">
+        <use href="#key"/><use href="#key" y="24"/><use href="#key" y="48"/>
+        <use href="#key" y="72"/><use href="#key" y="96"/>
+      </g>
+      <use href="#bank" x="24" fill="#fff1ce"/>
+    </g>
+    <use href="#bank" transform="matrix(.86 -.24 .8 .57 819 291)" fill="#c5a57e"/>
+    <path fill="#272b29" d="M889 298L902 294L934 316L922 321Z"/>
+    <path stroke="#e0d2b4" stroke-width="6" d="M896 296L927 318"/>
+  </g>
+  <g class="mini">
+    <path fill="#102c28" d="M466 276L748 215L775 279L481 345Z"/>
+    <path stroke="#82ff99" stroke-width="21" d="M497 293L680 253M505 322L630 294"/>
+    <path fill="#cfaf86" d="M477 376L562 354L647 442L559 469ZM800 291L858 276L957 343L888 365Z"/>
+    <path fill="#fff1ce" d="M588 348L656 330L741 412L674 433ZM687 322L775 299L866 374L774 401Z"/>
+    <path stroke="#57524d" stroke-width="10" d="M494 407L899 295M525 441L934 319"/>
+  </g>
+  <use href="#shell" fill="none" stroke="#202c30" stroke-width="8" stroke-linejoin="round"/>
 </svg>
