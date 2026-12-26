@@ -65,6 +65,55 @@ class SteppingTests(unittest.TestCase):
         self.assertNotIn("trail", state["flow"])
         self.assertNotIn("trail", self.send("step", level="main")["flow"])
 
+    def test_worker_batch_limit_survives_reset(self):
+        for invalid in (0, -1, True, 1.5, "100"):
+            with self.assertRaises(ValueError):
+                Controller(max_batch=invalid)
+        self.panel = Controller(max_batch=21)
+        self.send("reset")
+        before = self.send("debug", enabled=True)
+        self.send("step", level="control", count=22, max_batch=999, rejected=True)
+        self.assertEqual(self.send("init"), before)
+        small = self.send("step", level="control", count=20)["flow"]
+        self.assertIn("trail", small)
+        self.assertNotIn("edges", small)
+        large = self.send("step", level="control", count=21)["flow"]
+        self.assertIn("edges", large)
+        self.assertNotIn("trail", large)
+        self.assertNotIn("edges", self.send("init")["flow"])
+
+    def test_large_batches_keep_distinct_edges_in_first_visit_order(self):
+        self.panel = Controller(max_batch=2500)
+        single = Controller()
+        for kind, fields in [("debug", dict(enabled=True)), ("key", dict(id="7"))]:
+            self.send(kind, **fields)
+            last = json.loads(single.dispatch(json.dumps(dict(type=kind, **fields))))
+        # First stop with a read open, then cross a poll and a full display pass.
+        for level, count in [("control", 107), ("main", 2500), ("control", 1000)]:
+            expected = dict(control=[], main=[])
+            command = json.dumps(dict(type="step", level=level))
+            for _ in range(count):
+                start = last["flow"]
+                last = json.loads(single.dispatch(command))
+                end = last["flow"]
+                if level == "control":
+                    edge = [start["control"], end["control"], 0]
+                    if edge not in expected["control"]:
+                        expected["control"].append(edge)
+                if end["control"] == "00":
+                    edge = [start["main"], end["main"], end["branch"]]
+                    if edge not in expected["main"]:
+                        expected["main"].append(edge)
+            result = self.send("step", level=level, count=count)
+            edges = result["flow"].pop("edges")
+            self.assertEqual(edges, expected)
+            self.assertEqual(result, last)
+            if level == "main":
+                self.assertEqual(edges["control"], [])
+                # Different outcomes can rejoin at the very same address.
+                self.assertIn(["0203", "0007", 0], edges["main"])
+                self.assertIn(["0203", "0007", 2], edges["main"])
+
     def test_mixed_batches_match_single_steps_across_keyboard_polls(self):
         for mode in (True, False):
             self.panel = Controller()

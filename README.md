@@ -53,11 +53,12 @@ both the drawing and the step size. Each ROM opens on its full sheet.
 Choose **Local view** for a close-up. Scroll over a drawing or use its
 **−** and **+** buttons to zoom. Each ROM remembers its own zoom.
 
-* **Slow speed** resumes continuous playback. Adjust the delay from
-  1/1200 second (0.833 ms) to 1 second per step. At the fastest setting
-  the emulator runs 20 steps per frame and draws the route once, targeting
-  60 frames per second. Increase the delay or step manually to watch the
-  highlight shrink into a ball, follow the arrows and expand at the next box.
+* **Slow speed** resumes continuous playback. Each time the page loads,
+  the emulator measures the fastest delay your browser can sustain at
+  a target of 60 frames per second. Move the slider left for faster
+  playback or right for delays up to 1 second. At high speed the viewer
+  combines steps and draws the route once per frame. Increase the delay
+  or step manually to watch the ball follow each arrow.
 * **Registers** opens the flip-flop and core memory tables below the sheets.
   The strip shows the eight register groups in octal. The caption above it
   identifies the Main ROM routine, including when a phone shows Control.

@@ -84,3 +84,12 @@ test('a merged frame draws only connectors on the visible sheet and retains indi
   assert.deepEqual(paths,[legs(routes,state('0301'),state('0001'))[1],...legs(routes,state('0001'),state('0001'))])
   assert.deepEqual(framePaths(routes,boxes,state('3212'),[['3110',1]]),legs(routes,state('3212'),state('3110',1)))
 })
+
+test('a compact frame uses explicit sources when repeated edges have been removed', () => {
+  const edges = [['00','42',0],['42','00',0],['42','00',0]]
+  const paths = framePaths(routes,boxes,state('00'),edges,1)
+  assert.deepEqual(paths.at(-1),legs(routes,state('42'),state('00'))[0])
+  const crossed = [['0301','0001',0],['0301','0003',1]]
+  assert.deepEqual(framePaths(routes,boxes,state('0301'),crossed,2),
+                   [legs(routes,state('0301'),state('0001'))[1]])
+})

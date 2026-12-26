@@ -12,6 +12,7 @@ from hp9100b.rom import addr, label
 from hp9100b.rope import ROPE
 
 POLL = addr("0301")
+TRAIL_LIMIT = 20
 # One Base64 character per six-bit cell, with no intermediate bit packing.
 _CORE_ALPHABET = bytes.maketrans(
     bytes(range(64)), b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -48,7 +49,10 @@ def _number(raw, places=None):
 class Controller:
     """Keep the machine in the worker across key presses and switch changes."""
 
-    def __init__(self):
+    def __init__(self, max_batch=TRAIL_LIMIT):
+        if type(max_batch) is not int or max_batch < 1:
+            raise ValueError("Expected a positive integer batch limit.")
+        self._max_batch = max_batch
         self._reset()
 
     def _reset(self):
@@ -152,27 +156,49 @@ class Controller:
             self._checkpoint = None
 
     def _step(self, level, count):
-        if type(count) is not int or not 1 <= count <= 20:
-            raise ValueError("Expected an integer step count from 1 to 20.")
+        if type(count) is not int or not 1 <= count <= self._max_batch:
+            raise ValueError(f"Expected an integer step count from 1 to {self._max_batch}.")
         if not self.stepping or not self.settings["power"]:
             raise ValueError("Switch the calculator on and open Flow Chart first.")
-        trail = dict(control=[], main=[]) if count > 1 else None
+        cpu = self.cpu
+        control_step = level == "control"
+        compact = count > TRAIL_LIMIT
+        if compact:
+            # Keep first-visit order and format each distinct path only once.
+            control_edges, main_edges = {}, {}
+        else:
+            trail = dict(control=[], main=[]) if count > 1 else None
         for i in range(count):
             # A keyboard poll can close a checkpoint partway through a batch.
-            self._save()
+            if self._checkpoint is None:
+                self._save()
+            if compact:
+                source, control = self._main, cpu.control
             self._clock()
-            if level == "main":
-                while self.cpu.control != 0:
+            if control_step:
+                if compact:
+                    control_edges[control, cpu.control] = None
+                elif trail is not None:
+                    trail["control"].append((f"{cpu.control:02o}", 0))
+                if cpu.control != 0:
+                    continue
+                # A later control tick may leave a destructive read open.
+                if i + 1 < count:
+                    self._capture_display()
+            else:
+                while cpu.control != 0:
                     self._clock()
-            if trail is not None:
-                if level == "control":
-                    trail["control"].append((f"{self.cpu.control:02o}", 0))
-                if self.cpu.control == 0:
-                    trail["main"].append((label(self._main), self._branch))
-                    # A later control tick may leave a destructive read open.
-                    if level == "control" and i + 1 < count:
-                        self._capture_display()
-        return trail
+            if compact:
+                main_edges[source, self._main, self._branch] = None
+            elif trail is not None:
+                trail["main"].append((label(self._main), self._branch))
+        if compact:
+            return dict(edges=dict(
+                control=[(f"{a:02o}", f"{b:02o}", 0) for a, b in control_edges],
+                main=[(label(a), label(b), branch) for a, b, branch in main_edges],
+            ))
+        if trail is not None:
+            return dict(trail=trail)
 
     def _finish(self):
         # Leaving the debugger halfway through a read must let the write-back
@@ -219,7 +245,7 @@ class Controller:
         """Handle a JSON request and return a complete panel snapshot."""
         message = ""
         busy = False
-        trail = None
+        paths = None
         try:
             match json.loads(message_json):
                 case {"type": "init"}:
@@ -241,7 +267,7 @@ class Controller:
                     if not enabled:
                         self._finish()
                 case {"type": "step", "level": ("main" | "control") as level} as request:
-                    trail = self._step(level, request.get("count", 1))
+                    paths = self._step(level, request.get("count", 1))
                 case {"type": "finish"}:
                     self._finish()
                 case _:
@@ -255,8 +281,8 @@ class Controller:
         except (KeyError, ValueError) as exc:
             message = str(exc)
         flow = self._flow()
-        if trail is not None:
-            flow["trail"] = trail
+        if paths is not None:
+            flow.update(paths)
         return json.dumps(dict(rows=self._rows(), ticks=self.cpu.ticks,
                                error=self.settings["power"] and self.cpu.error,
                                settings=self.settings, flow=flow, message=message, busy=busy))

@@ -107,6 +107,14 @@ async function start() {
   }
   // Load the viewer and the emulation worker in parallel.
   const worker = new Worker('./worker.js', {type:'module'})
+  // Return each disposable profiling snapshot over a private channel. This
+  // includes browser message delivery without feeding the probe to the UI.
+  const {port1,port2} = new MessageChannel()
+  port1.onmessage = ({data}) => {
+    if (data) port1.postMessage(data.ticks)
+    else port1.close()
+  }
+  worker.postMessage('profile',[port2])
   let initial
   worker.onmessage = ({data}) => { initial = data }
   worker.onerror = () => failed('Unable to start the emulator. Reload the page to try again.')

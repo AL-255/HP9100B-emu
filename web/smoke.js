@@ -144,11 +144,21 @@ try {
   await page.locator('#bank').selectOption('24')
   assert.equal(await page.locator('#cells td').count(), 256)
   assert.equal(await page.locator('#cells tbody th').last().textContent(), '−f')
-  // The fastest setting sends twenty control clocks in one round trip.
-  // Even when those return to the same address the inspector must refresh.
+  // The profiler sets the fastest batch size independently for each ROM.
+  // Even when a batch returns to the same address the inspector must refresh.
   await delay.press('Home')
-  assert.equal(await page.locator('#delay-value').textContent(), '0.833 ms')
-  assert.match(await delay.getAttribute('aria-valuetext'), /1200 steps per second/)
+  const limit = async () => {
+    const label = await delay.getAttribute('aria-valuetext')
+    const [,rate,count] = label.match(/(\d+) steps per second · (\d+) steps per frame/)
+    assert.equal(Number(rate),60*Number(count))
+    return Number(count)
+  }
+  const controlLimit = await limit()
+  assert.ok(controlLimit > 0)
+  await stride.selectOption('main')
+  assert.ok(await limit() > 0)
+  await stride.selectOption('control')
+  assert.equal(await limit(), controlLimit)
   await page.emulateMedia({reducedMotion:'no-preference'})
   const batch = await page.evaluate(() => new Promise(resolve => {
     const target = document.querySelector('#control-cloud')
@@ -169,16 +179,16 @@ try {
     observer.observe(target,{attributeFilter:['data-state']})
     slow.click()
   }))
-  assert.equal(batch.count,20)
+  assert.equal(batch.count,controlLimit)
   assert.equal(batch.paths,1)
-  assert.ok(batch.legs >= 20)
+  assert.ok(batch.legs >= 1)
   assert.equal(batch.control,batch.register)
   await page.emulateMedia({reducedMotion:'reduce'})
   const oneStep = await clocks()
   await page.locator('#next').click()
   await idle()
   assert.equal(await clocks(), oneStep+1)
-  await page.locator('#finish').click()
+  if (await page.locator('#finish').isEnabled()) await page.locator('#finish').click()
   await drawing(3,'0301')
   await drawing(1,'00')
   await page.locator('#close-detail').click()

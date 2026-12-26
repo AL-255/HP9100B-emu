@@ -82,7 +82,7 @@ function chart(level) {
     Object.assign(highlight.style,pose.marker)
     highlight.hidden = false
     if (current && budget && !motion.matches) {
-      stop = paths ? trace(cloud,paths,scale,fixed,FRAME)
+      stop = paths ? trace(cloud,paths,scale,fixed,FRAME,box)
                    : animateStep(highlight,routes,current,target,scale,fixed,budget)
     }
     current = target
@@ -140,7 +140,7 @@ function chart(level) {
       const image = sheet === current?.sheet ? current.image : await loadSheet(sheet)
       if (request !== requested) return
       const paths = current && trail?.length && !motion.matches
-        ? framePaths(routes,positions,current,trail) : null
+        ? framePaths(routes,positions,current,trail,sheet) : null
       place({image,box,key,sheet,selected,branch},routes,budget,paths)
     } catch (error) {
       if (request !== requested) return
@@ -172,6 +172,7 @@ export function connectFlow(send, onPlayback) {
   const poll = $('#key-polling')
   const clocks = $('#clock-state')
   const levels = panel.querySelectorAll('[data-level]')
+  let limits = {control:20,main:20}
   let snapshot, timer, frame, deadline, pace, revision = 0, playing = false
 
   local.onclick = () => {
@@ -187,7 +188,7 @@ export function connectFlow(send, onPlayback) {
   }
 
   function resetPace() {
-    pace = playbackPace(delay.valueAsNumber)
+    pace = playbackPace(delay.valueAsNumber,limits[stride.value])
     deadline = performance.now() + pace.interval
   }
 
@@ -258,7 +259,7 @@ export function connectFlow(send, onPlayback) {
       await Promise.all(Object.entries(charts).map(([name, chart]) => {
         if (!wide.matches && name !== level) return chart.clear()
         // A main box stays latched through all the internal rope clocks.
-        const trail = stepped ? flow.trail?.[name] : null
+        const trail = stepped ? (flow.edges ?? flow.trail)?.[name] : null
         const advances = trail ? trail.length : stepped &&
           (name === 'main' ? flow.control === '00' : command.level === 'control')
         return chart.focus(flow[name], name === level, positions, routes,
@@ -290,14 +291,17 @@ export function connectFlow(send, onPlayback) {
   }
   stride.onchange = () => {
     stride.blur()
+    readDelay()
+    if (playing) resetPace()
     showState()
   }
   function readDelay() {
-    const ms = delayMs(delay.valueAsNumber)
+    const ms = delayMs(delay.valueAsNumber,limits[stride.value])
     const label = describeDelay(ms)
     const rate = +(1000/ms).toFixed(2)
     $('#delay-value').textContent = label
     delay.title = label+' · '+rate+' steps per second'
+    if (delay.valueAsNumber === 0) delay.title += ' · '+limits[stride.value]+' steps per frame'
     delay.setAttribute('aria-valuetext',delay.title)
   }
   delay.oninput = () => {
@@ -313,7 +317,7 @@ export function connectFlow(send, onPlayback) {
   for (const button of levels) {
     button.onclick = () => {
       stride.value = button.dataset.level
-      showState()
+      stride.onchange()
     }
   }
   step.onclick = () => send({type:'step', level:stride.value})
@@ -334,6 +338,7 @@ export function connectFlow(send, onPlayback) {
   })
 
   return (data,command) => {
+    if (data.limits) limits = data.limits
     snapshot = data
     const enabled = Boolean(data.flow)
     if (playing && (!enabled || !data.settings.power || (data.message && !data.busy))) playback(false)

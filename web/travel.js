@@ -124,10 +124,16 @@ export function journey(paths, from, to, scale, fixed, budget) {
 
 // Draw all the connectors traversed on the final sheet as one SVG path.
 // At a sheet boundary only one side of the break belongs to that sheet.
-export function framePaths(routes, positions, from, trail) {
-  const sheet = positions[trail.at(-1)[0]][0]
+export function framePaths(routes, positions, from, trail, sheet = positions[trail.at(-1)[0]][0]) {
   const paths = []
-  for (const [key,branch] of trail) {
+  for (const edge of trail) {
+    // Large batches send each distinct directed edge once. After a loop,
+    // the previous edge's destination may no longer be the next source.
+    if (edge.length === 3) {
+      const key = edge[0], box = positions[key]
+      from = {key,box,sheet:box[0]}
+    }
+    const key = edge.at(-2), branch = edge.at(-1)
     const box = positions[key]
     const to = {key,branch,box,sheet:box[0]}
     if (from.sheet === sheet || to.sheet === sheet) {
@@ -142,9 +148,8 @@ export function framePaths(routes, positions, from, trail) {
 
 // Keep the path in sheet coordinates. Even a whole batch of transitions
 // needs only one transform and one stroke on each visible drawing.
-export function trace(cloud, paths, scale, fixed, duration) {
-  const target = paths.at(-1).at(-1)
-  const [cx,cy] = fixed ? middle : target
+export function trace(cloud, paths, scale, fixed, duration, box) {
+  const [cx,cy] = fixed ? middle : centre(box)
   const ns = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(ns,'svg')
   svg.classList.add('trace')
@@ -161,7 +166,7 @@ export function trace(cloud, paths, scale, fixed, duration) {
 export function animateStep(highlight, routes, from, to, scale, fixed, budget) {
   const paths = legs(routes,from,to)
   const change = from.image !== to.image
-  if (budget < 40) return trace(highlight.parentNode, change ? paths.slice(1) : paths, scale, fixed, budget)
+  if (budget < 40) return trace(highlight.parentNode, change ? paths.slice(1) : paths, scale, fixed, budget,to.box)
   const {marker,cameras,duration,split,gap} = journey(paths,from.box,to.box,scale,fixed,budget)
   const effects = [highlight.animate(marker,duration)]
   if (change) {

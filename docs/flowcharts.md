@@ -95,15 +95,26 @@ Each pane fits the entire page by default. **Local view** returns to the
 last close-up for each ROM.
 
 Each time **Flow Chart** opens, **Slow speed** starts with **Control clock**
-selected and the delay at 1/60 second. Move the slider left to shorten the
-delay to 1/1200 second, or right to lengthen it to 1 second. The two
-ranges use a logarithmic scale for fine control of short delays.
+selected and the delay at 1/60 second. Move the slider left for faster
+playback or right to lengthen the delay to 1 second. The logarithmic
+scale gives more room to short delays.
+
+At page load a separate calculator runs display cycles to measure the
+browser's throughput for control clocks and main instructions independently.
+Each sample includes firmware execution, snapshot encoding and a round
+trip through the worker channel. The profiler increases the batch size,
+then validates the estimate with seven timed batches. It uses the second
+slowest time and budgets 10 ms of each 16.67 ms frame for that work, leaving
+room for drawing and input. The left endpoint uses the measured limit for
+the selected step size. If timing is unavailable the fallback is 20 steps
+per frame. Measurements stay in this tab and leave the live machine untouched.
 
 Above 60 steps per second the worker groups adjacent steps into a single
 frame. At 90 steps per second the frames alternate between one and two
 steps. At 1,200 steps per second each frame covers 20 steps. The worker
 executes every clock in order and returns one snapshot with the route
-taken. The viewer draws the connections on the final visible sheets and
+taken. In larger batches it records each distinct directed connection
+once. The viewer draws the connections on the final visible sheets and
 updates the register tables and CRT once. Changed register values compare
 the two displayed snapshots. **Step** always advances a single control
 clock or main instruction, regardless of the delay.
