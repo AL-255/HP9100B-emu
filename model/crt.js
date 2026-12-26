@@ -50,8 +50,8 @@ function drawRegisters(ctx, rows, fading=false) {
   ctx.save()
   ctx.lineCap = ctx.lineJoin = 'round'
   ctx.strokeStyle = fading ? '#53eb74' : '#83ff99'
-  ctx.shadowColor = fading ? '#38ff59dd' : '#35ff608c'
-  ctx.shadowBlur = fading ? 8 : 4
+  ctx.shadowColor = fading ? '#38ff59dd' : '#35ff60a6'
+  ctx.shadowBlur = fading ? 8 : 5
   ctx.lineWidth = 3
   rows.forEach((marks,row) => {
     for (const [glyph, x] of marks) {
@@ -93,14 +93,16 @@ export function crtDisplay(map, settings) {
       ctx.globalAlpha = tail
       ctx.drawImage(residue.canvas,0,0)
     }
-    if (glow > 0) {
+    // Keep a faint halo around the focused beam after the tube warms up.
+    const bloom = glow + (1-glow)*focus*.25
+    if (bloom > 0) {
       if (needsHalo) {
         halo.clearRect(0,0,512,224)
         halo.filter = 'blur(2.4px)'
         halo.drawImage(scan.canvas,0,0,512,224)
         needsHalo = false
       }
-      ctx.globalAlpha = glow
+      ctx.globalAlpha = bloom
       ctx.drawImage(halo.canvas,0,0,1024,448)
     }
     if (focus > 0) {
