@@ -1,12 +1,12 @@
 import {address, chart} from './sheet-view.js'
 import {compile} from './wasm.js'
 import {showRegisters} from './registers.js'
-import {DEFAULT, delayMs, describeDelay, playbackPace} from './pace.js'
+import {DEFAULT, maxPosition, frequencyAt, describeFrequency, playbackPace} from './pace.js'
 
 const $ = selector => document.querySelector(selector)
 const two = number => String(number).padStart(2, '0')
 const wide = matchMedia('(min-width: 960px)')
-const delay = $('#delay')
+const frequency = $('#frequency')
 const local = $('#local-view')
 const panel = $('#stepper')
 const caption = $('#main-caption')
@@ -25,6 +25,7 @@ export function connectFlow(send, onPlayback) {
   const clocks = $('#clock-state')
   const levels = panel.querySelectorAll('[data-level]')
   let limits = {control:20,main:20}
+  let preferred = DEFAULT, hz
   let snapshot, timer, frame, deadline, pace, revision = 0, playing = false
 
   local.onclick = () => {
@@ -40,7 +41,7 @@ export function connectFlow(send, onPlayback) {
   }
 
   function resetPace() {
-    pace = playbackPace(delay.valueAsNumber,limits[stride.value])
+    pace = playbackPace(hz)
     deadline = performance.now() + pace.interval
   }
 
@@ -143,21 +144,27 @@ export function connectFlow(send, onPlayback) {
   }
   stride.onchange = () => {
     stride.blur()
-    readDelay()
+    setFrequency()
     if (playing) resetPace()
     showState()
   }
-  function readDelay() {
-    const ms = delayMs(delay.valueAsNumber,limits[stride.value])
-    const label = describeDelay(ms)
-    const rate = +(1000/ms).toFixed(2)
-    $('#delay-value').textContent = label
-    delay.title = label+' · '+rate+' steps per second'
-    if (delay.valueAsNumber === 0) delay.title += ' · '+limits[stride.value]+' steps per frame'
-    delay.setAttribute('aria-valuetext',delay.title)
+  function setFrequency() {
+    const limit = limits[stride.value]
+    frequency.max = maxPosition(limit)
+    frequency.value = Math.min(preferred,frequency.max)
+    hz = frequencyAt(frequency.valueAsNumber,limit)
+    const label = describeFrequency(hz)
+    const unit = stride.value === 'main' ? 'Main ROM instruction' : 'control clock'
+    $('#frequency-value').textContent = label
+    frequency.title = label+' · '+Number(hz.toFixed(2))+' '+unit+(hz === 1 ? '' : 's')+' per second'
+    if (frequency.value === frequency.max) frequency.title += ' · '+limit+' steps per frame'
+    frequency.setAttribute('aria-valuetext',frequency.title)
   }
-  delay.oninput = () => {
-    readDelay()
+  frequency.oninput = () => {
+    // Preserve the chosen frequency across ROM changes, or follow the
+    // calibrated maximum of each ROM when pinned to the right edge.
+    preferred = frequency.value === frequency.max ? Infinity : frequency.valueAsNumber
+    setFrequency()
     if (playing) {
       resetPace()
       showState()
@@ -202,8 +209,8 @@ export function connectFlow(send, onPlayback) {
       toggle.setAttribute('aria-pressed', enabled)
       if (enabled) {
         stride.value = 'control'
-        delay.value = DEFAULT
-        readDelay()
+        preferred = DEFAULT
+        setFrequency()
         playback(data.settings.power && !data.message)
       }
       window.dispatchEvent(new Event('resize'))

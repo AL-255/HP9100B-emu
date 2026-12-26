@@ -59,6 +59,8 @@ jobs:
         run: npm ci --prefix web --ignore-scripts
       - name: Install 3D viewer dependencies
         run: npm ci --prefix model --ignore-scripts
+      - name: Check the 3D circuit board routing
+        run: npm --prefix model run test:routing
       - uses: actions/setup-python@v7
         with:
           python-version: '3.14'

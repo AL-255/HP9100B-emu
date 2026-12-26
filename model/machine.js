@@ -12,7 +12,7 @@ const ease = t => t*t*(3-2*t)
 // Neither the geometry nor the key travel depends on emulator state or a
 // particular renderer. Public dimensions are in metres, like the GLB.
 export class HP9100B extends THREE.Group {
-  constructor() {
+  constructor(prepareInterior) {
     super()
     this.name = 'HP 9100B'
     this.scale.setScalar(.001)
@@ -27,6 +27,7 @@ export class HP9100B extends THREE.Group {
     this.hinge = group(this,'Lid hinge',0,34,-243.05)
     const lid = this.lid = group(this.hinge,'Upper assembly',0,-34,243.05)
     this.interior = null
+    this.prepareInterior = prepareInterior
     this.loading = null
     this.lidOpen = false
     this.lidProgress = 0
@@ -38,6 +39,7 @@ export class HP9100B extends THREE.Group {
   setLidOpen(open) {
     open = Boolean(open)
     if (!open) this.loading = null
+    else if (this.loading) return this.loading
     if (this.lidOpen === open) return Promise.resolve()
     // Operate the same switch used by the front panel so the CRT and
     // attached controller see the power change before the hood rises.
@@ -48,12 +50,19 @@ export class HP9100B extends THREE.Group {
       else this.dispatchEvent({type:'display'})
     }
     if (open && !this.interior) {
-      if (this.loading) return this.loading
-      // A close request while the module is in flight cancels construction.
-      const task = import('./interior.js').then(({buildInterior}) => {
+      // Keep the hinge seated until the viewer has also finished uploading
+      // the new meshes. A superseded request cannot open or retain its parts.
+      const task = import('./interior.js').then(async ({buildInterior}) => {
         if (this.loading !== task) return
-        this.interior = buildInterior(this,this.lid)
-        this.moveLid(true)
+        const interior = buildInterior(this,this.lid)
+        try {
+          await this.prepareInterior?.(interior)
+          if (this.loading !== task) return
+          this.interior = interior
+          this.moveLid(true)
+        } finally {
+          if (this.interior !== interior) interior.dispose()
+        }
       }).finally(() => {
         if (this.loading === task) this.loading = null
       })

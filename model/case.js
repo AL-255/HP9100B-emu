@@ -37,8 +37,8 @@ function castProfile() {
   edge(front,32,242,15.5,32,230)
   edge(front,62.4,240.6,15,62.15,228.4)
   edge(front,63.3,240.3,15,62.55,228)
-  edge(front,71.8,234.2,14.3,63.1,221)
-  edge(front,72.65,233,14.2,63.45,219.6)
+  edge(front,71.8,234.2,14.3,63.3,221)
+  edge(front,72.65,233,14.2,63.65,219.6)
   edge(front,73.15,231.5,14.1,64,218)
   const bevel = rows.length-1
   // Roll the perimeter into a recessed seat for the keyboard. The straight
@@ -149,11 +149,13 @@ export function addCase(root) {
   loft(shell,paint,rows.slice(0,bevel+2).map(span))
   const right = rows.slice(bevel+1,sill+1).map(row => row[0])
   const seat = [...right.map(mirror).reverse(),...right]
+  // Drop the front return along the normal of the 1:4 keyboard deck.
+  // A vertical return folds back across the lip in the open rear view.
   const returns = [[0,0],[.36,.12],[.6,.46],[.6,3.2]].map(([inset,depth]) =>
     seat.map(([x,y,z]) => {
       const u = Math.min(1,(Math.abs(x)-175.5)/7.25)
       const v = Math.max(0,(z-203.3)/7.03)
-      return [x-Math.sign(x)*u*inset,y-depth+v*inset/4,z-v*inset]
+      return [x-Math.sign(x)*u*inset,y-depth+v*inset/4,z-v*(inset+depth/4)]
     }))
   loft(shell,paint,returns)
   const shade = material(0x282722,.78)

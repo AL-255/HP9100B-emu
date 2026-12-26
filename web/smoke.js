@@ -122,15 +122,18 @@ try {
   }
   const stride = page.locator('#stride')
   const slow = page.locator('#slow')
-  const delay = page.locator('#delay')
+  const frequency = page.getByRole('slider', {name:'Equivalent Clock Frequency'})
+  const readout = page.locator('#frequency-value')
   const clocks = () => page.locator('#status').evaluate(el => Number(el.title.replace(/\D/g, '')))
   const openFlow = async () => {
     const before = await clocks()
     await page.getByRole('button', {name:'Flow Chart', exact:true}).click()
     await page.waitForFunction(start => Number(document.querySelector('#status').title.replace(/\D/g,'')) >= start+5, before)
     assert.equal(await stride.inputValue(), 'control')
-    assert.equal(await page.locator('#delay-value').textContent(), '0.0167 s')
-    assert.match(await delay.getAttribute('aria-valuetext'), /60 steps per second/)
+    const max = Number(await frequency.getAttribute('max'))
+    assert.equal(Number(await frequency.inputValue()), Math.min(400,max))
+    if (max > 400) assert.equal(await readout.textContent(), '10 kHz')
+    assert.match(await frequency.getAttribute('aria-valuetext'), /control clocks per second/)
     assert.equal(await slow.getAttribute('aria-pressed'), 'true')
     await slow.click()
     await idle()
@@ -154,6 +157,10 @@ try {
     assert.ok(detail.x >= panel.x && detail.x + detail.width <= panel.x + panel.width + 1)
     assert.ok(chart.height > 50 && detail.y >= chart.y + chart.height)
     assert.ok(detail.y + detail.height <= panel.y + panel.height + 1)
+    const title = await page.locator('.pace').getByText('Equivalent Clock Frequency', {exact:true}).boundingBox()
+    const value = await readout.boundingBox()
+    assert.ok(title.x >= panel.x && value.x + value.width <= panel.x + panel.width + 1)
+    assert.ok(title.x + title.width <= value.x || title.y + title.height <= value.y)
   }
   await checkInspector()
   assert.equal(await page.locator('#bit-values tr').count(), 8)
@@ -163,19 +170,20 @@ try {
   assert.equal(await page.locator('#cells tbody th').last().textContent(), '−f')
   // The profiler sets the fastest batch size independently for each ROM.
   // Even when a batch returns to the same address the inspector must refresh.
-  await delay.press('Home')
-  const limit = async () => {
-    const label = await delay.getAttribute('aria-valuetext')
-    const [,rate,count] = label.match(/(\d+) steps per second · (\d+) steps per frame/)
+  await frequency.press('End')
+  const limit = async unit => {
+    const label = await frequency.getAttribute('aria-valuetext')
+    const [,rate,name,count] = label.match(/· (\d+) (.+) per second · (\d+) steps per frame/)
+    assert.equal(name,unit)
     assert.equal(Number(rate),60*Number(count))
     return Number(count)
   }
-  const controlLimit = await limit()
+  const controlLimit = await limit('control clocks')
   assert.ok(controlLimit > 0)
   await stride.selectOption('main')
-  assert.ok(await limit() > 0)
+  assert.ok(await limit('Main ROM instructions') > 0)
   await stride.selectOption('control')
-  assert.equal(await limit(), controlLimit)
+  assert.equal(await limit('control clocks'), controlLimit)
   await page.emulateMedia({reducedMotion:'no-preference'})
   const batch = await page.evaluate(() => new Promise(resolve => {
     const target = document.querySelector('#control-cloud')
@@ -253,12 +261,12 @@ try {
   await drawing(1, '44')
   // Two separate control clocks execute while the same main instruction is active.
   const start = await clocks()
-  await delay.press('End')
-  assert.equal(await page.locator('#delay-value').textContent(), '1.0 s')
+  await frequency.press('Home')
+  assert.equal(await readout.textContent(), '1 Hz')
   await slow.click()
   assert.equal(await slow.getAttribute('aria-pressed'), 'true')
-  await delay.fill('925')
-  assert.equal(await page.locator('#delay-value').textContent(), '0.6 s')
+  await frequency.fill('20')
+  assert.equal(await readout.textContent(), '1.58 Hz')
   assert.ok(await page.locator('#next').isDisabled())
   await drawing(1, '30')
   await drawing(1, '60')
@@ -269,8 +277,8 @@ try {
   assert.ok(await page.locator('#next').isEnabled())
   await page.waitForTimeout(850) // Observe a full playback interval after pausing.
   assert.equal(await clocks(), paused)
-  await delay.fill('400')
-  assert.equal(await page.locator('#delay-value').textContent(), '0.0167 s')
+  await frequency.fill('100')
+  assert.equal(await readout.textContent(), '10 Hz')
   // Observe the first clock after the warning in the browser. Waiting
   // for a later visit to a particular ROM state can outlast the prompt.
   await page.evaluate(() => {
@@ -327,11 +335,42 @@ try {
   await drawing(2, '0001')
   assert.match(await page.locator('#main-caption').textContent(), /Display Routine/)
   await page.emulateMedia({reducedMotion:'reduce'})
-  await delay.fill('967')
+  await frequency.press('Home')
   await local.click()
   await page.locator('#debug').click()
   await page.locator('#stepper').waitFor({state:'hidden'})
+  // The asynchronous preparation includes a GPU fence. Hold it pending
+  // one extra frame and verify the lid stays closed during loading.
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.evaluate(async () => {
+    const {model} = await import('./viewer.js')
+    const prepare = model.prepareInterior
+    const lid = document.querySelector('#lid')
+    const check = window.lidCheck = {frames:[]}
+    model.prepareInterior = async interior => {
+      await prepare(interior)
+      await new Promise(requestAnimationFrame)
+      check.seated = !model.lidOpen && model.lidProgress === 0 && !model.settings.power &&
+        lid.disabled && lid.ariaBusy === 'true' && lid.getAttribute('aria-expanded') === 'false'
+      model.prepareInterior = prepare
+    }
+    const scene = model.parent, after = scene.onAfterRender
+    scene.onAfterRender = function (...args) {
+      after.apply(this,args)
+      if (model.lidOpen) check.frames.push(model.lidProgress)
+      if (model.lidProgress === 1) scene.onAfterRender = after
+    }
+  })
   await page.locator('#lid').click()
+  await page.waitForFunction(() => window.lidCheck.frames.at(-1) === 1,null,{timeout:120000})
+  const lidCheck = await page.evaluate(() => window.lidCheck)
+  assert.equal(lidCheck.seated,true)
+  assert.ok(lidCheck.frames.length >= 20)
+  assert.ok(lidCheck.frames.every((v,i,frames) => {
+    const change = v-(frames[i-1] ?? 0)
+    return change >= 0 && change < .05
+  }))
+  await page.emulateMedia({reducedMotion:'reduce'})
   await page.locator('[data-view=inside]').click({timeout: 90000})
   const boards = () => page.evaluate(async () => {
     const {model} = await import('./viewer.js')

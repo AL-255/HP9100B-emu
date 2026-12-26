@@ -33,14 +33,17 @@ rounding is approximate. The card reader and printer are unavailable.
 
 To explore the hardware, choose **Open lid**, then **Inside**. Drag to
 orbit the assembled chassis, or zoom in to see the boards in place. Opening
-the lid switches off power. Close it and flip the power switch to resume.
+the lid switches off power. The lid stays closed while the viewer prepares
+the electronics and uploads them to the GPU. Close it and flip the power
+switch to resume.
 The component layout is illustrative. See the [3D model](model/) for the
 standalone viewer and the [board notes](docs/schematics.md) for the wiring
 used by the emulator.
 
 ## Follow the flowchart
 
-**Flow Chart** starts continuous playback at 60 control clocks per second.
+**Flow Chart** starts continuous playback at 10 kHz, one control clock every
+100 µs. On slower devices it starts at the measured maximum.
 Choose **Pause**, then click **7**. The machine runs its normal
 released-key display pass, latches the key, and pauses at the keyboard poll
 on sheet 3. Press **Step** or Space twice. With **Control clock** selected
@@ -53,12 +56,13 @@ both the drawing and the step size. Each ROM opens on its full sheet.
 Choose **Local view** for a close-up. Scroll over a drawing or use its
 **−** and **+** buttons to zoom. Each ROM remembers its own zoom.
 
-* **Slow speed** resumes continuous playback. Each time the page loads,
-  the emulator measures the fastest delay your browser can sustain at
-  a target of 60 frames per second. Move the slider left for faster
-  playback or right for delays up to 1 second. At high speed the viewer
-  combines steps and draws the route once per frame. Increase the delay
-  or step manually to watch the ball follow each arrow.
+* **Slow speed** resumes continuous playback. **Equivalent Clock Frequency**
+  ranges from 1 Hz on the left to the fastest rate your browser measures
+  at startup on the right. Equal distances on the slider change the rate
+  by equal factors. The selected step size determines whether it counts
+  control clocks or main instructions. Above 60 Hz the viewer combines
+  steps and draws the route once per frame. Choose a low frequency or
+  step manually to watch the ball follow each arrow.
 * The flip-flop and core memory tables open below the sheets by default.
   Select **Registers** to collapse or reopen them.
   The strip shows the eight register groups in octal. The caption above it

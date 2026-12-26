@@ -96,6 +96,6 @@ function addShelf(model, hood, bezel, black) {
   box(badge,black,60,8,.3,0,0,.32)
   box(badge,material(0x246089),7.6,7.6,.3,-26,0,.46)
   label(badge,'hp',7,7,-26,0,.75,'white',{font:'bold italic 66px serif'})
-  label(badge,'HEWLETT • PACKARD',38,3.8,-2,1.55,.56,'white')
-  label(badge,'9100B    CALCULATOR',38,3.4,-2,-1.75,.56,'white')
+  label(badge,'HEWLETT • PACKARD',38,3.4,-2,1.6,.58,'white')
+  label(badge,'9100B    CALCULATOR',38,3,-2,-1.75,.58,'white')
 }

@@ -1,7 +1,8 @@
-// A frame is also the default step duration. Give sub-frame intervals
-// 40% of the track so they remain selectable even on a phone.
-export const FRAME = 1000/60
-export const DEFAULT = 400
+const FPS = 60
+export const FRAME = 1000/FPS
+// Integer positions put every power of ten on an exact slider tick.
+const DECADE = 100
+export const DEFAULT = 4 * DECADE // 10 kHz, or 100 µs per step
 // Stop probe growth on privacy-rounded timers. This guard is well beyond
 // the number of control clocks that fit into a display refresh.
 export const PROBE_LIMIT = 1 << 24
@@ -28,38 +29,33 @@ export async function profileLimit(sample) {
   return Math.max(1, Math.min(PROBE_LIMIT, Math.floor(count*budget/upper)))
 }
 
-export function delayMs(position, limit=20) {
-  if (position <= DEFAULT) {
-    // Keep the original 1/1200 s setting reachable halfway along the
-    // fast range even when a device can execute thousands per frame.
-    const fast = 1-position/DEFAULT
-    const steps = limit <= 20 ? limit ** fast :
-      fast <= .5 ? 20 ** (2*fast) : 20 * (limit/20) ** (2*fast-1)
-    return 1000/Math.round(60*steps)
-  }
-  const ms = FRAME * 60 ** ((position-DEFAULT)/(1000-DEFAULT))
-  return ms >= 100 ? Math.round(ms/10)*10 : Math.round(ms*10)/10
+export function maxPosition(limit) {
+  return Math.ceil(DECADE * Math.log10(FPS * limit))
 }
 
-export function describeDelay(ms) {
-  if (ms < .001) return parseFloat((ms*1e6).toPrecision(3))+' ns'
-  if (ms < .1) return parseFloat((ms*1000).toPrecision(3))+' µs'
-  if (ms < FRAME) return parseFloat(ms.toFixed(3))+' ms'
-  return (ms/1000).toFixed(4).replace(/0{1,3}$/, '')+' s'
+export function frequencyAt(position, limit) {
+  // Only the final tick needs clipping to the measured batch size.
+  return Math.min(10 ** (position/DECADE), FPS * limit)
 }
 
-// The worker gets one request per display interval. Carry the fractional
-// part in sixtieths, so e.g. 90 steps/s alternates between 1 and 2.
-export function playbackPace(position,limit) {
-  const ms = delayMs(position,limit)
-  const rate = ms < FRAME ? Math.round(1000/ms) : 60
+export function describeFrequency(hz) {
+  const value = Number(hz.toPrecision(3))
+  if (value >= 1e6) return value/1e6+' MHz'
+  if (value >= 1e3) return value/1e3+' kHz'
+  return value+' Hz'
+}
+
+// Below 60 Hz, send a single step at its own deadline. Above 60 Hz,
+// carry the fractional part between frames (10 kHz gives 166, 167, 167).
+export function playbackPace(hz) {
+  const rate = Math.max(FPS,hz)
   let remainder = 0
   return {
-    interval: Math.max(FRAME,ms),
+    interval: Math.max(FRAME,1000/hz),
     nextCount() {
       remainder += rate
-      const count = Math.floor(remainder/60)
-      remainder %= 60
+      const count = Math.floor(remainder/FPS)
+      remainder %= FPS
       return count
     }
   }

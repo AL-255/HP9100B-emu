@@ -113,9 +113,11 @@ Each pane fits the entire page by default. **Local view** returns to the
 last close-up for each ROM.
 
 Each time **Flow Chart** opens, **Slow speed** starts with **Control clock**
-selected and the delay at 1/60 second. Move the slider left for faster
-playback or right to lengthen the delay to 1 second. The logarithmic
-scale gives more room to short delays.
+selected and **Equivalent Clock Frequency** set to 10 kHz, one clock every
+100 µs. If the measured maximum is lower, playback starts there. The
+slider runs from 1 Hz on the left to the measured maximum on the right.
+Every 100 slider increments multiply the frequency by ten. In Main ROM
+mode, each step counts one complete instruction.
 
 At page load a separate calculator runs display cycles to measure the
 browser's throughput for control clocks and main instructions independently.
@@ -125,7 +127,7 @@ and delays a reply, the worker times a local copy of the snapshot instead.
 The profiler increases the batch size,
 then validates the estimate with seven timed batches. It uses the second
 slowest time and budgets 10 ms of each 16.67 ms frame for that work, leaving
-room for drawing and input. The left endpoint uses the measured limit for
+room for drawing and input. The right endpoint uses the measured limit for
 the selected step size. If timing is unavailable the fallback is 20 steps
 per frame. Measurements stay in this tab and leave the live machine untouched.
 
@@ -137,7 +139,7 @@ taken. In larger batches it records each distinct directed connection
 once. The viewer draws the connections on the final visible sheets and
 updates the register tables and CRT once. Changed register values compare
 the two displayed snapshots. **Step** always advances a single control
-clock or main instruction, regardless of the delay.
+clock or main instruction, regardless of the selected frequency.
 
 Playback continues across keyboard polls. A slow device or a sheet
 download can reduce the 60 FPS target. Use **Pause** or Space to stop

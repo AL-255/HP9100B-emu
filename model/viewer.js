@@ -2,9 +2,10 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { HP9100B } from './machine.js'
+import { keyShape } from './keyboard.js'
 import { texture } from './parts.js'
 
-const canvas = document.querySelector('canvas')
+const canvas = document.querySelector('#machine')
 const context = canvas.getContext('webgl2', {alpha:true, antialias:false})
 if (!context) {
   document.body.textContent = 'This model requires WebGL 2. Enable hardware acceleration or use a WebGL 2 browser.'
@@ -57,9 +58,113 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(.76,.76),
 floor.rotation.x = -Math.PI/2
 scene.add(floor)
 
-export const model = new HP9100B()
+export const model = new HP9100B(prepareInterior)
 scene.add(model)
 if (!document.querySelector('#registers')) model.setDisplay('6.666666666 -01','1.732050807  00','3.141592653  00')
+
+// A fixed 15 mm near plane wastes most of a 24-bit depth buffer when
+// the machine is several metres away. Keep it for close inspection and
+// move it forward as the camera backs away from the whole assembly.
+const forward = new THREE.Vector3()
+function fitDepth() {
+  const depth = -camera.getWorldDirection(forward).dot(camera.position)
+  // The open cover and the floor shadow fit inside this 0.7 m radius.
+  const near = THREE.MathUtils.clamp((depth-.7)*.25,.015,.4)
+  if (camera.near !== near) {
+    camera.near = near
+    camera.updateProjectionMatrix()
+  }
+}
+
+const nextFrame = () => new Promise(requestAnimationFrame)
+
+// Shader compilation alone does not upload textures, vertex buffers or
+// shadow maps. Submit a closed-lid frame and wait for its WebGL 2 fence
+// without blocking input on a synchronous readback.
+async function waitForGPU() {
+  const sync = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE,0)
+  if (!sync) throw new Error('Unable to prepare the model')
+  context.flush()
+  try {
+    for (;;) {
+      await nextFrame()
+      const state = context.clientWaitSync(sync,0,0)
+      if (state === context.WAIT_FAILED) throw new Error('WebGL upload failed')
+      if (state !== context.TIMEOUT_EXPIRED) return
+    }
+  } finally {
+    context.deleteSync(sync)
+  }
+}
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const caps = [...model.controls.values()].filter(({part}) => part.parent.name === 'Keyboard' && part.userData.kind === 'button')
+const detailedKey = caps[0].part.geometry
+const movingKey = keyShape(true)
+let stillRatio = 1
+let preparing = false
+
+// The full assembly has millions of triangles in windings, solder joints
+// and leads. Render the smaller components only after the camera settles.
+// Changes last for one draw so picking and GLB export always see the model.
+function renderScene(moving, interior = model.interior) {
+  fitDepth()
+  const ratio = moving ? Math.min(stillRatio,interior.motionRatio) : stillRatio
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
+  if (!moving) return renderer.render(scene,camera)
+  try {
+    for (const part of interior.details) part.visible = false
+    for (const {part} of caps) part.geometry = movingKey
+    renderer.shadowMap.enabled = false
+    renderer.render(scene,camera)
+  } finally {
+    renderer.shadowMap.enabled = true
+    for (const {part} of caps) part.geometry = detailedKey
+    for (const part of interior.details) part.visible = true
+  }
+}
+
+async function prepareInterior(interior) {
+  preparing = true
+  try {
+    // The user may have zoomed in on a key. Prepare every new mesh even
+    // if it lies outside the current camera frustum.
+    const culled = []
+    const ranges = new Map()
+    interior.details = []
+    for (const root of [interior.base,interior.upper]) root.traverse(part => {
+      if (!part.isMesh || !part.visible) return
+      if (part.frustumCulled) culled.push(part)
+      const shape = part.geometry
+      ranges.set(shape,shape.drawRange.count)
+      if (!shape.boundingSphere) shape.computeBoundingSphere()
+      if (shape.boundingSphere.radius < 5) interior.details.push(part)
+    })
+    await renderer.compileAsync(scene,camera)
+    // The driver uploads the complete attribute arrays even for a single
+    // triangle. Avoid rasterizing millions of hidden faces during warm-up.
+    for (const shape of ranges.keys()) shape.drawRange.count = 3
+    for (const part of culled) part.frustumCulled = false
+    try {
+      renderScene(false)
+    } finally {
+      for (const [shape,count] of ranges) shape.drawRange.count = count
+      for (const part of culled) part.frustumCulled = true
+    }
+    await waitForGPU()
+    interior.motionRatio = 1
+    if (!reducedMotion.matches) {
+      // Warm the moving shader variants while the hinge is still closed.
+      const start = performance.now()
+      renderScene(true,interior)
+      await waitForGPU()
+      if (performance.now()-start > 80) interior.motionRatio = .65
+    }
+  } finally {
+    preparing = false
+    last = 0
+  }
+}
 
 // Only render on camera changes, input, mechanical travel or CRT decay.
 let pending = false, last = 0
@@ -69,17 +174,26 @@ function invalidate() {
   if (!last) last = performance.now()
   pending = true
   requestAnimationFrame(now => {
-    pending = false
-    const elapsed = Math.max(0, (now-last)/1000)
+    if (preparing) {
+      pending = false
+      last = 0
+      return
+    }
+    const elapsed = last ? Math.max(0, (now-last)/1000) : 0
     const progress = model.lidProgress
-    if (model.update(elapsed)) invalidate()
+    // A stalled frame should not skip the entire mechanical motion.
+    const traveling = progress !== Number(model.lidOpen)
+    const more = model.update(traveling ? Math.min(elapsed,1/20) : elapsed)
     if (model.lidProgress !== progress && view) frameView(view)
     const opening = THREE.MathUtils.smoothstep(model.lidProgress,0,1)
     key.position.z = .55+.47*opening
     fill.intensity = .47*opening
     scene.environmentIntensity = .27+.105*opening
-    last = pending ? now : 0
-    renderer.render(scene,camera)
+    // frameView also emits an orbit change. Coalesce it with this draw.
+    pending = false
+    last = more ? now : 0
+    if (more) invalidate()
+    renderScene(model.lidProgress !== Number(model.lidOpen))
   })
 }
 orbit.addEventListener('change',invalidate)
@@ -101,12 +215,21 @@ const lidButton = document.querySelector('#lid')
 lidButton.onclick = async () => {
   lidButton.disabled = true
   try {
-    if (!model.lidOpen) lidButton.querySelector('span').textContent = 'Opening…'
+    if (!model.lidOpen && !model.interior) {
+      lidButton.setAttribute('aria-busy','true')
+      lidButton.querySelector('span').textContent = 'Loading…'
+      document.querySelector('#save').disabled = true
+      // Paint the loading state even if the module is already cached.
+      await nextFrame()
+      await nextFrame()
+    }
     await model.setLidOpen(!model.lidOpen)
   } catch (error) {
     console.error(error)
     lidButton.querySelector('span').textContent = 'Retry opening'
   } finally {
+    lidButton.removeAttribute('aria-busy')
+    document.querySelector('#save').disabled = false
     lidButton.disabled = false
   }
 }
@@ -115,7 +238,8 @@ model.addEventListener('lid', ({open}) => {
   lidButton.querySelector('span').textContent = open ? 'Close lid' : 'Open lid'
   lidButton.setAttribute('aria-expanded',String(open))
   document.querySelector('[data-view=inside]').hidden = !open
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) model.update(2)
+  last = performance.now()
+  if (reducedMotion.matches) model.update(2)
   selectView('overview')
 })
 
@@ -156,7 +280,8 @@ function resize() {
   const width = canvas.clientWidth, height = canvas.clientHeight
   if (!width || !height) return
   const budget = Math.sqrt(4_000_000/(width*height))
-  renderer.setPixelRatio(Math.max(1,Math.min(2,budget)))
+  stillRatio = Math.max(1,Math.min(2,budget))
+  renderer.setPixelRatio(stillRatio)
   renderer.setSize(width,height,false)
   camera.aspect = width/height
   camera.updateProjectionMatrix()

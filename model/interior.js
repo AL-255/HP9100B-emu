@@ -42,5 +42,5 @@ export function buildInterior(model,lid) {
   }
   model.add(base)
   lid.add(upper)
-  return { cards, dispose: () => release(base,upper) }
+  return { cards, base, upper, dispose: () => release(base,upper) }
 }

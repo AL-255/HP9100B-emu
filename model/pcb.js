@@ -33,6 +33,16 @@ export function drawLaminate(ctx,w,h,back=false) {
   ctx.restore()
 }
 
+// The RGB channels share registration on both faces. The red channel is
+// relief in the etched foil, green roughness, blue metallic reflectance.
+// Reuse the material's existing texture and mipmaps at every viewing scale.
+export function etchedFinish(board,map) {
+  map.colorSpace = THREE.NoColorSpace
+  map.anisotropy = 6
+  board.bumpMap = board.metalnessMap = board.roughnessMap = map
+  board.bumpScale = .000067
+}
+
 // Model the laminate and connector tongue together. Both sides, plus a
 // strip of exposed glass at the sawn edge, share one sRGB texture.
 function substrate(card,id,panels,pads,traces,shadows,printing,outline) {

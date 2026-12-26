@@ -67,6 +67,8 @@ export function addReader(base) {
   const paint = ['102A','472A','332A','151A','221A','562A','103A','222A']
   function bank(v,start,count,pitch,pattern) {
     for(let i=0;i<count;i++) {
+      // Leave the two positions occupied by dipped capacitors vacant.
+      if((v===162 && start===332 && i===3) || (v===122 && start===101 && i===6)) continue
       const x=X(start+pitch*i), y=Y(v)
       const type=pattern[i%pattern.length]
       if (type==='d'||type==='g') b.diode(x,y,'y',3.4,.64,6,type==='d'?black:b.glaze)
@@ -87,10 +89,10 @@ export function addReader(base) {
     [162,332,6,5.3,'bbdg'],[162,400,19,5.6,'dggbsms']
   ]) bank(...args)
   for (const [u,v] of [[158,53],[175,53],[232,54],[76,95],[155,96],[199,96],
-    [232,96],[58,117],[137,118],[348,159],[398,138],[440,138],[515,94]]) {
+    [232,96],[58,117],[137,118],[348,162],[398,138],[440,138],[515,94]]) {
     axial(X(u),Y(v),b.oxide,6,1.15,'y',false,8.35)
   }
-  for (const [u,v] of [[472,139],[485,138],[490,111]]) {
+  for (const [u,v] of [[472,139],[485,138],[485,111]]) {
     axial(X(u),Y(v),b.oxide,6.9,1.92,'y',false,9)
   }
   for(const u of [503,516]) axial(X(u),Y(143),b.enamel,10.18,2.2,'y',false,14.1)
@@ -137,13 +139,13 @@ export function addReader(base) {
   }
   box(drive,steel,60,35,4,0,1,-6,.6)
   box(drive,dark,51,33,2,0,0,-9)
-  box(drive,steel,59,38,5,0,2,-15,.6)
+  box(drive,steel,58,37,5,0,2,-15,.6)
   for (const x of [-18,18]) {
     cylinder(drive,ivory,3.2,9,x,11,-11,16)
     box(drive,silver,6,6,14,x,16,-13)
   }
   box(drive,black,51,3,8,0,20,-11)
-  for (const z of [-16,-5]) box(drive,steel,59,2,2,0,21,z)
+  for (const z of [-16,-5]) box(drive,steel,58.4,2,2,0,21,z)
   box(card,dark,12,8,4,-126,-11,-2,.6)
   for (const x of [-120,-149,-186]) {
     block(black,x,0,-3.89,4.2,1.9,.33)

@@ -9,16 +9,18 @@ const ease = THREE.MathUtils.smootherstep
 export function measureBoard(part) {
   const box = new THREE.Box3().setFromObject(part,true)
   const center = box.getCenter(new V())
-  const {face,id} = part.userData.card
+  const {face,expandY=1,expandZ=1} = part.userData.card
   const direction = new V(face.endsWith('Y') ? 0 : .16,.2,.18)
   direction[face[1].toLowerCase()] = face[0] === '+' ? 1 : -1
   const rotation = new Q().setFromRotationMatrix(new M().lookAt(direction,new V(),part.up))
   box.translate(center.clone().negate())
+  const extension = new V(1,expandY,expandZ)
+  box.min.multiply(extension)
+  box.max.multiply(extension)
   box.applyMatrix4(new M().makeRotationFromQuaternion(rotation.clone().invert()))
   const size = box.getSize(new V())
-  const lift = id.startsWith('A') && id !== 'A40'
-    ? new V(0,.015,.128) : new V(0,.153,0)
-  return {part,center,rotation,size,lift}
+  const lift = new V(0,.153,0)
+  return {part,center,rotation,size,lift,extension}
 }
 
 function layer(part,enabled) {
@@ -33,7 +35,7 @@ export function thumbnails(renderer,scene,boards,tiles) {
   const cam = new THREE.OrthographicCamera()
   cam.layers.set(2)
   atlas.scissorTest = true
-  for (const [i,{part,center,rotation,size}] of boards.entries()) {
+  for (const [i,{part,center,rotation,size,extension}] of boards.entries()) {
     const x = i%cols*w, y = Math.floor(i/cols)*h
     atlas.viewport.set(x,y,w,h)
     atlas.scissor.copy(atlas.viewport)
@@ -43,9 +45,11 @@ export function thumbnails(renderer,scene,boards,tiles) {
     cam.updateProjectionMatrix()
     cam.quaternion.copy(rotation)
     cam.position.set(0,0,1).applyQuaternion(rotation).add(center)
-    layer(part,true)
+    const stretch = new M().makeTranslation(...center.toArray()).scale(extension)
+    stretch.multiply(new M().makeTranslation(-center.x,-center.y,-center.z))
+    transformPart(part,stretch)
     renderer.render(scene,cam)
-    layer(part,false)
+    restore({part})
   }
   const pixels = new Uint8Array(atlas.width*atlas.height*4)
   renderer.readRenderTargetPixels(atlas,0,0,atlas.width,atlas.height,pixels)
@@ -75,11 +79,19 @@ function place(board,from,to,t,slide) {
     const up = new V(0,1,0).applyQuaternion(from.orientation)
     rot.premultiply(new Q().setFromAxisAngle(up,-.32*slide))
   }
-  const transform = new M().compose(pos,new Q().slerp(rot,u),
-    new V().setScalar(THREE.MathUtils.lerp(1,scale,u)))
-  const parent = part.parent.matrixWorld
+  const dimensions = new V(1,1,1).lerp(board.extension,u)
+  dimensions.multiplyScalar(THREE.MathUtils.lerp(1,scale,u))
+  const transform = new M().compose(pos,new Q().slerp(rot,u),dimensions)
   transform.multiply(new M().makeTranslation(-center.x,-center.y,-center.z))
-    .premultiply(parent.clone().invert()).multiply(parent)
+  transformPart(part,transform)
+  // While it is pulled out, the scaled card can extend past the
+  // machine's bounding sphere. Allow for the whole card during turns.
+  return {pos,radius:size.length()*.5*THREE.MathUtils.lerp(1,scale,u)}
+}
+
+function transformPart(part,transform) {
+  const parent = part.parent.matrixWorld
+  transform.premultiply(parent.clone().invert()).multiply(parent)
   part.matrixAutoUpdate = false
   part.matrix.premultiply(transform)
   part.matrixWorldNeedsUpdate = true
@@ -103,10 +115,16 @@ export function galleryStage(scene,camera,orbit) {
   const start = {
     target:orbit.target.clone(), orientation:camera.quaternion.clone(),
     span:camera.position.distanceTo(orbit.target)*2*Math.tan(camera.fov*Math.PI/360),
-    position:camera.position.clone(), aspect:camera.aspect
+    position:camera.position.clone(), aspect:camera.aspect, near:camera.near
   }
   orbit.minDistance = .08
+  // The main key light is above the chassis. Give the solder face its
+  // own soft fill when the user turns a card over in the inspector.
+  const reverseLight = new THREE.DirectionalLight(0xfff6e9,1.11)
+  reverseLight.position.set(-.36,-.41,-1)
+  reverseLight.layers.set(2)
   const lights = scene.children.filter(o => o.isLight)
+  scene.add(reverseLight)
   lights.forEach(light => light.layers.enable(2))
   let previous
   function resetOrbit(t) {
@@ -120,7 +138,10 @@ export function galleryStage(scene,camera,orbit) {
     },
     draw(renderer,board,layout,t,outgoing,slide,direction,reset) {
       start.aspect = camera.aspect
-      if (reset !== undefined) resetOrbit(reset)
+      if (reset !== undefined) {
+        resetOrbit(reset)
+        camera.near = Math.min(camera.near,start.near)
+      }
       const fade = ease(t,.3,.85)
       camera.setViewOffset(innerWidth,innerHeight,0,layout.shift*fade,innerWidth,innerHeight)
       if (fade > 0 && fade < 1) {
@@ -132,8 +153,12 @@ export function galleryStage(scene,camera,orbit) {
         wash.render(renderer)
         renderer.clearDepth()
       }
-      place(board,start,layout,t,outgoing ? direction*(1-slide) : 0)
-      if (outgoing) place(outgoing,start,layout,1,-direction*slide)
+      const forward = camera.getWorldDirection(new V())
+      const clearance = ({pos,radius}) => pos.sub(camera.position).dot(forward)-radius
+      let depth = clearance(place(board,start,layout,t,outgoing ? direction*(1-slide) : 0))
+      if (outgoing) depth = Math.min(depth,clearance(place(outgoing,start,layout,1,-direction*slide)))
+      camera.near = THREE.MathUtils.clamp(depth*.25,.015,fade ? .4 : camera.near)
+      camera.updateProjectionMatrix()
       camera.layers.set(fade > 0 ? 2 : 0)
       renderer.render(scene,camera)
       camera.layers.set(0)
@@ -142,7 +167,9 @@ export function galleryStage(scene,camera,orbit) {
       if (outgoing) restore(outgoing)
     },
     dispose() {
+      scene.remove(reverseLight)
       lights.forEach(light => light.layers.disable(2))
+      camera.near = start.near
       camera.clearViewOffset()
       camera.position.copy(start.position)
       camera.quaternion.copy(start.orientation)

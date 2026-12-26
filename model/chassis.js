@@ -20,7 +20,7 @@ export function addChassis(root) {
   const red = material(0xa43421,.3)
   for (const [x,w] of [[-136,56],[39,62]]) {
     for (const z of [-210,51]) {
-      box(frame,alloy,w,44,2,x,65,z,.8)
+      box(frame,alloy,w-.4,43,2,x,64.5,z,.8)
       box(frame,alloy,w,2,8,x,86,z,.6)
       for (const dx of [-w/2+5,w/2-5]) cylinder(frame,nickel,2.3,1.2,x+dx,87.5,z,8)
     }

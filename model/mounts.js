@@ -16,7 +16,7 @@ export function addTray(root) {
   box(cassette,rubber,346,27,131,0,47.5,156,3)
   box(cassette,alloy,343,2,122,0,73,148,.7).rotation.x = Math.atan(.25)
   box(cassette,felt,351,12,20,0,50,215,2)
-  box(cassette,rubber,346,5,21,0,43,215,1)
+  box(cassette,rubber,345,5,21,0,43,215,1)
   box(cassette,alloy,355,31,2,0,78,89,.8)
   for (const x of [-192,192]) {
     const side = Math.sign(x)
@@ -30,7 +30,7 @@ export function addTray(root) {
     }
   }
   box(tray,paint,386,6,4,0,33,232,.75)
-  box(tray,alloy,252,3,18,0,35,-232,.6)
+  box(tray,alloy,252,3.5,18,0,35,-232,.6)
   for (const x of [-105,-65,65,105]) {
     cylinder(tray,nickel,3,1.2,x,37,-233,16)
   }

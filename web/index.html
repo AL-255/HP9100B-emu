@@ -110,9 +110,9 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></svg>
         Local view
       </button>
-      <label class="pace"><span>Delay</span>
-        <input id="delay" type="range" min="0" max="1000" step="1" value="400" aria-label="Delay between steps" aria-valuetext="0.0167 seconds">
-        <span id="delay-value">0.0167 s</span>
+      <label class="pace"><span>Equivalent Clock Frequency</span>
+        <input id="frequency" type="range" min="0" max="400" step="1" value="400" aria-label="Equivalent Clock Frequency" aria-valuetext="10 kHz">
+        <span id="frequency-value" aria-hidden="true">10 kHz</span>
       </label>
     </div>
     <div class="step-buttons">
@@ -168,11 +168,11 @@
   <div class="example"><kbd>2</kbd><kbd>↑</kbd><kbd>3</kbd><kbd>+</kbd><span>Y = 5</span></div>
   <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
   <p>Choose Keyboard for a straight-on view. Drag to rotate, scroll or pinch to zoom, and tap a key to operate it. Click switches to change settings and scroll the decimal wheel to set precision. Opening the lid turns off power. Choose Inside to view the assembled circuitry. Close the lid and switch power on again to resume.</p>
-  <p><strong>Flow Chart</strong> starts at 60 control clocks per second. Raise the delay to follow the ball along each connection. Choose <strong>Pause</strong> to stop, <strong>Step</strong> to advance once or <strong>Slow speed</strong> to resume. Choose Main ROM for a full instruction. <strong>Finish key</strong> runs to the next keyboard poll.</p>
+  <p><strong>Flow Chart</strong> starts at 10 kHz (100 µs per control clock) or the fastest rate your device supports if slower. Choose <strong>Pause</strong> to stop, <strong>Step</strong> to advance once or <strong>Slow speed</strong> to resume. Space pauses playback or advances one step while paused. <strong>Finish key</strong> runs to the next keyboard poll.</p>
+  <p>Move <strong>Equivalent Clock Frequency</strong> left to slow down to 1 Hz or right to the maximum measured on this device. The logarithmic scale counts control clocks per second, or full instructions per second when you select Main ROM. Above 60 Hz, playback combines steps into one update per frame.</p>
   <p>Follow the ball along the printed arrows. Choose <strong>Local view</strong> for a close-up and scroll over a drawing or use its − and + buttons to zoom. The sheet number opens the original-size drawing.</p>
-  <p>The register strip shows octal values at each clock. Open <strong>Registers</strong> to inspect individual bits and raw core memory while stepping.</p>
+  <p>The register strip shows octal values at each clock. The register bits and raw core memory open below the sheets. Choose <strong>Registers</strong> to hide or reopen them.</p>
   <p>A green <strong>Key Polling</strong> light means you can press a key. Wait for it to light again before entering the next key, or choose <strong>Finish key</strong>.</p>
-  <p>The fastest delay is measured on this device when the page loads. Above 60 steps per second, playback combines steps into one update per frame. Move the slider right for delays up to 1 second.</p>
   <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
   <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>
   <a href="./charts/HP9100B-flowcharts.pdf" target="_blank" rel="noopener">Flowcharts (PDF, 50 MB)</a> · <a href="./notices.txt" target="_blank" rel="noopener">Software notices</a>

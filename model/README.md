@@ -12,7 +12,7 @@ Choose **Open lid** to switch the machine off, blank the display immediately and
 
 All 12 B-series cards (B1–B6, B8, B9 and B11–B14) stay installed, including the ROM stack beneath the motherboard. Drag to orbit the assembled machine. Scroll or pinch to zoom.
 
-The viewer starts with the exterior only. **Open lid** constructs the electronics on demand. **Close lid** releases them once the lid seats. The offline HTML embeds the code for these parts so it can run without a network connection.
+The viewer starts with the exterior only. **Open lid** shows **Loading…** while the viewer builds the electronics, compiles shaders and uploads the meshes and textures. The lid stays seated until the GPU finishes. During travel the viewer uses simpler keycaps and omits fine components and shadows. The full detail returns when the hinge stops. **Close lid** releases the electronics once the lid seats. The offline HTML embeds the code for these parts so it can run without a network connection.
 
 The casing, dished keycaps, key travel and opening angle are visual estimates. Some boards are compressed to fit the chassis. The traces follow visible copper on the photographed faces. Component placement and obscured areas remain approximate. The model omits undocumented rear traces and internal routing. It has no electrically verified PCB layout. The underside is a plain panel with four rubber feet. The optional printer and external cables are omitted. The standalone viewer starts with sample CRT readings and has no arithmetic or magnetic card simulation.
 
@@ -29,11 +29,19 @@ npm ci
 npm start
 ```
 
-Open [localhost:9100](http://127.0.0.1:9100/). Run `npm run build` to regenerate the self-contained HTML. **Export GLB** saves the current control settings and CRT contents. With the lid closed it saves the exterior and key clips only. Open the lid before exporting to include the electronics, board descriptions and lid animations. The full GLB uses `EXT_mesh_gpu_instancing` for repeated components. The camera, lighting and live CRT effects stay in the viewer.
+Open [localhost:9100](http://127.0.0.1:9100/). Run `npm run build` to regenerate the self-contained HTML. **Export GLB** saves the current control settings and CRT contents. With the lid closed it saves the exterior and key clips only. Open the lid before exporting to include the electronics, board descriptions and lid animations. The full GLB uses `EXT_mesh_gpu_instancing` for repeated components. The camera, lighting and live CRT effects stay in the viewer. The red channel of the packed board texture carries the etched foil relief for GLB viewers that support `EXT_materials_bump`.
 
 * Drag to orbit, right-drag to pan, scroll or pinch to zoom. Choose **Keyboard** for a straight-on view.
 * Press and hold any key, including **RECORD** and **ENTER** at the card reader. Click switches to toggle them. Scroll over the wheel or click it to increment and Shift-click to decrement.
 * The computer keyboard supports digits, a–f, arithmetic operators, decimal point, Enter (↑), Backspace (clear X) and Escape (clear).
+
+## Circuit board artwork
+
+![Control ROM windings on B1](control-rom.jpg)
+
+The B1 model shows the 29 wound ferrite rings. B6 includes both diode banks and the socket contacts. The B2 and B5 cards share their board artwork. B3 and B4 use separate perspective corrections for each photographed face, with matching connector fingers and drill locations. Compare the [B3 solder side](b3-solder.jpg) and [B4 solder side](b4-solder.jpg) with [Douglas W. Jones’s photographs](https://homepage.cs.uiowa.edu/~jones/core/hp9100b/). Traces that vanish beneath the B3 transistor flanges stop where the photographs become ambiguous.
+
+Run `npm run test:routing` with Node 22 or newer after changing the artwork. The test checks exposed centerline crossings and connector counts. On B3 and B4 it also checks solder lands, exposed loose ends and alignment between faces. It excludes buried B6 wiring. Trace widths, copper fills and electrical connectivity still require independent review.
 
 ## Connecting a controller
 
@@ -49,7 +57,7 @@ model.setDisplay('+1.000000000  +00', '+2.000000000  +00', '+3.000000000  +00')
 
 - Supply strings in Z, Y, X order. Positive signs occupy a blank position. Turning power off preserves the last visible scan for the afterglow. Calls to `setDisplay` while off update the next reading without repainting the fading digits.
 - `model.press(id)` and `model.release(id)` drive momentary keys. Call `model.update(elapsedSeconds)` before rendering. Its return value indicates whether another frame is needed. For on-demand rendering, listen for `display` and the four events above.
-- `await model.setLidOpen(true)` switches power off through the usual `change` event if necessary, loads the electronics and starts raising the lid. Pass `false` to lower it. The `lid` event reports the new target, `model.lidOpen`. The current `model.lidProgress` runs from 0 (closed) to 1 (open) over 1.05 seconds.
+- `await model.setLidOpen(true)` switches power off through the usual `change` event if necessary, loads the electronics and starts raising the lid. Pass `false` to lower it. The `lid` event reports the new target, `model.lidOpen`. The current `model.lidProgress` runs from 0 (closed) to 1 (open) over a nominal 1.05 seconds. The viewer limits the hinge advance on slow frames.
 - While loaded, `model.interior.cards` maps each of the 12 B-series IDs to a group with `userData.card` metadata. In the GLB this is stored in `extras.card`. Release any external references when the lid closes. The model sets `interior` back to `null`.
 - `model.animationClips()` includes the clips from `model.keyClips()` plus **Open lid** and **Close lid**. Play one lid clip at a time and hold its final frame in a GLB viewer.
 - `model.setControl(id, value)` sets a switch or wheel. Boolean true selects radians (`angle`), fixed point (`format`), on (`power`) or run (`mode`). The `digits` wheel wraps from 9 to 0.
