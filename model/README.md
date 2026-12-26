@@ -1,0 +1,65 @@
+# Interactive HP 9100B
+
+The [virtual museum](https://al-255.github.io/HP9100B-emu/) connects the 3D model to the firmware emulator. For the offline model with sample readings, run `npm ci` and `npm run build` from this directory, then open **HP9100B.html**. Open the lid and choose **Export GLB** to save **HP9100B.glb** with the electronics, 67 key press clips and two lid clips. It uses metres, Y up, with the operator facing the +Z side. The closed machine measures about 406 × 487 × 210 mm (width × depth × height).
+
+Flip the power switch on to see the CRT warm up. The soft blue-green image sharpens over 1.8 seconds. Switching off leaves the last reading visible as a fading afterglow for 1.15 seconds. These timings are artistic estimates. Reduced motion makes the transitions immediate.
+
+Choose **Open lid** to switch the machine off, blank the display immediately and raise the standard sloping cover. It stays off when you close it. The CRT, deflection amplifiers and power supply lift with it. The keyboard, magnetic card reader and banks of plug-in boards stay on the base. Choose **Inside** for a closer view. The lid can reverse direction during travel. The viewer respects the browser's reduced motion preference.
+
+![Open 9100B showing the CRT, power supply and logic chassis](open.jpg)
+
+All 12 B-series cards (B1–B6, B8, B9 and B11–B14) stay installed, including the ROM stack beneath the motherboard. Drag to orbit the assembled machine. Scroll or pinch to zoom.
+
+The viewer starts with the exterior only. **Open lid** constructs the electronics on demand. **Close lid** releases them once the lid seats. The offline HTML embeds the code for these parts so it can run without a network connection.
+
+The casing, dished keycaps, key travel and opening angle are visual estimates. Some boards are compressed to fit the chassis. The traces follow visible copper on the photographed faces. Component placement and obscured areas remain approximate. The model omits undocumented rear traces and internal routing. It has no electrically verified PCB layout. The underside is a plain panel with four rubber feet. The optional printer and external cables are omitted. The standalone viewer starts with sample CRT readings and has no arithmetic or magnetic card simulation.
+
+![Closed HP 9100B rendered from the exported GLB](preview.jpg)
+
+![Rounded keyboard edges and dished key tops](keys.jpg)
+
+## Preview from source
+
+From this directory with Node.js 18+ and Python 3 installed, run
+
+```sh
+npm ci
+npm start
+```
+
+Open [localhost:9100](http://127.0.0.1:9100/). Run `npm run build` to regenerate the self-contained HTML. **Export GLB** saves the current control settings and CRT contents. With the lid closed it saves the exterior and key clips only. Open the lid before exporting to include the electronics, board descriptions and lid animations. The full GLB uses `EXT_mesh_gpu_instancing` for repeated components. The camera, lighting and live CRT effects stay in the viewer.
+
+* Drag to orbit, right-drag to pan, scroll or pinch to zoom. Choose **Keyboard** for a straight-on view.
+* Press and hold any key, including **RECORD** and **ENTER** at the card reader. Click switches to toggle them. Scroll over the wheel or click it to increment and Shift-click to decrement.
+* The computer keyboard supports digits, a–f, arithmetic operators, decimal point, Enter (↑), Backspace (clear X) and Escape (clear).
+
+## Connecting a controller
+
+Import `HP9100B` from `machine.js` in a browser with Three.js and its addons mapped as in `index.html`. The class extends `THREE.Group`. The included viewer already exports its instance as `model`.
+
+```js
+model.addEventListener('press', ({id}) => console.log('down', id))
+model.addEventListener('release', ({id}) => console.log('up', id))
+model.addEventListener('change', ({id, value}) => console.log(id, value))
+model.addEventListener('lid', ({open}) => console.log('opening', open))
+model.setDisplay('+1.000000000  +00', '+2.000000000  +00', '+3.000000000  +00')
+```
+
+- Supply strings in Z, Y, X order. Positive signs occupy a blank position. Turning power off preserves the last visible scan for the afterglow. Calls to `setDisplay` while off update the next reading without repainting the fading digits.
+- `model.press(id)` and `model.release(id)` drive momentary keys. Call `model.update(elapsedSeconds)` before rendering. Its return value indicates whether another frame is needed. For on-demand rendering, listen for `display` and the four events above.
+- `await model.setLidOpen(true)` switches power off through the usual `change` event if necessary, loads the electronics and starts raising the lid. Pass `false` to lower it. The `lid` event reports the new target, `model.lidOpen`. The current `model.lidProgress` runs from 0 (closed) to 1 (open) over 1.05 seconds.
+- While loaded, `model.interior.cards` maps each of the 12 B-series IDs to a group with `userData.card` metadata. In the GLB this is stored in `extras.card`. Release any external references when the lid closes. The model sets `interior` back to `null`.
+- `model.animationClips()` includes the clips from `model.keyClips()` plus **Open lid** and **Close lid**. Play one lid clip at a time and hold its final frame in a GLB viewer.
+- `model.setControl(id, value)` sets a switch or wheel. Boolean true selects radians (`angle`), fixed point (`format`), on (`power`) or run (`mode`). The `digits` wheel wraps from 9 to 0.
+- `model.controls.get(id).part` locates a control. In GLB, use each node's extras (`id`, `kind`, `legend`). Playback and hit testing are up to the importing application.
+- The 65 keyboard IDs in `layout.js` follow the emulator mnemonics. `STEP` is the physical key for the internal LN10 code. Translate `X<-()` to the shared `HYPER` code when sending a key to the core. Handle the card reader's `RECORD` and `ENTER` separately.
+
+## References
+
+The [HP Memory Project photograph of the open 9100B](https://www.hpmemoryproject.org/pict/timeline/dave_cochran/hp9100b_open_hr.jpg) and [HP service manual 09100-90034](https://hpmuseum.net/exhibit.php?hwdoc=50), figures 4–8, 18, 20, 23 and 29–30, guided the internal assemblies. B numbers follow the [schematic board numbers](../docs/schematics.md). A numbers identify service assemblies. B2 and B5 are two copies of service part A2.
+
+[The solder side of the ROM assembly](https://www.pa4tim.nl/wp-content/uploads/2012/11/9100pcbonder2.jpg) and the [University of Iowa memory card photographs](https://homepage.cs.uiowa.edu/~jones/core/hp9100b/) guided the reverse-side artwork.
+
+The [AnalogMiko repair photos](https://analogmiko.com/content/HP9100B_Repair/) and [PA4TIM teardown](https://www.pa4tim.nl/diversen-onderwerpen/hp-9100b-calculator/) show the individual boards, component rows and transport. The [University of Iowa close-ups](https://homepage.cs.uiowa.edu/~jones/core/hp9100b/) document the 9100B's split memory assembly. The [Trinity College catalogue, page 2](https://treasures.scss.tcd.ie/hardware/TCD-SCSS-T.20121208.016/TCD-SCSS-T.20121208.016.pdf#page=2) identifies the seven upright cards and describes the changes from the 9100A.
+
+The [HP Memory Project front view](https://www.hpmemoryproject.org/pict/timeline/dave_cochran/hp9100b_hr.jpg) and [Smithsonian photograph](https://www.si.edu/object/hewlett-packard-9100b-desktop-electronic-calculator%3Anmah_1417338) guided the legends, colors and proportions. The [ESoCoP 9100B](https://www.esocop.org/images/models/695-2.jpg) and [PA4TIM photograph](https://www.pa4tim.nl/wp-content/uploads/2012/11/hp9100B_1.jpg) guided the visor, recessed CRT surround and tapered base. Additional references include the [HP side](https://www.hp.com/hpinfo/abouthp/histnfacts/museum/personalsystems/0021/images/0021rightside.jpg) and [rear](https://www.hp.com/hpinfo/abouthp/histnfacts/museum/personalsystems/0021/images/0021back.jpg) photos of the related 9100A, plus HP service manual 09100-90034, figures 29–30. Geometry, markings and textures are generated locally.

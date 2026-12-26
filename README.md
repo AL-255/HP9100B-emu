@@ -32,7 +32,8 @@ rounding is approximate. The card reader and printer are unavailable.
 To explore the hardware, choose **Open lid**, then **Inside**. Drag to
 orbit the assembled chassis, or zoom in to see the boards in place. Opening
 the lid switches off power. Close it and flip the power switch to resume.
-The component layout is illustrative. See the [board notes](docs/schematics.md) for the wiring
+The component layout is illustrative. See the [3D model](model/) for the
+standalone viewer and the [board notes](docs/schematics.md) for the wiring
 used by the emulator.
 
 ## Follow the flowchart

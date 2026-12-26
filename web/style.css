@@ -10,11 +10,11 @@ header, footer { position:fixed; z-index:1; left:0; right:0; display:flex; justi
 header { top:0 }
 footer { bottom:18px; padding-bottom:16px }
 .credit,.credit-links,.credit-links a { display:flex; align-items:center; justify-content:center; gap:8px }
-.credit { width:100%; font-size:12px; flex-wrap:wrap; row-gap:3px; color:#405257; text-align:center; padding:0 8px }
+.credit { position:fixed; bottom:9px; inset-inline:0; margin:auto; width:fit-content; max-width:100%; font-size:12px; flex-wrap:wrap; row-gap:3px; color:#405257; text-align:center; padding:0 8px }
+footer:has(#lid[aria-expanded=true]) + .credit { background:var(--paper); border-radius:6px; box-shadow:0 0 0 3px var(--paper) }
 .credit a { color:var(--ink); text-decoration:none; font-weight:550; gap:5px }
 .credit a:hover,.credit a:focus-visible { text-decoration:underline; text-underline-offset:2px }
 .credit-links span { color:#899398 }
-.credit { position:fixed; bottom:9px }
 button,select { display:inline-flex; align-items:center; justify-content:center; gap:9px; pointer-events:auto; cursor:pointer; border:0; color:inherit; font:600 14px/1.15 system-ui, sans-serif; text-decoration:none; padding:0 16px; height:39px; background:transparent; border-radius:8px; touch-action:manipulation }
 button:focus-visible, a:focus-visible, select:focus-visible { outline:3px solid #3185c3; outline-offset:3px }
 button:hover { background:#1a434c10 }

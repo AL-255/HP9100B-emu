@@ -126,7 +126,10 @@ try {
   })
   const installed = await boards()
   for (const number of [1,2,3,4,5,6,8,9,11,12,13,14]) assert.ok(installed['B'+number], 'B'+number)
-  await page.mouse.click(640, 360)
+  // The exposed diode field on B6 in the Inside camera.
+  await page.mouse.move(600, 520)
+  assert.equal(await page.locator('output').isVisible(), false)
+  await page.mouse.click(600, 520)
   await page.keyboard.press('ArrowRight')
   assert.equal(await page.locator('[data-view=boards], #boardUI, #boardTip, #rail, #inspector').count(), 0)
   assert.deepEqual(await boards(), installed)
