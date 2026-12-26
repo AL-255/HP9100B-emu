@@ -1,4 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <rect width="40" height="40" rx="10" fill="#175369"/>
-  <path fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M6 21h6l5-12 5 22 5-12h7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+  <title id="name">HP 9100B desktop calculator</title>
+  <defs>
+    <path id="case" d="M5 40Q5 35 12 33L72 13Q77 11 82 14L96 22Q100 24 101 30L105 53L121 70Q124 73 123 80L121 89Q121 93 116 95L51 116Q45 118 40 114L8 86Q5 84 5 79Z"/>
+    <g id="keys" stroke-linecap="round" stroke-width="4.6">
+      <path stroke="#d7ad7a" d="M5 0h1m6 0h1m5 0h1m36 0h1m6 0h1"/>
+      <path stroke="#ffefbf" d="M26 0h1m6 0h1m6 0h1"/>
+      <path stroke="#ac8165" d="M47 0h1"/>
+    </g>
+  </defs>
+  <use href="#case" fill="#ede6cd" stroke="#fff9e7" stroke-width="8"/>
+  <g stroke="#182930" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#adaca2" stroke-width="3" d="M6 38L25 48L32 74L48 95L46 115L6 82Z"/>
+    <path fill="#fff4d4" stroke-width="3" d="M6 37L76 12L100 25L26 49Z"/>
+    <path fill="none" stroke="#c7b798" stroke-width="2.7" d="M22 36l9 4m-2-6 9 4m-2-6 9 4"/>
+    <path fill="#e7d5b1" stroke-width="3" d="M24 48L100 24L105 54L32 77Z"/>
+    <path fill="#152f2b" stroke-width="4" d="M30 51L96 30L99 51L35 71Z"/>
+    <g transform="matrix(1 -.31 .18 1 37 53)" fill="none">
+      <path stroke="#79ffa7" stroke-width="2.9" d="M0 0h15m5 0h7m6 0h4M1 5.5h6m6 0h12m8 0h4M2 11h17m14 0h4"/>
+      <path stroke="#dab473" stroke-width="2" d="M46 0h6m-6 5.5h6m-6 5.5h6"/>
+    </g>
+    <path fill="#cebea4" stroke-width="3" d="M45 95L123 72L120 91L46 116Z"/>
+    <path fill="#fff3d7" stroke-width="3" d="M31 76L105 53L123 73L46 98Z"/>
+    <g transform="matrix(1 -.313 .74 .83 35 77)">
+      <rect width="68" height="21" rx="2" fill="#433d37" stroke-width="2"/>
+      <use href="#keys" y="4"/>
+      <use href="#keys" y="10.5"/>
+      <use href="#keys" y="17"/>
+    </g>
+    <path fill="none" stroke-width="4" d="M62 101l46-14"/>
+    <path fill="none" stroke="#7c8178" stroke-width="2.6" d="M10 73l29 25"/>
+    <use href="#case" fill="none" stroke-width="4.7"/>
+  </g>
 </svg>
