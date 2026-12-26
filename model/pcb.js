@@ -141,7 +141,7 @@ export function circuit(parent,id,title) {
   // with the same profile share the same geometry on a board.
   const turned = (section,n=12) => new THREE.LatheGeometry(
     section.map(([r,y]) => new THREE.Vector2(r,y)),n)
-  const joint = turned([[.79,0],[.68,.22],[.33,.39],[.25,.66],[0,.7]],8)
+  const joint = turned([[.79,0],[.68,.22],[.33,.39],[.25,.66],[0,.7]],6)
   const rolled = turned([[0,-.5],[.75,-.5],[.93,-.47],[1,-.4],[.94,-.3],
     [.945,-.2],[.945,.2],[.94,.3],[1,.4],[.93,.47],[.75,.5],[0,.5]],10)
   const axialBody = turned([[0,-.5],[.7,-.5],[.97,-.465],[1,-.41],

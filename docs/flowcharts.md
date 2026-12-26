@@ -53,8 +53,10 @@ temporarily hold a counter, vector or constant pointer.
 
 At widths of 960 CSS pixels and above, the two drawings follow the same
 machine snapshot. On narrower screens the selected tab determines which
-drawing to load. **Slow speed** schedules the next step one second after
-the current drawings are ready. It continues across keyboard polls. Use
+drawing to load. Each drawing has independent wheel and button zoom.
+**Control clock** is the initial step size. **Slow speed** starts the
+delay timer when the visible drawings are ready. The slider sets this
+delay from 0.2 to 4 seconds. Playback continues across keyboard polls. Use
 **Pause** or Space to stop on the current instruction or control clock.
 
 The same key sequence drives normal and single-step execution. The released

@@ -5,6 +5,7 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const two = number => String(number).padStart(2, '0')
 const address = key => key.length === 4 ? key.slice(0,2)+'·'+key.slice(2) : key
 const wide = matchMedia('(min-width: 960px)')
+const delay = $('#delay')
 const images = new Map()
 let index
 
@@ -28,13 +29,33 @@ function chart(level) {
   const highlight = pane.querySelector('.focus')
   const loading = pane.querySelector('.loading')
   const link = pane.querySelector('a')
-  let current, requested
+  const [minus, plus] = pane.querySelectorAll('.rom-zoom button')
+  let current, requested, zoom = 1, zoomFrame
+
+  function magnify(factor) {
+    zoom = Math.min(2.5, Math.max(.5, zoom * factor))
+    minus.disabled = zoom <= .5
+    plus.disabled = zoom >= 2.5
+    if (zoomFrame) return
+    zoomFrame = requestAnimationFrame(() => {
+      zoomFrame = null
+      if (current) place(current, false)
+    })
+  }
+  minus.onclick = () => magnify(1/1.2)
+  plus.onclick = () => magnify(1.2)
+  pane.addEventListener('wheel', event => {
+    if (event.ctrlKey || !event.deltaY) return
+    event.preventDefault()
+    const amount = event.deltaY * (event.deltaMode ? 32 : 1)
+    magnify(Math.exp(-Math.max(-100, Math.min(100, amount))*.002))
+  }, {passive:false})
 
   function place({image, box, key, sheet}, animate) {
     const [page,x,y,w,h] = box
-    const scale = Math.max(.74, Math.min(cloud.clientWidth / 485, cloud.clientHeight / 320, 1.68))
+    const scale = zoom * Math.max(.74, Math.min(cloud.clientWidth / 485, cloud.clientHeight / 320, 1.68))
     const previous = drawing.lastElementChild
-    const duration = animate && !motion.matches ? 450 : 0
+    const duration = animate && !motion.matches ? Math.min(450, delay.valueAsNumber * 750) : 0
     const easing = 'cubic-bezier(.38,0,.18,1)'
     const transform = 'translate3d('+(-x*scale)+'px,'+(-y*scale)+'px,0)'
     image.style.width = 4400*scale+'px'
@@ -104,7 +125,10 @@ function chart(level) {
         anchor.querySelector('span').textContent = 'Sheet '+two(sheet)
       }
       if (selected) $('#book').href = './charts/HP9100B-flowcharts.pdf#page='+sheet
-      if (current?.key === key) return
+      if (current?.key === key) {
+        loading.hidden = true
+        return
+      }
       const image = await loadSheet(sheet)
       if (request !== requested) return
       current = {image, box, key, sheet}
@@ -142,7 +166,7 @@ export function connectFlow(send, onPlayback) {
     slow.setAttribute('aria-pressed', enabled)
     slow.querySelector('span').textContent = enabled ? 'Pause' : 'Slow speed'
     slow.querySelector('path').setAttribute('d', enabled ? 'M8 4v16M16 4v16' : 'm5 4 14 8-14 8z')
-    slow.title = enabled ? 'Pause (Space)' : 'Advance once a second'
+    slow.title = enabled ? 'Pause (Space)' : 'Advance automatically'
     step.disabled = enabled || !snapshot.settings.power
     onPlayback(enabled)
   }
@@ -178,7 +202,7 @@ export function connectFlow(send, onPlayback) {
     // Schedule only after the worker has replied and both sheets are ready.
     // Slow downloads cannot queue clocks or skip intermediate drawings.
     if (playing && render === revision) {
-      timer = setTimeout(() => send({type:'step', level}, true), 1000)
+      timer = setTimeout(() => send({type:'step', level}, true), delay.valueAsNumber * 1000)
     }
   }
 
@@ -190,6 +214,12 @@ export function connectFlow(send, onPlayback) {
   stride.onchange = () => {
     stride.blur()
     showState()
+  }
+  delay.oninput = () => {
+    const seconds = delay.valueAsNumber.toFixed(1)
+    $('#delay-value').textContent = seconds+' s'
+    delay.setAttribute('aria-valuetext', seconds+' seconds')
+    if (playing) showState()
   }
   wide.addEventListener('change', () => {
     if (!panel.hidden) showState()

@@ -59,10 +59,10 @@ export class LogicCard {
     this.backLabels = []
     this.batches = new Map()
     this.cylinder = new THREE.CylinderGeometry(1,1,1,12)
-    this.ball = new THREE.SphereGeometry(1,8,5)
+    this.ball = new THREE.SphereGeometry(1,8,4)
     this.spindle = new THREE.CylinderGeometry(1,1,1,6)
     this.cube = new THREE.BoxGeometry()
-    this.bead = new THREE.CylinderGeometry(.27,.94,1,8)
+    this.bead = new THREE.CylinderGeometry(.27,.94,1,6)
     this.case = new THREE.LatheGeometry([
       [0,0],[2.19,0],[2.27,.085],[2.27,.39],[2.15,.49],[1.96,.49],
       [1.96,3.48],[1.88,3.69],[1.73,3.78],[1.6,3.78],[1.56,3.72],[0,3.72]
@@ -108,7 +108,7 @@ export class LogicCard {
       new THREE.Quaternion().setFromUnitVectors(Y,d.normalize()))
   }
   face(mat,p,r,h) {
-    this.put(this.cylinder,mat,p,new V(r,h,r),this.axle)
+    this.put(r <= 1 ? this.spindle : this.cylinder,mat,p,new V(r,h,r),this.axle)
   }
   // Each joint includes a plated pad, an alloy fillet on the rear of the
   // board and a trimmed end of the component lead.

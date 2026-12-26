@@ -109,8 +109,7 @@ export class HP9100B extends THREE.Group {
 
   setDisplay(z,y,x) {
     this.rows = [z,y,x]
-    this.crt.write(this.rows)
-    this.dispatchEvent({type:'display'})
+    if (this.crt.write(this.rows)) this.dispatchEvent({type:'display'})
   }
 
   setControl(id, value, emit = true) {

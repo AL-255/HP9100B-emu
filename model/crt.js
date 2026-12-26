@@ -139,6 +139,7 @@ export function crtDisplay(map, settings) {
     drawRegisters(scan,rows,!settings.mode)
     needsHalo = true
     paint()
+    return true
   }
 
   function power(on, rows, instant=false) {

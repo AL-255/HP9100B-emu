@@ -17,7 +17,8 @@ function keyShape() {
   ]
   const count = 64
   const dish = r => 10.39 + .0146*r*r
-  for (const r of [6.58,6.2,5.6,4.9,4.1,3.3,2.5,1.7,.9,.38]) {
+  // The shallow well needs fewer radial samples than the rolled lip.
+  for (const r of [6.58,5.1,3.55,1.95,.38]) {
     rings.push([r,2+1.05*r/6.6,dish(r),1])
   }
   for (const [s,exponent,h,shade] of rings) {

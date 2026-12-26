@@ -11,6 +11,10 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 .flow-header,.flow-footer,.step-buttons,.rom-title,#stepper a { display:flex; align-items:center; justify-content:center }
 .flow-header,.step-buttons { gap:14px }
 .flow-footer { flex-direction:column; gap:12px }
+.step-settings,.pace { display:flex; align-items:center; gap:20px }
+.pace { gap:8px; color:#405257; font-size:12px; font-weight:550 }
+#delay { accent-color:var(--ink); cursor:pointer; margin:0; width:clamp(86px,12vw,180px); height:24px; touch-action:pan-y }
+#delay-value { font-variant-numeric:tabular-nums; min-width:4.2ch }
 #stepper button { font-size:13px; padding:0 13px; white-space:nowrap }
 #stepper b { font:600 14px monospace; letter-spacing:.04em }
 #stepper a { font-weight:600; font-size:13px; color:var(--ink); gap:5px; text-decoration:none; white-space:nowrap }
@@ -25,8 +29,10 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 #stride { height:42px; font-size:13px; padding:0 9px }
 #next:enabled:hover { background:#103e50 }
 #finish:enabled:hover { background:white }
-.rom { min-width:0; min-height:0; display:flex; flex-direction:column }
-.rom-title { gap:24px; height:44px }
+.rom { min-width:0; min-height:0; display:flex; flex-direction:column; position:relative }
+.rom-title { gap:clamp(9px,1vw,20px); height:44px }
+.rom-zoom { display:flex; border:1px solid #233c4529; border-radius:9px; background:var(--paper) }
+#stepper .rom-zoom button { height:30px; width:30px; padding:0; font-size:18px; font-weight:500 }
 .rom-title h2 { display:flex; align-items:center; gap:10px; font-size:15px; margin:0 }
 .rom-title b { color:var(--ink); background:#17536910; padding:4px 8px; border-radius:6px }
 @media(min-width:960px) {
@@ -36,7 +42,12 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   .flow-footer { grid-column:1 / -1 }
 }
 @media(width < 960px) {
-  .rom-title,#stride { display:none }
+  .rom-title h2,#stepper .rom-title a,#stride { display:none }
+  .rom-title { position:absolute; bottom:0; right:10px; height:auto; z-index:1 }
+  .step-settings { gap:10px }
+  .pace { gap:4px }
+  .pace span:first-child { display:none }
+  #step-info { font-size:11px }
 }
 .cloud {
   flex:1;

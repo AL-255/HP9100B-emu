@@ -40,15 +40,18 @@ used by the emulator.
 
 Choose **Single step**, then click **7**. The machine runs its normal
 released-key display pass, latches the key, and pauses at the keyboard poll
-on sheet 3. Press **Step** or Space. The main ROM goes from `03·01` to
+on sheet 3. Press **Step** or Space twice. With **Control clock** selected
+by default, it takes two clocks for the main ROM to go from `03·01` to
 `00·03`. Without a key it takes the other path, to `00·01` on sheet 2.
 
 On a wide screen both ROMs are visible. Choose **Main instruction** or
 **Control clock** to set the step size. On a phone, the two tabs select
-both the drawing and the step size.
+both the drawing and the step size. Scroll over a drawing or use its
+**−** and **+** buttons to zoom. Each ROM remembers its own zoom.
 
-* **Slow speed** advances once a second until you choose **Pause** or
-  press Space. It waits for each drawing to load before continuing.
+* **Slow speed** runs until you choose **Pause** or press Space.
+  Adjust the delay from 0.2 to 4 seconds per step, even during playback.
+  The default is one second. Each step waits for its drawings to load.
 * **Main ROM** advances to the next instruction boundary. A loop can return
   to the same box. The elapsed clock count still changes.
 * **Control** advances one clock on sheet 1. The main address stays on the

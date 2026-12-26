@@ -32,8 +32,8 @@
 <section id="stepper" aria-label="Firmware single step" hidden>
   <div class="flow-header">
     <div class="group" role="group" aria-label="Step size">
-      <button data-level="main" aria-pressed="true" title="One main ROM instruction">Main ROM <b id="main-address"></b></button>
-      <button data-level="control" aria-pressed="false" title="One control clock">Control <b id="control-address"></b></button>
+      <button data-level="main" aria-pressed="false" title="One main ROM instruction">Main ROM <b id="main-address"></b></button>
+      <button data-level="control" aria-pressed="true" title="One control clock">Control <b id="control-address"></b></button>
     </div>
     <a id="sheet" target="_blank" rel="noopener" title="Open the full vector drawing">
       <span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M8 6h10v10"/></svg>
@@ -43,6 +43,10 @@
     <div class="rom-title">
       <h2>Main ROM <b></b></h2>
       <a target="_blank" rel="noopener" title="Open the main ROM drawing"><span></span> ↗</a>
+      <div class="rom-zoom">
+        <button aria-label="Zoom out Main ROM">−</button>
+        <button aria-label="Zoom in Main ROM">+</button>
+      </div>
     </div>
     <div class="cloud" id="cloud" role="img" aria-label="Main ROM">
       <div class="drawing" id="drawing"></div>
@@ -54,6 +58,10 @@
     <div class="rom-title">
       <h2>Control ROM <b></b></h2>
       <a target="_blank" rel="noopener" title="Open the control ROM drawing"><span></span> ↗</a>
+      <div class="rom-zoom">
+        <button aria-label="Zoom out Control ROM">−</button>
+        <button aria-label="Zoom in Control ROM">+</button>
+      </div>
     </div>
     <div class="cloud" id="control-cloud" role="img" aria-label="Control ROM">
       <div class="drawing"></div>
@@ -62,16 +70,22 @@
     </div>
   </div>
   <div class="flow-footer">
-    <div id="step-info" aria-live="polite"></div>
+    <div class="step-settings">
+      <div id="step-info" aria-live="polite"></div>
+      <label class="pace"><span>Delay</span>
+        <input id="delay" type="range" min="0.2" max="4" step="0.1" value="1" aria-label="Delay between steps" aria-valuetext="1.0 seconds">
+        <span id="delay-value">1.0 s</span>
+      </label>
+    </div>
     <div class="step-buttons">
       <select id="stride" aria-label="Step size">
         <option value="main">Main instruction</option>
-        <option value="control">Control clock</option>
+        <option value="control" selected>Control clock</option>
       </select>
       <button id="next" aria-keyshortcuts="Space" title="Step forward (Space)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zM19 5v14"/></svg>Step
       </button>
-      <button id="slow" aria-pressed="false" title="Advance once a second">
+      <button id="slow" aria-pressed="false" title="Advance automatically">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 14 8-14 8z"/></svg>
         <span>Slow speed</span>
       </button>
@@ -116,7 +130,8 @@
   <div class="example"><kbd>2</kbd><kbd>↑</kbd><kbd>3</kbd><kbd>+</kbd><span>Y = 5</span></div>
   <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
   <p>Choose Keyboard for a straight-on view. Drag to rotate, scroll or pinch to zoom, and tap a key to operate it. Click switches to change settings and scroll the decimal wheel to set precision. Opening the lid turns off power. Choose Inside to view the assembled circuitry. Close the lid and switch power on again to resume.</p>
-  <p>Choose <strong>Single step</strong> and press a calculator key. Select a main instruction or a control clock. Use <strong>Step</strong> or Space to advance once, or <strong>Slow speed</strong> to advance every second. Press <strong>Pause</strong> or Space to stop. <strong>Finish key</strong> runs to the next keyboard poll. A sheet number opens the full drawing.</p>
+  <p>Choose <strong>Single step</strong> and press a calculator key. <strong>Step</strong> or Space advances one control clock by default. Choose Main ROM for a full instruction. <strong>Slow speed</strong> runs continuously at the delay you set. Press <strong>Pause</strong> or Space to stop. <strong>Finish key</strong> runs to the next keyboard poll.</p>
+  <p>Scroll over a drawing or use its − and + buttons to zoom. The sheet number opens the full drawing.</p>
   <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
   <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>
   <a href="./charts/HP9100B-flowcharts.pdf" target="_blank" rel="noopener">Flowcharts (PDF, 50 MB)</a> · <a href="./notices.txt" target="_blank" rel="noopener">Software notices</a>
