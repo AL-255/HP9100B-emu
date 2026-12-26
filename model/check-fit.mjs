@@ -28,10 +28,12 @@ const sizes = {
 const boards = new Map(model.interior.cards)
 model.traverse(p=>{
   const id = p.name.split(' ')[0]
-  if (p.isGroup && Object.hasOwn(sizes,id)) boards.set(id,p)
+  if (p.isGroup && !boards.has(id) && Object.hasOwn(sizes,id)) boards.set(id,p)
 })
 assert.equal(boards.size,Object.keys(sizes).length)
 const probes = []
+const ray = new Raycaster()
+const wedges = new Set()
 for (const [name,board] of boards) {
   const laminate = board.children.find(m=>!m.isInstancedMesh && m.material?.map &&
     ['BoxGeometry','ExtrudeGeometry'].includes(m.geometry.type))
@@ -44,8 +46,31 @@ for (const [name,board] of boards) {
   assert.ok(Math.abs(size.x-width)<.8 && Math.abs((name==='B6'?size.z:size.y)-height)<.8,
     name+' outline')
 
-  // Project the top edge onto the vertical plane through each socket.
   if (!/^B[1-5]$/.test(name)) continue
+  // Measure insertion below each green socket lip and check that the
+  // tongue stops just short of the recessed floor.
+  const bottom = new Box3().setFromObject(laminate).min.y
+  for (const z of [-156,-19]) {
+    ray.ray.origin.set(board.position.x,50,z)
+    ray.ray.direction.set(0,-1,0)
+    const [floor] = ray.intersectObject(boards.get('B6'))
+    ray.ray.origin.x += 4.03
+    const [lip] = ray.intersectObject(boards.get('B6'))
+    const gap = bottom-floor.point.y
+    assert.ok(gap>0 && gap<.4 && lip.point.y-bottom>6,name+' socket seating')
+  }
+  for (const [end,x,y] of [['Rear',2,72],['Front',250,79]]) {
+    const lever = board.getObjectByName(end+' ejector')
+    assert.deepEqual(lever.position.toArray(),[x,y,0],name+' '+end+' pivot')
+    const blade = lever.children[0]
+    wedges.add(blade.geometry)
+    const pivot = lever.getWorldPosition(new Vector3())
+    const box = new Box3().setFromObject(blade,true)
+    assert.ok(box.max.y-pivot.y>19 && pivot.y-box.min.y<3,name+' '+end+' lever folded up')
+    probes.push({name,x:box.getCenter(new Vector3()).x,y:box.max.y,z:pivot.z})
+  }
+
+  // Project the top edge onto the vertical plane through each socket.
   const vertices = laminate.geometry.attributes.position
   const heights = new Map()
   for (let i=0;i<vertices.count;i++) {
@@ -55,6 +80,7 @@ for (const [name,board] of boards) {
   }
   for (const [z,y] of heights) probes.push({name,x:board.position.x,y,z})
 }
+assert.equal(wedges.size,1,'All ten ejectors share one wedge')
 assert.equal(new Set(probes.map(p=>p.name)).size,5)
 const bridge = new Box3().setFromObject(boards.get('Bridge'))
 assert.ok(bridge.max.y>158 && bridge.min.y<152)
@@ -62,7 +88,6 @@ for (const x of [16,30,44]) for (const z of [-108,-67,-28]) {
   probes.push({name:'Bridge',x,y:bridge.max.y,z})
 }
 
-const ray = new Raycaster()
 // Both tiers must sit above the floor, inside an open tray. A solid
 // casting could completely enclose the boards without touching a face.
 for (const x of [-130,0,130]) for (const z of [-160,-65,30]) {
@@ -74,8 +99,16 @@ for (const x of [-130,0,130]) for (const z of [-160,-65,30]) {
   }
 }
 
+// The back edge of the shelf shield sweeps across the front rails in
+// the first degree of travel. Probe both rails, including their returns.
+for (const x of [-159,-120,13,65]) for (const z of [40,43,44,44.95]) {
+  ray.ray.origin.set(x,120,z)
+  const [rail] = ray.intersectObject(model.getObjectByName('Logic chassis'))
+  if (rail?.point.y>90) probes.push({name:'Front rail',x,y:rail.point.y,z})
+}
+
 // Sample most densely near closing, when the clearances shrink.
-for (const degrees of [0,1,2,5,10,15,25,45,65,86]) {
+for (const degrees of [0,.5,.75,1,2,5,10,15,25,45,65,86]) {
   model.hinge.rotation.x = -degrees*Math.PI/180
   model.updateMatrixWorld(true)
   for (const {name,x,y,z} of probes) {
@@ -100,4 +133,4 @@ for (const degrees of [0,1,2,5,10,15,25,45,65,86]) {
     }
   }
 }
-console.log('Verified 19 board assemblies, lid travel and four open vents.')
+console.log('Verified 19 board assemblies, ten folded ejectors, lid travel and four open vents.')

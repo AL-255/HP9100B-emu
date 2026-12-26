@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { cardZ, tongueY } from './rack.js'
+import { cardZ, ejectorPivots, pivotBore, tongueY } from './rack.js'
 import { box, group, label, material, mesh, texture } from './parts.js'
 import { contactShadows, drawLaminate, etchedFinish } from './pcb.js'
 
@@ -47,7 +47,6 @@ export function addMemory(frame) {
     material(c,.27,.27))
   const red = lacquer[0]
   const black = material(0x252127,.41)
-  const ivory = material(0xf0ead3,.44)
   const lilac = material(0x826775,.43)
   const ceramic = material(0x518f8e,.45)
   const carbon = material(0x884021,.37)
@@ -230,21 +229,10 @@ export function addMemory(frame) {
       mesh(part,new THREE.TubeGeometry(spline,24,.67,8),lilac)
       for (const p of [coords[0],coords.at(-1)]) drill(p.x,p.y,p.z)
     }
-    function handle(x,y,sign) {
-      const [u,v] = point(x,y)
-      const flap = [[-2,-1],[-1.2,-2.1],[.7,-2.3],[2.3,-.6],[2.5,5.3],[1.1,18],[.1,18],[-2.3,4.3]]
-      const shape = new THREE.Shape(flap.map(([a,b])=>new THREE.Vector2(a*sign,b)))
-      const geometry = new THREE.ExtrudeGeometry(shape,{depth:2.15,bevelThickness:.28,
-        bevelSize:.27,bevelSegments:2})
-      mesh(part,geometry,ivory,u,v,1.05).rotation.z=!driver&&sign===1 ? .18 : sign<0 ? .15 : .22
-      pin(gold,u,v,-.83,1.84,.24)
-      pin(silver,u,v,1.07,.92,5.1)
-      pin(nickel,u,v,3.69,.51,.12)
-    }
     if (driver) {
-      populateDrivers({transistor,capacitor,axial,jumper,handle,blue,black,silver})
+      populateDrivers({transistor,capacitor,axial,jumper,blue,black,silver})
     } else {
-      populateSense({transistor,axial,handle,black,ceramic,silver})
+      populateSense({transistor,axial,black,ceramic,silver})
       for (const [x,y] of header) drill(150+x,coreY+y,1.2)
       shadows.push([150,coreY,28.5,48.9,3.6])
     }
@@ -300,9 +288,7 @@ export function addMemory(frame) {
   sockets.finish()
 }
 
-function populateDrivers({transistor,capacitor,axial,jumper,handle,blue,black,silver}) {
-  handle(32,434,-1)
-  handle(1333,394,1)
+function populateDrivers({transistor,capacitor,axial,jumper,blue,black,silver}) {
   const rows = [
     [470,[67,103,143,182,217,257,294,332,374,410,447,483,521,560,597,633,
       674,711,748,787,823,859,897,941,979,1029,1072,1115,1157,1205,1241]],
@@ -356,11 +342,9 @@ function populateDrivers({transistor,capacitor,axial,jumper,handle,blue,black,si
   jumper([1233,664,1.5],[1231,637,5],[1262,626,6],[1283,643,5],[1291,664,2])
 }
 
-function populateSense({transistor,axial,handle,black,ceramic,silver}) {
+function populateSense({transistor,axial,black,ceramic,silver}) {
   // CoreSenseAweb, in the same photographic coordinates as senseCopper.
   // Coordinates for each can refer to the centre of its mounting flange.
-  handle(45,455,-1)
-  handle(1325,415,1)
   for(const [x,y] of [[369,314],[368,354],[477,403],
     [370,447],[373,495],[481,539],[368,587],[367,635],[482,678],
     [1235,301],[1237,358],[1119,398],[1236,440],[1238,487],[1121,538],
@@ -456,6 +440,9 @@ function laminate(part,driver,pads,shadows,vias) {
     [165,7],[165,1.5],[166.5,0],[right-1.5,0],[right,1.5],[right,7],[252,7],[252,82],
     ...crown,[0,98]]
   const shape = new THREE.Shape(edge.map(([x,y])=>new THREE.Vector2(x,y)))
+  for (const [x,y] of ejectorPivots) {
+    shape.holes.push(new THREE.Path().absarc(x,y,pivotBore,0,Math.PI*2,true))
+  }
   const geometry = new THREE.ExtrudeGeometry(shape,{depth:1.22,bevelEnabled:true,
     bevelSize:.1,bevelThickness:.1,bevelSegments:1})
   geometry.translate(0,0,-.61)

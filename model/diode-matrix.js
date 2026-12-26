@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { deckY, deckZ } from './rack.js'
+import { deckY, deckZ, socketFloor } from './rack.js'
 import { group, material, mesh, plate, texture } from './parts.js'
 import { drawLaminate, etchedFinish } from './pcb.js'
 
@@ -233,10 +233,12 @@ export function motherboard(frame) {
   // leave the centre open so the connector tongue can actually seat inside.
   for(const x of slots) for(const z of banks) {
     const retained=x!==56
-    if(retained) put(cube,brass,x,1.55,z,9.6,1.55,76.8)
-    put(cube,dark,x,1.59,z,9.15,1.72,75.7)
-    put(cube,dark,x,2.46,z,2.25,.21,71.4)
+    // Keep the lips at the same height but recess the seat between
+    // the two rows of contacts, just above the B6 laminate.
+    put(cube,dark,x,socketFloor-.2,z,2.2,.4,75.7)
     for(const side of [-1,1]){
+      if(retained) put(cube,brass,x+2.95*side,1.55,z,3.7,1.55,76.8)
+      put(cube,dark,x+2.84*side,1.59,z,3.48,1.72,75.7)
       const u=x+2.26*side
       put(cube,green,x+4.03*side,4.92,z,1.14,5.1,76)
       put(cube,green,x+1.32*side,4.96,z,.54,4.94,70.5)

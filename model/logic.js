@@ -3,7 +3,7 @@
 // The positions below use the photographs' top-left origin. The small change
 // of scale down the photograph is removed before drawing or placing parts.
 import * as THREE from 'three'
-import { cardZ, tongueY } from './rack.js'
+import { cardZ, ejectorPivots, pivotBore, tongueY } from './rack.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { group, material, mesh, texture } from './parts.js'
 import { contactShadows, drawLaminate, etchedFinish } from './pcb.js'
@@ -41,7 +41,7 @@ export class LogicCard {
     part.userData.card = {id,title,description,face:'-X'}
     this.outline = control ? [
       [31,348],[42,90],[276,44],[370,44],[370,29],[375,23],[530,22],
-      [538,25],[541,42],[575,42],[584,22],[689,21],[731,94],[733,176],
+      [538,25],[541,42],[575,42],[584,22],[689,21],[731,94],[754,126],
       [760,177],[766,350],[713,350],[711,365],[705,367],[520,367],
       [515,364],[514,349],[316,349],[313,365],[309,367],[126,367],[121,363],[120,349]
     ] : [
@@ -50,7 +50,7 @@ export class LogicCard {
       [697,331],[694,346],[691,350],[510,350],[505,347],[505,332],[315,332],
       [312,347],[309,350],[130,350],[125,346],[125,332]
     ]
-    this.holes = []
+    this.holes = id==='B1'||id==='B2' ? ejectorPivots.map(([u,v])=>[u,v,pivotBore]) : []
     this.planes = []
     this.routes = [[],[]]
     this.pads = []
@@ -88,7 +88,6 @@ export class LogicCard {
     this.copper = material(0x9b4525,.26,.47)
     this.ceramic = material(0x272221,.33,.08)
     this.ferrite = material(0x2d2525,.39,.22)
-    this.blue = material(0x193f75,.36)
     this.oxide = material(0x9f2315,.27)
     this.paint = [0xac1e1a,0x94100f,0xbc3324,0xa6231f].map(c=>material(c,.195,.23))
     this.red = material(0x9d1a0b,.28,.12)
@@ -203,26 +202,6 @@ export class LogicCard {
     }
     return centers
   }
-  extractor(x,y,sign) {
-    const mat = this.control ? this.blue : this.red
-    const p=this.point(x,y,1.62)
-    const path = new THREE.Shape()
-    path.moveTo(-sign*.2,2.3)
-    path.lineTo(sign*6.7,.22)
-    path.lineTo(sign*20,-3.05)
-    path.lineTo(sign*9.7,-3.71)
-    path.lineTo(sign*3.5,-3.71)
-    path.lineTo(-sign*1.5,.03)
-    path.closePath()
-    const geo=new THREE.ExtrudeGeometry(path,{bevelSize:.18,bevelThickness:.18,bevelSegments:2,depth:1.25})
-    // Stow the extractor against the end guide (service manual fig. 30).
-    mesh(this.part,geo,mat,p.x,p.y,1.12).rotation.z = -sign*1.14
-    this.face(mat,p,2.52,1.58)
-    this.face(this.silver,this.point(x,y,1.41),.97,3.71)
-    this.face(this.dark,this.point(x,y,3.32),.39,.2)
-    this.face(this.silver,this.point(x,y,-.9),1.63,.4)
-  }
-
   finish() {
     for(const [geo,materials] of this.batches) for(const [mat,poses] of materials){
       const parts=new THREE.InstancedMesh(geo,mat,poses.length)
@@ -746,8 +725,6 @@ function controlFoil(c) {
 // B2 and B5. Each cell has a red upright network flanked by a pair of
 // TO-18 transistor cans, with staggered lead positions on alternate cells.
 function populateFlipFlops(c) {
-  c.extractor(55,151,-1)
-  c.extractor(731,128,1)
   flipFlopFoil(c)
   c.labels.push(['09100-66502   REV C',357,328,2.02],['DIV 12',358,316,1.62],['hp',656,35,2.8])
   // The red networks stand on their leads. The thin parting ridge runs
@@ -827,8 +804,6 @@ function populateFlipFlops(c) {
 
 // B1's clock, ferrite ROM, decode networks and driver matrix.
 function populateControl(c) {
-  c.extractor(44,159,-1)
-  c.extractor(729,139,1)
   controlFoil(c)
   c.labels.push(['hp',677,35,3.6],['09100-66551',673,44,1.58],['REV C',723,105,2,Math.PI/2],
     ['OSC',532,61,1.6],['20 A',742,187,1.62],['20 B',742,198,1.62],['20 C',742,209,1.62])
