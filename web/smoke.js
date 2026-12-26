@@ -193,13 +193,7 @@ try {
   assert.equal(await page.locator('#delay-value').textContent(), '0.6 s')
   assert.ok(await page.locator('#next').isDisabled())
   await drawing(1, '30')
-  await page.keyboard.press('7')
-  await page.locator('#notice').waitFor()
-  assert.equal(await page.locator('#notice').textContent(), 'previous key is still running, please wait')
   await drawing(1, '60')
-  assert.equal(await slow.getAttribute('aria-pressed'), 'true')
-  assert.ok(await page.locator('#notice').isVisible())
-  assert.match(await page.locator('#step-info').textContent(),/Key 8/)
   await slow.click()
   const paused = await clocks()
   assert.ok(paused >= start + 2)
@@ -209,7 +203,34 @@ try {
   assert.equal(await clocks(), paused)
   await delay.fill('0.0167')
   assert.equal(await page.locator('#delay-value').textContent(), '0.0167 s')
+  // Observe the first clock after the warning in the browser. Waiting
+  // for a later visit to a particular ROM state can outlast the prompt.
+  await page.evaluate(() => {
+    const notice = document.querySelector('#notice')
+    const clock = document.querySelector('#clock-state')
+    const warning = new MutationObserver(() => {
+      if (notice.hidden) return
+      warning.disconnect()
+      const initial = clock.textContent
+      const tick = new MutationObserver(() => {
+        if (clock.textContent === initial) return
+        tick.disconnect()
+        window.busyCheck = {
+          message: notice.hidden ? '' : notice.textContent,
+          running: document.querySelector('#slow').ariaPressed,
+          state: clock.textContent
+        }
+      })
+      tick.observe(clock,{childList:true})
+    })
+    warning.observe(notice,{childList:true})
+  })
   await slow.click()
+  await page.keyboard.press('7')
+  const check = await (await page.waitForFunction(() => window.busyCheck)).jsonValue()
+  assert.equal(check.message, 'previous key is still running, please wait')
+  assert.equal(check.running, 'true')
+  assert.match(check.state,/Key 8/)
   await page.waitForFunction(before => Number(document.querySelector('#status').title.replace(/\D/g,'')) >= before+5, paused)
   await slow.click()
   await page.locator('#finish').click()
