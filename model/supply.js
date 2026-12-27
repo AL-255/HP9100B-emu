@@ -30,8 +30,13 @@ function panel(supply,steel) {
   }
   const face = new THREE.ExtrudeGeometry(s,{depth:2.5,bevelThickness:.25,bevelSize:.25,
     bevelSegments:2,curveSegments:8})
-  const {position,uv} = face.attributes
-  for (let i=0; i<uv.count; i++) uv.setXY(i,(position.getX(i)+54)/110,(position.getY(i)+246)/254)
+  // The adjustment legends and contact shadows belong to the front
+  // only. Sample bare metal on the back, cut walls and turned edges.
+  const {position,normal,uv} = face.attributes
+  for (let i=0; i<uv.count; i++) {
+    if (normal.getZ(i)>.99) uv.setXY(i,(position.getX(i)+54)/110,(position.getY(i)+246)/254)
+    else uv.setXY(i,0,0)
+  }
   const ink = steel.clone()
   ink.map = texture(770,1778,ctx => {
     ctx.scale(7,7)
@@ -112,15 +117,37 @@ function rearComponents(supply,steel,nickel,black) {
     cylinder(rear,nickel,1.65,4.3,x+side,-148,-11.1,12).rotation.z=Math.PI/2
   }
   for (const x of [-31,14]) cylinder(rear,steel,9.55,4,x,-148,-11.1,28).rotation.z=Math.PI/2
-  box(rear,brown,12,58,5,26,-107,-4)
+  // XA21 has two unused positions. Its solder tails line up with the
+  // gold fingers of the vertical regulator on the other side of A20.
+  box(rear,material(0x268780,.53),9,42,5,34.8,-108,-4,.75)
+  for (let i=-7;i<=7;i++) {
+    if (i===-5 || i===-2) continue
+    const y=-108-i*2.54
+    for (const x of [32.6,37]) {
+      cylinder(rear,nickel,.62,3.8,x,y,-8.2,8).rotation.x=Math.PI/2
+    }
+  }
+  // Three insulated fuse clips and the loom to the regulator socket.
+  for (const x of [-40,-17,6]) {
+    cylinder(rear,brown,6.1,8,x,-126,-5.5,20).rotation.x=Math.PI/2
+    cylinder(rear,black,5.5,1.4,x,-126,-9.5,20).rotation.x=Math.PI/2
+    box(rear,nickel,4,1.5,4,x,-131,-9)
+  }
   const colors=[0xd4c995,0x93422c,0x313331,0x446359,0xdda74a,0x73503f]
   for (let i=0;i<colors.length;i++) {
-    const y=-130+i*9
-    cylinder(rear,nickel,1.35,4.6,26,y,-8,12).rotation.x=Math.PI/2
-    wire(colors[i],[[26,y,-9],[17,y-2,-13],[5-i*3,-128,-15-i],
-      [-30-i*2,-122,-15],[-33-i*2,-91,-10],[-33-i*2,-77,-7]])
+    const y=-108-[7,5,3,1,-1,-4][i]*2.54
+    // Land on the edge of A20A2, clear of the ceramic clips.
+    const x=-25.25-i*2.54
+    cylinder(rear,nickel,1,3.6,x,-86,-6.5,10).rotation.x=Math.PI/2
+    wire(colors[i],[[32.6,y,-9],[17,y-2,-13],[5-i*3,-128+i*1.8,-15-i],
+      [-30-i*2,-122,-15],[x,-94,-12],[x,-86,-8]])
   }
-  wire(0x9c342a,[[25,-148,-11],[32,-145,-11],[30,-134,-8],[26,-130,-8]])
+  wire(0x9c342a,[[25,-148,-11],[34,-145,-11],[38,-134,-8],[37,-125.78,-9]])
+  for (const [i,x] of [-40,-17,6].entries()) {
+    wire(colors[i],[[x,-131,-10],[x+5,-134,-16],[6+i*4,-135,-18],
+      [19+i*2,-111,-15],[32.6,-108+i*7.62,-9]])
+  }
+  wire(0x403c34,[[23,-171,-13],[29,-158,-18],[24,-134,-15],[6,-131,-10]])
   wire(0x343130,[[-43,-148,-11],[-47,-159,-12],[-44,-170,-13],[-32,-174,-8]],1.2)
 }
 
