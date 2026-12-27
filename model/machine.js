@@ -9,6 +9,9 @@ import { canRetain } from './memory-policy.js'
 const lidAngle = -THREE.MathUtils.degToRad(86)
 const lidSeconds = 1.05
 const ease = t => t*t*(3-2*t)
+export const keyDownSeconds = .020
+const keyUpSeconds = .085
+const strike = t => t*t
 
 // Neither the geometry nor the key travel depends on emulator state or a
 // particular renderer. Public dimensions are in metres, like the GLB.
@@ -195,11 +198,14 @@ export class HP9100B extends THREE.Group {
   // GLB animation tracks target the same local axes and travel as the viewer.
   keyClips() {
     const clips = []
+    const down = [0,.25,.5,.75,1]
+    const times = [...down.map(t => t*keyDownSeconds),.13,.13+keyUpSeconds]
+    const depths = [...down.map(strike),1,0]
     for (const {part, rest, stroke} of this.controls.values()) {
       if (part.userData.kind !== 'button') continue
       const {x,y} = part.position
-      const track = new THREE.VectorKeyframeTrack(part.uuid+'.position',
-        [0,.045,.13,.215], [x,y,rest, x,y,rest-stroke, x,y,rest-stroke, x,y,rest])
+      const track = new THREE.VectorKeyframeTrack(part.uuid+'.position',times,
+        depths.flatMap(depth => [x,y,rest-depth*stroke]))
       clips.push(new THREE.AnimationClip('Press '+part.name,-1,[track]))
     }
     return clips
@@ -216,11 +222,14 @@ export class HP9100B extends THREE.Group {
     for (const control of this.controls.values()) {
       const {part, held, rest, stroke} = control
       if (part.userData.kind !== 'button') continue
-      if (held || control.down) {
-        control.travel = Math.min(1,control.travel+seconds/.045)
+      if (control.down) {
+        // Accelerate into the stop. Recover the phase from actual depth
+        // so a second strike during the linear return starts in place.
+        const phase = Math.sqrt(control.travel) + seconds/keyDownSeconds
+        control.travel = strike(Math.min(1,phase))
         control.down = control.travel < 1
-      } else {
-        control.travel = Math.max(0,control.travel-seconds/.085)
+      } else if (!held) {
+        control.travel = Math.max(0,control.travel-seconds/keyUpSeconds)
       }
       part.position.z = rest-control.travel*stroke
       moving ||= control.down || (!held && control.travel > 0)
