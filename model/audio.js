@@ -1,6 +1,6 @@
 import {keyDownSeconds, keyUpSeconds} from './machine.js'
 
-const clips = ['transformer','key-down','key-down-alt','key-up','toggle-on','toggle-off']
+const clips = ['transformer','key-down','key-down-alt','key-up','toggle-on','toggle-off','detent']
 
 // Both viewers use the same WAVs. The single-file build embeds data URLs.
 async function load(context,name) {
@@ -109,6 +109,18 @@ function createPlayer(model) {
   model.addEventListener('change',({id,value}) => {
     if (enabled && model.controls.get(id).part.userData.kind === 'switch') {
       strike(value ? 'toggle-on' : 'toggle-off',context.currentTime)
+    }
+  })
+  // A fast drag can cross several detents between pointer events. Space
+  // out those clicks but never queue a long rattle after the wheel stops.
+  let nextClick = 0
+  model.addEventListener('detent',({count}) => {
+    if (!enabled) return
+    const now = context.currentTime
+    nextClick = Math.max(nextClick,now)
+    for (let i=0; i<count && nextClick<now+.12; i++) {
+      strike('detent',nextClick,.97+Math.random()*.06)
+      nextClick += .012
     }
   })
 

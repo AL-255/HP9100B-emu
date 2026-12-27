@@ -54,3 +54,23 @@ test('GLB samples the same strike curve and preserves release timing', () => {
     assert.ok(Math.abs(depth-z)<1e-5)
   }
 })
+
+test('wheel detents wrap in either direction and silent sync resets the preview', () => {
+  const {model} = fixture()
+  model.settings = {digits:9}
+  const ticks = []
+  model.addEventListener('detent',({count}) => ticks.push(count))
+  model.register(new Group(),'digits','wheel','DECIMAL DIGITS')
+  model.press('digits')
+  assert.equal(model.settings.digits,0)
+  assert.equal(model.positionWheel(-.6),9)
+  assert.equal(model.positionWheel(-.7),9)
+  assert.equal(model.settings.digits,0)
+  model.setControl('digits',-.7)
+  assert.equal(model.settings.digits,9)
+  assert.deepEqual(ticks,[1,1])
+  assert.equal(model.positionWheel(12.2),2)
+  model.setControl('digits',4,false)
+  model.press('digits')
+  assert.deepEqual(ticks,[1,1,3,1])
+})

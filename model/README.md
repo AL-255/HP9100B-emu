@@ -4,9 +4,9 @@ The [virtual museum](https://al-255.github.io/HP9100B-emu/) connects the 3D mode
 
 Flip the power switch on to see the CRT warm up. A soft green trace sharpens over 3.6 seconds. During normal operation, outgoing digits leave a soft green trace. It fades over about a second, even if you press more keys. Switching off leaves an afterglow for 1.5 seconds. The timings and phosphor color are visual estimates. Reduced motion makes the transitions immediate.
 
-Sound starts muted. Click the speaker to hear the transformer, keys and switches. Each key accelerates down over 20 ms and returns over 85 ms. The key sounds model a beam spring without a solenoid.
+Sound starts muted. Click the speaker to hear the transformer, keys, switches and decimal wheel. Each key accelerates down over 20 ms and returns over 85 ms. The key sounds model a beam spring without a solenoid. The wheel clicks as you cross each detent, even before you release it.
 
-The [six WAV files](sounds/) include edited mechanical effects generated with Sound and a synthesized 60 Hz transformer loop. The museum loads them on unmute. The standalone HTML embeds them for offline playback. GLB animations are silent.
+The [WAV files](sounds/) include edited mechanical effects generated with Sound and a synthesized 60 Hz transformer loop. The museum loads them on unmute. The standalone HTML embeds them for offline playback. GLB animations are silent.
 
 Floating-point readings reserve all ten mantissa positions even when the firmware blanks digits. The exponent stays at the right. Fixed-point readings align to the same right edge. In PROGRAM the three extra spaces between groups disappear. See HP service manual 09100-90034, figure 10, and the display spacing gates on sheet 2 of the factory instruction board drawings.
 

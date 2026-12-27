@@ -150,8 +150,8 @@ try {
   await clickControl('power')
   await idle()
   assert.equal((await rows())[1], '+5.000')
-  // One format switch and both power throws. The wheel is silent.
-  assert.deepEqual(await page.evaluate(() => sounds),{loops:1,hits:11})
+  // One format switch, a wheel tap and both power throws.
+  assert.deepEqual(await page.evaluate(() => sounds),{loops:1,hits:12})
   await page.locator('[data-view=keyboard]').click()
   assert.equal(await page.locator('[data-view=keyboard]').getAttribute('aria-pressed'), 'true')
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
@@ -163,10 +163,11 @@ try {
   const wheel = () => page.evaluate(async () => {
     const {model,camera} = await import('./viewer.js')
     const angle = model.controls.get('digits').part.rotation.x
-    return {rotation:-angle*5/Math.PI,digits:model.settings.digits,y:model.rows[1],view:camera.matrixWorld.toArray()}
+    return {rotation:-angle*5/Math.PI,digits:model.settings.digits,y:model.rows[1],view:camera.matrixWorld.toArray(),hits:sounds.hits}
   })
-  const {view} = await wheel()
-  for (const [from,delta,to,cancel] of [[3,1.7,5],[5,-1.7,5,true],[5,-1.7,3]]) {
+  const {view,hits} = await wheel()
+  let expectedHits = hits
+  for (const [from,delta,to,cancel] of [[3,.35,3],[3,1.7,5],[5,-1.7,5,true],[5,-1.7,3]]) {
     await page.mouse.move(wx,wy)
     await page.mouse.down()
     await page.mouse.move(wx+(nx-wx)*pitch*delta,wy+(ny-wy)*pitch*delta)
@@ -175,10 +176,13 @@ try {
     assert.equal(drag.digits,from)
     assert.equal(drag.y,'+5.'+'0'.repeat(from))
     assert.deepEqual(drag.view,view)
+    expectedHits += Math.abs(Math.round(delta))
+    assert.equal(drag.hits,expectedHits,'One click per detent during drag')
     if (cancel) await page.locator('#machine').dispatchEvent('pointercancel',{pointerId:1,pointerType:'mouse'})
     await page.mouse.up()
     await idle()
     const end = await wheel()
+    assert.equal(end.hits,expectedHits,'No extra click on release or cancellation')
     assert.equal(end.digits,to)
     assert.ok(Math.abs(end.rotation-to) < 1e-6)
     assert.equal(end.y,'+5.'+'0'.repeat(to))
@@ -188,8 +192,12 @@ try {
   await page.keyboard.up('Shift')
   await idle()
   assert.equal((await rows())[1],'+5.00')
-  await clickControl('digits')
+  assert.equal((await wheel()).hits,expectedHits+1,'Shift-click')
+  await page.mouse.wheel(0,-120)
+  await page.waitForFunction(n => sounds.hits >= n,expectedHits+2)
   await idle()
+  assert.equal((await wheel()).hits,expectedHits+2,'Scroll')
+  assert.equal((await rows())[1],'+5.000')
   for (const key of ['format', 'CLR', '9', 'SQRT']) await clickControl(key)
   await idle()
   assert.match((await rows())[2], /^\+3\.000/)

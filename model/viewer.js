@@ -428,8 +428,8 @@ function turnWheel(e) {
   drag.moved = true
   drag.value = drag.start + dx*drag.axis.x + dy*drag.axis.y
   // Preview continuous travel. The firmware sees only the final detent.
-  wheel.rotation.x = -drag.value*digitAngle
-  showTip(e,'DECIMAL DIGITS · '+THREE.MathUtils.euclideanModulo(Math.round(drag.value),10))
+  const digit = model.positionWheel(drag.value)
+  showTip(e,'DECIMAL DIGITS · '+digit)
   invalidate()
 }
 function endWheel(e) {
@@ -441,7 +441,7 @@ function endWheel(e) {
   hideTip()
   if (commit) model.setControl('digits',moved ? value : start+click)
   else {
-    wheel.rotation.x = -model.settings.digits*digitAngle
+    model.positionWheel(model.settings.digits,{emit:false})
     invalidate()
   }
 }
