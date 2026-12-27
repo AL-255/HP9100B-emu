@@ -37,6 +37,9 @@
     small { font-size:10px; letter-spacing:1px }
   }
   #save:hover { background:white }
+  #mute { padding:10px; display:flex; align-items:center }
+  #mute[hidden] { display:none }
+  #mute[aria-pressed=false] path:last-child, #mute[aria-pressed=true] path:nth-child(2) { display:none }
   #zoom button { font:22px/22px Arial; padding:7px 14px }
   #views { position:absolute; left:50%; transform:translateX(-50%) }
   p { color:#545e61; font-size:13px; margin:0 }
@@ -52,7 +55,11 @@
   @media(max-width:575px) { #zoom { display:none } footer {justify-content:center}
     #views button { padding:11px 8px; font-size:12px } }
   @media(max-width:390px) { #views button { padding:11px 6px; font-size:11px } }
-  @media(max-width:360px) { button { padding:11px 8px } header,footer { padding:12px 8px } }
+  @media(max-width:360px) {
+    button { padding:11px 8px }
+    header,footer { padding:12px 8px }
+    #lid svg { display:none }
+  }
 </style>
 <script type="importmap">
 {"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
@@ -63,6 +70,13 @@
 <header>
   <div><h1>HP 9100B</h1><small>HEWLETT-PACKARD</small></div>
   <div class="actions">
+    <button id="mute" aria-pressed="true" aria-label="Mute sound" title="Unmute sound">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9h4l5-4v14l-5-4H3z"/>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+        <path d="m16 9.5 5 5m0-5-5 5"/>
+      </svg>
+    </button>
   <button id="lid" aria-expanded="false" aria-controls="machine">
     <svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
       <path d="M2 10l2-2h12v5H2zm2-2 10-6"/>

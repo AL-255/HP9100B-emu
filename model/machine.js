@@ -10,7 +10,7 @@ const lidAngle = -THREE.MathUtils.degToRad(86)
 const lidSeconds = 1.05
 const ease = t => t*t*(3-2*t)
 export const keyDownSeconds = .020
-const keyUpSeconds = .085
+export const keyUpSeconds = .085
 const strike = t => t*t
 
 // Neither the geometry nor the key travel depends on emulator state or a

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { HP9100B } from './machine.js'
+import { connectAudio } from './audio.js'
 import { digitAngle, wheelRadius } from './keyboard.js'
 import { texture } from './parts.js'
 
@@ -117,6 +118,7 @@ if (stencil) {
 }
 
 export const model = new HP9100B(prepareInterior)
+connectAudio(model,document.querySelector('#mute'))
 scene.add(model)
 addEventListener('memorypressure',() => model.releaseCachedInterior())
 canvas.addEventListener('webglcontextlost',() => model.releaseCachedInterior())

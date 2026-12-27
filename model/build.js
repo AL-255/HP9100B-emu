@@ -1,9 +1,15 @@
 // Bundle the same viewer for file:// use, including the exporter and Three.js.
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { build } from 'esbuild'
 
+const sounds = {}
+for (const file of await readdir('sounds')) {
+  if (!file.endsWith('.wav')) continue
+  sounds[file.slice(0,-4)] = 'data:audio/wav;base64,'+await readFile('sounds/'+file,'base64')
+}
 const bundle = await build({
   entryPoints: ['viewer.js'], bundle: true, minify: true, write: false,
+  define: {EMBEDDED_SOUNDS:JSON.stringify(sounds)},
 })
 const license = await readFile('node_modules/three/LICENSE','utf8')
 const template = await readFile('index.html','utf8')

@@ -1,0 +1,126 @@
+import {keyDownSeconds, keyUpSeconds} from './machine.js'
+
+const clips = ['transformer','key-down','key-down-alt','key-up','toggle-on','toggle-off']
+
+// Both viewers use the same WAVs. The single-file build embeds data URLs.
+async function load(context,name) {
+  const url = typeof EMBEDDED_SOUNDS === 'undefined' ? './sounds/'+name+'.wav' : EMBEDDED_SOUNDS[name]
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Missing sound '+name)
+  return context.decodeAudioData(await response.arrayBuffer())
+}
+
+export function connectAudio(model,button) {
+  // Stay silent and allocate no audio resources until the user opts in.
+  if (!globalThis.AudioContext) {
+    button.hidden = true
+    return
+  }
+  let muted = true, player
+  button.onclick = () => {
+    try {
+      player ??= createPlayer(model)
+    } catch {
+      button.hidden = true
+      return
+    }
+    muted = !muted
+    button.setAttribute('aria-pressed',muted)
+    button.title = muted ? 'Unmute sound' : 'Mute sound'
+    player(!muted && !document.hidden)
+  }
+  document.addEventListener('visibilitychange',() => player?.(!muted && !document.hidden))
+}
+
+function createPlayer(model) {
+  const context = new AudioContext({latencyHint:'interactive'})
+  // Limit overlapping keys during fast typing.
+  const limiter = context.createDynamicsCompressor()
+  limiter.threshold.value = -6
+  limiter.knee.value = 3
+  limiter.attack.value = .001
+  limiter.release.value = .08
+  const volume = context.createGain()
+  volume.gain.value = 0
+  limiter.connect(volume).connect(context.destination)
+
+  // Six complete mains cycles. Only the transformer follows power.
+  const hum = context.createGain()
+  hum.gain.value = 0
+  hum.connect(limiter)
+  let powered
+  function power() {
+    if (powered === model.settings.power) return
+    powered = model.settings.power
+    hum.gain.setTargetAtTime(powered ? 1 : 0,context.currentTime,powered ? .045 : .01)
+  }
+  model.addEventListener('display',power)
+  const samples = new Map()
+  for (const name of clips) {
+    load(context,name).then(buffer => {
+      if (name !== 'transformer') {
+        samples.set(name,buffer)
+        return
+      }
+      const source = context.createBufferSource()
+      source.buffer = buffer
+      source.loop = true
+      source.connect(hum)
+      source.start()
+      power()
+    }).catch(() => {}) // A missing clip must not disable the other controls.
+  }
+
+  function strike(name,when,rate=1) {
+    if (!samples.has(name)) return
+    const source = context.createBufferSource()
+    source.buffer = samples.get(name)
+    source.playbackRate.value = rate
+    source.connect(limiter)
+    source.start(when)
+    return source
+  }
+
+  const keys = new Map()
+  let enabled, alternate = false, suspendTimer
+  model.addEventListener('press',({id}) => {
+    if (!enabled) return
+    const now = context.currentTime
+    const prior = keys.get(id)
+    if (prior?.up && now < prior.when) prior.up.stop()
+    const rate = .97 + Math.random()*.06
+    alternate = !alternate
+    if (strike(alternate ? 'key-down' : 'key-down-alt',now,rate)) {
+      keys.set(id,{bottom:now+keyDownSeconds,rate})
+    }
+  })
+  model.addEventListener('release',({id}) => {
+    const key = keys.get(id)
+    if (!key) return
+    // Schedule on the audio clock even if a slow GPU skips frames. The
+    // return sample has 6 ms of travel before the key hits the top stop.
+    key.when = Math.max(key.bottom,context.currentTime)+keyUpSeconds-.006
+    key.up = strike('key-up',key.when,key.rate)
+    if (!key.up) keys.delete(id)
+    else key.up.onended = () => {
+      if (keys.get(id) === key) keys.delete(id)
+    }
+  })
+  model.addEventListener('change',({id,value}) => {
+    if (enabled && model.controls.get(id).part.userData.kind === 'switch') {
+      strike(value ? 'toggle-on' : 'toggle-off',context.currentTime)
+    }
+  })
+
+  return function setEnabled(on) {
+    enabled = on
+    clearTimeout(suspendTimer)
+    volume.gain.setTargetAtTime(on ? .65 : 0,context.currentTime,.006)
+    if (on) context.resume().catch(() => {})
+    else {
+      keys.clear()
+      // Drain short one-shots before suspending to avoid replay on unmute.
+      suspendTimer = setTimeout(() => context.suspend().catch(() => {}),250)
+    }
+  }
+}

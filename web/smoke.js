@@ -10,7 +10,8 @@ const prefix = '/HP9100B-emu/'
 const mime = {
   '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
-  '.json': 'application/json', '.bin': 'application/octet-stream', '.woff2': 'font/woff2'
+  '.json': 'application/json', '.bin': 'application/octet-stream', '.woff2': 'font/woff2',
+  '.wav': 'audio/wav'
 }
 
 // Serving below the repository path catches accidental root-relative asset URLs.
@@ -45,6 +46,15 @@ try {
   page.on('pageerror', error => failures.push(error.message))
   page.on('console', entry => {
     if (entry.type() === 'error') failures.push(entry.text())
+  })
+  // Observe decoded sounds even when the CI runner has no audio device.
+  await page.addInitScript(() => {
+    window.sounds = {loops:0,hits:0}
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function(...args) {
+      start.apply(this,args)
+      if (this.buffer?.length) window.sounds[this.loop ? 'loops' : 'hits']++
+    }
   })
   assert.ok((await page.goto(url)).ok(), 'Failed to load the emulator')
   await page.locator('body[data-ready]').waitFor({state: 'attached', timeout: 90000})
@@ -91,6 +101,12 @@ try {
     }, [id,offset])
   }
   const clickControl = async id => page.touchscreen.tap(...await controlPoint(id))
+  const mute = page.locator('#mute')
+  assert.equal(await mute.getAttribute('aria-pressed'),'true')
+  assert.deepEqual(await page.evaluate(() => sounds),{loops:0,hits:0})
+  await mute.click()
+  await page.waitForFunction(() => sounds.loops === 1)
+  await page.waitForLoadState('networkidle')
   // Check the visible amber lamp beside the CRT, independently of the
   // status in the page header. Read the WebGL frame before compositing.
   const lampLit = () => page.evaluate(async () => {
@@ -115,9 +131,15 @@ try {
     await idle()
     assert.equal(await lampLit(),id==='SQRT','Error lamp after '+id)
   }
+  await page.waitForFunction(() => sounds.hits >= 8)
+  assert.deepEqual(await page.evaluate(() => sounds),{loops:1,hits:8})
+  await mute.click()
+  assert.equal(await mute.getAttribute('aria-pressed'),'true')
   for (const id of ['2','UP','3','+']) await clickControl(id)
   await idle()
   assert.equal((await rows())[1], '+5.  +00')
+  assert.equal(await page.evaluate(() => sounds.hits),8)
+  await mute.click()
   await clickControl('format')
   await clickControl('digits')
   await idle()
@@ -128,6 +150,8 @@ try {
   await clickControl('power')
   await idle()
   assert.equal((await rows())[1], '+5.000')
+  // One format switch and both power throws. The wheel is silent.
+  assert.deepEqual(await page.evaluate(() => sounds),{loops:1,hits:11})
   await page.locator('[data-view=keyboard]').click()
   assert.equal(await page.locator('[data-view=keyboard]').getAttribute('aria-pressed'), 'true')
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))

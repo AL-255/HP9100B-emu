@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process'
-import {copyFile, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises'
+import {copyFile, cp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'
 import {fileURLToPath} from 'node:url'
 import {gunzipSync} from 'node:zlib'
@@ -11,6 +11,7 @@ for (const name of ['index.html', 'style.css', 'worker.js', 'simulator.js', 'was
   await copyFile(name, 'dist/' + name)
 }
 await copyFile('../model/memory-policy.js','dist/memory-policy.js')
+await cp('../model/sounds','dist/sounds',{recursive:true})
 // Serve ordinary SVG so the browser can open and zoom each sheet directly.
 await mkdir('dist/charts')
 for (const name of await readdir('charts')) {
