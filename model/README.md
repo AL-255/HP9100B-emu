@@ -16,9 +16,9 @@ Choose **Open lid** to switch the machine off, blank the display immediately and
 
 All 12 B-series cards (B1–B6, B8, B9 and B11–B14) stay installed, including the ROM stack beneath the motherboard. The five tall cards (B1–B5) are about 114–119 mm high. Their tongues seat about 6 mm into the sockets on B6. Each card has two matching wedge levers, both folded up. The blue, red and ivory levers match the guides on the end plates.
 
-The lower casting has a recessed floor for the ROM boards, which extend under the keyboard. The nearly flat top follows the display bezel, and four vents pass through the rolled rear edge. Drag to orbit the assembled machine. Scroll or pinch to zoom.
+The lower casting has a recessed floor for the ROM boards, which extend under the keyboard. The top and the display bezel share a shallow 1.6 mm crown. Four vents pass through the rolled rear edge. Drag to orbit the assembled machine. Scroll or pinch to zoom.
 
-Under the reader shelf, a retaining spring holds the CRT against the display surround. The viewer uses a small generated reflection map on the glass bell. On the right, the A20 supply carries a clamped filter capacitor, three fuse holders, the blue transformer and an upright regulator board. The shelf profile, tube contour, fittings and lettering are estimates from photographs and the service manual.
+Under the reader shelf, a retaining spring holds the CRT against the display surround. The viewer uses a small generated reflection map on the glass bell. The tube and the A20 power supply extend to the rear of the lid. The supply carries a clamped filter capacitor, three fuse holders and an upright regulator board. A folded aluminum shelf supports the blue transformer. The shelf profile, tube contour, fittings and lettering are estimates from photographs and the service manual.
 
 The viewer starts with the exterior only. **Open lid** shows **Loading…** while the viewer builds the electronics, compiles shaders and uploads the meshes and textures. The lid stays seated until the GPU finishes. The viewer uses the same geometry, shadows and resolution throughout opening and closing. Ambient occlusion around keys, recessed panels and board components is baked into the model.
 
@@ -26,7 +26,9 @@ Once the lid seats, the viewer detaches the electronics from the scene. When mem
 
 Orbit below the calculator to see the removable cover, four recessed rubber feet and 18 round air inlets. The inlets pass through the casting and the chassis tray. A downward-facing shadow at the ROM rack represents the dark cavity visible through them.
 
-With the lid open, look along the right end of the keyboard. The decimal wheel drives a brass wiper across a fixed ten-position switch wafer. At the back left, the two-piece A20J27 plug sits on B9. Its wire bundle bends as the lid lifts and branches to the CRT amplifier sockets. The connector and leads follow service manual figures 7 and 29 and sheet 2 of Tony Duell’s wiring drawings. Wire colors and bends behind the boards are estimates.
+With the lid open, look along the right end of the keyboard. The decimal wheel drives a brass wiper across a fixed ten-position switch wafer. At the back left, the two-piece A20J27 plug sits on B9. Its wire bundle branches to the CRT amplifier sockets. The connector and leads follow service manual figures 7 and 29 and sheet 2 of Tony Duell’s wiring drawings. Wire colors and bends behind the boards are estimates.
+
+Two bone rigs animate the cables in the viewer and both GLB lid clips. The 17-wire loop bends between the fixed plug and the moving hinge. The three transformer leads flex between their clamps as the lid tilts. The harnesses use estimated lengths and bends, with each pose tied to the hinge angle so the lid can reverse partway through travel.
 
 The casing, dished keycaps, key travel and opening angle are visual estimates. The traces follow visible copper on the photographed faces. Board dimensions, component locations, connector alignment and obscured areas are estimates from photographs and service drawings. The model omits undocumented rear traces and internal routing. It has no electrically verified PCB layout. The optional printer and external cables are omitted. The standalone viewer starts with sample CRT readings and has no arithmetic or magnetic card simulation.
 
@@ -34,7 +36,7 @@ Above the diagonal crease, both side walls lean inward about 12° from vertical.
 
 ![Closed HP 9100B in the standalone viewer](preview.jpg)
 
-![Rounded keyboard edges and dished key tops](keys.jpg)
+![Tapered keys with dished tops and angular lowercase a through f legends](keys.jpg)
 
 ## Preview from source
 
@@ -93,6 +95,6 @@ The [HP Memory Project photograph of the open 9100B](https://www.hpmemoryproject
 
 [The solder side of the ROM assembly](https://www.pa4tim.nl/wp-content/uploads/2012/11/9100pcbonder2.jpg) and the [University of Iowa memory card photographs](https://homepage.cs.uiowa.edu/~jones/core/hp9100b/) guided the reverse-side artwork.
 
-The [AnalogMiko repair photos](https://analogmiko.com/content/HP9100B_Repair/) and [PA4TIM teardown](https://www.pa4tim.nl/diversen-onderwerpen/hp-9100b-calculator/) show the individual boards, component rows and transport. The [University of Iowa close-ups](https://homepage.cs.uiowa.edu/~jones/core/hp9100b/) document the 9100B's split memory assembly. The [Trinity College catalogue, page 2](https://treasures.scss.tcd.ie/hardware/TCD-SCSS-T.20121208.016/TCD-SCSS-T.20121208.016.pdf#page=2) identifies the seven upright cards and describes the changes from the 9100A.
+The [AnalogMiko repair photos](https://analogmiko.com/content/HP9100B_Repair/) and [PA4TIM teardown](https://www.pa4tim.nl/diversen-onderwerpen/hp-9100b-calculator/) show the individual boards, component rows and transport. [AnalogMiko’s view of the back of A20](https://analogmiko.com/static/HP9100B/9100_06-1024x683.jpg) guided the full-width aluminum support, its edge cutouts and the wiring behind the transformer. The [University of Iowa close-ups](https://homepage.cs.uiowa.edu/~jones/core/hp9100b/) document the 9100B's split memory assembly. The [Trinity College catalogue, page 2](https://treasures.scss.tcd.ie/hardware/TCD-SCSS-T.20121208.016/TCD-SCSS-T.20121208.016.pdf#page=2) identifies the seven upright cards and describes the changes from the 9100A.
 
 The [HP Memory Project front view](https://www.hpmemoryproject.org/pict/timeline/dave_cochran/hp9100b_hr.jpg) and [Smithsonian photograph](https://www.si.edu/object/hewlett-packard-9100b-desktop-electronic-calculator%3Anmah_1417338) guided the legends, colors and proportions. The [ESoCoP 9100B](https://www.esocop.org/images/models/695-2.jpg) and [PA4TIM photograph](https://www.pa4tim.nl/wp-content/uploads/2012/11/hp9100B_1.jpg) guided the visor, recessed CRT surround and tapered base. Additional references include the [HP side](https://www.hp.com/hpinfo/abouthp/histnfacts/museum/personalsystems/0021/images/0021rightside.jpg) and [rear](https://www.hp.com/hpinfo/abouthp/histnfacts/museum/personalsystems/0021/images/0021back.jpg) photos of the related 9100A, plus HP service manual 09100-90034, figures 29–30. Geometry, markings and textures are generated locally.

@@ -126,7 +126,7 @@ export class HP9100B extends THREE.Group {
       const start = opening && this.settings.power
       return new THREE.AnimationClip(name,lidSeconds,[
         new THREE.QuaternionKeyframeTrack(this.hinge.uuid+'.quaternion',times,rotations),
-        ...(this.interior ? [this.interior.harness.track(times,progress)] : []),
+        ...(this.interior?.harness.tracks(times,progress) ?? []),
         new THREE.QuaternionKeyframeTrack(power.uuid+'.quaternion',[0,.08],
           [...(start ? power.quaternion : off).toArray(),...off.toArray()]),
         new THREE.VectorKeyframeTrack(screen.uuid+'.scale',[0,.04],

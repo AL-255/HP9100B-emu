@@ -8,38 +8,35 @@ const slot = (x,y,r,h) => new THREE.Path()
   .absarc(x,y+h/2-r,r,0,Math.PI,false)
 
 function panel(supply,steel) {
-  // The narrow tongue supports T1 down to the hinge end. Step the two
-  // corners in before the vents in the rolled edge of the casting.
+  // Back of the removed tray in AnalogMiko's 9100_06, viewed from the
+  // opposite side here. A single full-width sheet reaches the rear roll.
   const s = new THREE.Shape()
   s.moveTo(-53,7)
-  s.lineTo(-53,-198)
-  s.lineTo(-49,-202)
-  s.lineTo(-36,-202)
-  s.lineTo(-31,-207)
-  s.lineTo(-31,-234)
-  s.lineTo(-28,-237)
-  s.lineTo(9,-237)
-  s.lineTo(12,-234)
-  s.lineTo(12,-207)
-  s.lineTo(17,-202)
-  s.lineTo(50,-202)
+  s.lineTo(-53,-244)
+  s.lineTo(54,-244)
   s.lineTo(54,-198)
+  // Open-sided cable relief below the two half-round clearance cuts.
+  s.lineTo(47,-198)
+  s.quadraticCurveTo(43,-198,43,-194)
+  s.lineTo(43,-167)
+  s.quadraticCurveTo(43,-163,47,-163)
+  s.lineTo(54,-163)
   for (const y of [-143,-54]) s.absarc(54,y,7.6,-Math.PI/2,-Math.PI*1.5,true)
   s.lineTo(54,7)
   s.closePath()
-  s.holes.push(slot(-10,-28,2.85,31),slot(39,-177,2.9,29))
+  s.holes.push(slot(-10,-28,2.85,31))
   for (const [x,y] of [[-34,-58],[26,-23]]) {
     s.holes.push(new THREE.Path().absarc(x,y,6.2,0,2*Math.PI,true))
   }
   const face = new THREE.ExtrudeGeometry(s,{depth:2.5,bevelThickness:.25,bevelSize:.25,
     bevelSegments:2,curveSegments:8})
   const {position,uv} = face.attributes
-  for (let i=0; i<uv.count; i++) uv.setXY(i,(position.getX(i)+54)/110,(position.getY(i)+240)/248)
+  for (let i=0; i<uv.count; i++) uv.setXY(i,(position.getX(i)+54)/110,(position.getY(i)+246)/254)
   const ink = steel.clone()
-  ink.map = texture(770,1736,ctx => {
+  ink.map = texture(770,1778,ctx => {
     ctx.scale(7,7)
     ctx.fillStyle='#ffffff'
-    ctx.fillRect(0,0,110,248)
+    ctx.fillRect(0,0,110,254)
     ctx.translate(54,8)
     ctx.textAlign='center'
     ctx.textBaseline='middle'
@@ -68,12 +65,9 @@ function panel(supply,steel) {
     }
   })
   mesh(supply,face,ink,0,0,-1.25).name='A20 adjustment panel'
-  // Interrupt the outer return around the two side reliefs. The second
-  // one straddles the captive fastener in the sloping roof.
-  box(supply,steel,1.8,202,18,-52.2,-96,-10.5)
-  for (const [y,h] of [[-20,50],[-98,70],[-175,44]]) {
-    box(supply,steel,1.8,h,18,53.2,y,-10.5)
-  }
+  // The long folded edge faces the CRT. The opposite edge is flat.
+  box(supply,steel,1.8,222,18,-52.2,-106,-10.5)
+  box(supply,steel,1.8,26,6,-52.2,-230,-4.5)
   // Two folded end tabs follow the back of the display recess down
   // towards the reader clips. Leave the centre open between the tabs.
   for (const x of [-46,37]) {
@@ -82,18 +76,130 @@ function panel(supply,steel) {
   }
 }
 
-// T1's leads turn toward the moving hinge leaf. The finer conductors
-// pass under the folded CRT support to the terminal strip beside the bell.
-function wiring(deck,supply,black) {
-  const lead = (parent,colour,r,path) => {
-    const curve = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p)))
-    mesh(parent,new THREE.TubeGeometry(curve,path.length*4,r,6),material(colour,.53))
+// The rear winding, terminal strip and axial can face the inside of
+// the lid. Keep them shallow at the rolled end where the roof drops.
+function rearComponents(supply,steel,nickel,black) {
+  const rear = group(supply,'A20 rear terminals')
+  const wrap = material(0x323031,.54)
+  const brown = material(0x513224,.46)
+  const brass = material(0xc0aa75,.33,.55)
+  const wire = (color,path,r=.85) => {
+    const curve = new THREE.CatmullRomCurve3(path.map(v=>new THREE.Vector3(...v)))
+    mesh(rear,new THREE.TubeGeometry(curve,24,r,6),material(color,.48))
   }
-  const cable = [[28,-196,15],[34,-211,20],[33,-234,21],[24,-243,24],
-    [3,-246,29],[-12,-254,43],[-16,-264,62.5]]
-  for (const [i,colour] of [0x332f2a,0x534239,0x918475].entries()) {
-    lead(supply,colour,1.25,cable.map(([x,y,z])=>[x+(i-1)*2.2,y,z-(i-1)*1.3]))
+  // Insulating wrap and steel end cheeks behind the blue end bell.
+  box(rear,black,54,54,4,-6.5,-193,-3.5,1.6)
+  box(rear,wrap,46,52,17,-6.5,-193,-10.5,6)
+  for (const x of [-31,18]) {
+    box(rear,steel,2.8,54,13,x,-193,-8,1.2)
+    box(rear,nickel,4,54,1.4,x,-193,-14.7,.6)
   }
+  box(rear,brown,8,52,5,23,-193,-5,1.3)
+  // Solder tags and the row of short returns beside the winding.
+  for (let i=0;i<8;i++) {
+    const y=-215+i*6.3
+    box(rear,nickel,2.8,1.3,7,23,y,-10,.39)
+    cylinder(rear,nickel,1.45,2.65,23,y,-13,10).rotation.x=Math.PI/2
+    wire(i===4?0xa2a04f:0xc7c6b7,[[23,y,-13],[28,y,-16],[36,y,-13],
+      [38,y+1,-6],[35,y+2,-2]])
+  }
+  // A second can lies crosswise between the two transformers.
+  cylinder(rear,brass,9,63,-9,-148,-11.1,36).rotation.z=Math.PI/2
+  for (const side of [-1,1]) {
+    const x=-9+side*31.5
+    cylinder(rear,brass,9.3,1.6,x,-148,-11.1,32).rotation.z=Math.PI/2
+    cylinder(rear,brown,6.7,1.8,x,-148,-11.1,24).rotation.z=Math.PI/2
+    cylinder(rear,nickel,1.65,4.3,x+side,-148,-11.1,12).rotation.z=Math.PI/2
+  }
+  for (const x of [-31,14]) cylinder(rear,steel,9.55,4,x,-148,-11.1,28).rotation.z=Math.PI/2
+  box(rear,brown,12,58,5,26,-107,-4)
+  const colors=[0xd4c995,0x93422c,0x313331,0x446359,0xdda74a,0x73503f]
+  for (let i=0;i<colors.length;i++) {
+    const y=-130+i*9
+    cylinder(rear,nickel,1.35,4.6,26,y,-8,12).rotation.x=Math.PI/2
+    wire(colors[i],[[26,y,-9],[17,y-2,-13],[5-i*3,-128,-15-i],
+      [-30-i*2,-122,-15],[-33-i*2,-91,-10],[-33-i*2,-77,-7]])
+  }
+  wire(0x9c342a,[[25,-148,-11],[32,-145,-11],[30,-134,-8],[26,-130,-8]])
+  wire(0x343130,[[-43,-148,-11],[-47,-159,-12],[-44,-170,-13],[-32,-174,-8]],1.2)
+}
+
+// Extrude a side elevation across the supply. The profile is in deck
+// (Y,Z), with Z positive towards the exposed face of the transformer.
+function section(parent,mat,path,x,width) {
+  const shape = new THREE.ExtrudeGeometry(path,{
+    depth:width,bevelEnabled:false,curveSegments:6
+  }).rotateX(Math.PI/2).rotateZ(Math.PI/2)
+  return mesh(parent,shape,mat,x)
+}
+
+function mounting(supply,steel,nickel,screw) {
+  const enamel = material(0xd7d5c6,.54,.1)
+  const supports = group(supply,'A20 mounting hardware')
+  // At each fixing the turned spacer meets a flared boss on the lid.
+  // Depth and tangent of the casting vary with the slope and crown.
+  for (const [x,y,depth,dx,dy] of [
+    [-47,-6,28.48,.008,.010],[42,-6,27.34,.018,.015],
+    [-47,-192,25.57,0,-.046],[48,-206,24.58,0,-.098]
+  ]) {
+    const boss = new THREE.CylinderGeometry(3.4,4.2,depth-17,20)
+      .rotateX(Math.PI/2).translate(0,0,-(depth+17)/2)
+    const v=boss.attributes.position
+    for (let i=0;i<v.count;i++) {
+      if (v.getZ(i)<-18) v.setZ(i,-depth+dx*v.getX(i)+dy*v.getY(i))
+    }
+    mesh(supports,boss,enamel,x,y,0)
+    cylinder(supports,steel,2.8,15.5,x,y,-9.25,12).rotation.x=Math.PI/2
+    screw(supports,x,y,1.5)
+  }
+
+  // The foot sits on the solid web between the two right-hand vents.
+  // Its two ribs bear against the underside of the mounting shelf.
+  const foot = new THREE.Shape()
+  foot.moveTo(-235.5,-16.9)
+  foot.lineTo(-230,-19.86)
+  foot.lineTo(-228.8,-17.6)
+  foot.lineTo(-234.3,-14.64)
+  foot.closePath()
+  section(supports,enamel,foot,-26,32)
+  const rib = new THREE.Shape()
+  rib.moveTo(-234.3,-14.64)
+  rib.lineTo(-228.8,-17.6)
+  rib.lineTo(-219,-1.5)
+  rib.lineTo(-234,-1.5)
+  rib.closePath()
+  for (const x of [-23,-1]) section(supports,enamel,rib,x,4)
+
+  // A transverse angle bears against the bottom of the stack. Keep
+  // the few millimetres of panel beyond it visible from the hinge.
+  const bend = new THREE.Shape()
+  bend.moveTo(-243.5,1.5)
+  bend.lineTo(-243.5,2.9)
+  bend.quadraticCurveTo(-241,2.9,-241,5.4)
+  bend.lineTo(-241,13.5)
+  bend.lineTo(-238,13.5)
+  bend.lineTo(-238,1.5)
+  bend.closePath()
+  section(supports,steel,bend,-53,107).name='T1 folded support'
+  for (const x of [-34.5,21.5]) {
+    // The top lugs turn up against the iron. The lower screws enter
+    // through the return, visible when looking up from the hinge.
+    plate(supports,steel,11.5,12,1.8,2,x,-150,2.4,.3)
+    box(supports,steel,11.5,1.8,11,x,-155.1,8,.3)
+    screw(supports,x,-149.4,3.3)
+    const end=group(supports,'T1 lower fixing',x,-241,8.2)
+    end.rotation.x=Math.PI/2
+    cylinder(end,nickel,4.1,.8,0,0,.4,16).rotation.x=Math.PI/2
+    screw(end,0,0,.8)
+    for (const y of [-164,-230]) {
+      cylinder(supports,nickel,4,.8,x,y,-1.9,16).rotation.x=Math.PI/2
+      cylinder(supports,steel,3.4,2.6,x,y,-3.6,6).rotation.x=Math.PI/2
+    }
+  }
+}
+
+// Hinge clamp for the moving leads and the fixed terminal strip beside the bell.
+function wiring(deck,black) {
   box(deck,black,10,5.2,7,99,-249.4,95,1.2)
   const ivory = material(0xd3ccb2,.52)
   box(deck,ivory,27,8,10.3,34,-83,-18.15,1.1)
@@ -101,8 +207,10 @@ function wiring(deck,supply,black) {
     const x=25+i*4.4
     cylinder(deck,black,.94,.7,x,-83,-12.85,10).rotation.x=Math.PI/2
     const colour=[0xa0412a,0xb68443,0xe4d9c0,0x343236,0xd1bd81][i]
-    lead(deck,colour,.74,[[63,-92,-14+i*1.5],[51,-92,-14+i*1.5],
-      [x+3,-90,-15+i],[x,-86,-15+i*.5]])
+    const path = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(63,-92,-14+i*1.5),new THREE.Vector3(51,-92,-14+i*1.5),
+      new THREE.Vector3(x+3,-90,-15+i),new THREE.Vector3(x,-86,-15+i*.5)])
+    mesh(deck,new THREE.TubeGeometry(path,16,.74,6),material(colour,.53))
   }
 }
 
@@ -124,10 +232,9 @@ export function addSupply(deck) {
   }
 
   panel(supply,steel)
-  for (const [x,y] of [[-42,-2],[10,-2],[48,-8],[48,-105],[48,-193]]) screw(supply,x,y,1.5)
-  for (const x of [-48,48]) {
-    for (const y of [-7,-192]) cylinder(supply,steel,2.8,18,x,y,-10.5,12).rotation.x=Math.PI/2
-  }
+  mounting(supply,steel,nickel,screw)
+  rearComponents(supply,steel,nickel,black)
+  for (const [x,y] of [[10,-2],[48,-105]]) screw(supply,x,y,1.5)
 
   // C2 has a crimped outer lip and a dished end. The steel strap wraps
   // the can, with its three mounting ears folded down onto the deck.
@@ -194,6 +301,6 @@ export function addSupply(deck) {
     for (const x of [33.05,36.55]) box(supply,black,1.45,3.1,44,x,y-sign*2.24,25)
     box(supply,black,8,8,5,34.8,y+sign*3,4,1)
   }
-  wiring(deck,supply,black)
+  wiring(deck,black)
   return supply
 }

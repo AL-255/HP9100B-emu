@@ -14,6 +14,7 @@ function release(...roots) {
     root.traverse(part => {
       if (!part.isMesh) return
       if (part.isInstancedMesh) resources.add(part)
+      if (part.isSkinnedMesh) resources.add(part.skeleton)
       resources.add(part.geometry)
       for (const mat of [part.material].flat()) {
         if (resources.has(mat)) continue

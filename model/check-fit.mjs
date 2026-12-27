@@ -187,10 +187,35 @@ const crt = new Box3().setFromObject(model.getObjectByName('Cathode ray tube'),t
 const panel = new Box3().setFromObject(model.getObjectByName('A20 adjustment panel'),true)
 const transformer = new Box3().setFromObject(model.getObjectByName('A20 T1 mains transformer'),true)
 assert.ok(crt.max.z>35 && crt.min.z< -219,'CRT length')
-assert.ok(panel.max.z>18 && panel.min.z< -219 && transformer.min.z< -219,'Supply length')
+assert.ok(panel.max.z>18 && panel.min.z< -227 && transformer.min.z< -219,'Supply length')
 // The hinge rotates around X, so this clearance from the right card
 // rail holds for the full arc, including the close pass near 8 degrees.
 assert.ok(transformer.min.x>72,'Transformer at right rear rail')
+
+// Opposing rays in the supply frame measure the gap under the four
+// through bolts and along the lower flange, independent of the rake.
+const supply = model.getObjectByName('A20 Power supply')
+function contact(point,normal,part) {
+  ray.ray.origin.set(...point).applyMatrix4(supply.matrixWorld)
+  ray.ray.direction.set(...normal).transformDirection(supply.matrixWorld)
+  return ray.intersectObject(model.getObjectByName(part))[0].distance
+}
+// Check the full width at the bottom, outside the transformer itself.
+for (const x of [-51,0,52]) {
+  const rear = contact([x,-242,10],[0,0,-1],'A20 adjustment panel')
+  assert.ok(Math.abs(rear-8.5)<.01,'A20 support stops short at x='+x)
+}
+for (const x of [-34.5,21.5]) for (const y of [-164,-230]) {
+  const seat = contact([x,y,20],[0,0,-1],'A20 adjustment panel')
+  const core = contact([x,y,-20],[0,0,1],'A20 T1 mains transformer')
+  assert.ok(Math.abs(seat+core-40)<.01,'T1 mounting at '+x+', '+y)
+}
+for (const x of [-34.5,-7,21.5]) {
+  const foot = contact([x,-225,7],[0,-1,0],'T1 folded support')
+  const core = contact([x,-255,7],[0,1,0],'A20 T1 mains transformer')
+  assert.ok(Math.abs(foot+core-30)<.01,'T1 lower flange at '+x)
+}
+ray.ray.direction.set(0,-1,0)
 
 // The back edge of the reader shelf sweeps across the front rails in
 // the first degree of travel. Probe both rails, including their returns.
@@ -200,24 +225,46 @@ for (const x of [-159,-120,13,65]) for (const z of [40,43,44,44.95]) {
   if (rail?.point.y>90) probes.push({name:'Front rail',x,y:rail.point.y,z})
 }
 
-// Follow the central conductor, including between baked cable poses.
+// Measure the skinned geometry between solved poses. Both clamps of
+// the mains leads ride on the supply while the signal loop spans the hinge.
 const loop = model.getObjectByName('A20J27 service loop')
-function core(i) {
+const mains = model.getObjectByName('T1 hinge leads')
+function core(cable,i) {
   const point = new Vector3()
-  for (let j=0;j<6;j++) point.add(loop.getVertexPosition(i*6+j,new Vector3()))
+  for (let j=0;j<6;j++) point.add(cable.getVertexPosition(i*6+j,new Vector3()))
   return point.divideScalar(6)
 }
+const clips = model.animationClips().filter(clip=>clip.name.endsWith(' lid'))
+assert.equal(clips.length,2)
+for (const cable of [loop,mains]) {
+  assert.ok(cable.isSkinnedMesh,cable.name+' missing rig')
+  for (const clip of clips) {
+    const tracks = new Set(clip.tracks.map(t=>t.name))
+    for (const bone of cable.skeleton.bones) {
+      assert.ok(tracks.has(bone.uuid+'.quaternion') && tracks.has(bone.uuid+'.position'),
+        clip.name+' missing '+bone.name)
+    }
+  }
+}
+const closedMiddle = core(mains,14)
 // Sample most densely near closing, when the clearances shrink.
-for (const degrees of [0,.5,.75,1,2,5,10,15,25,45,65,86]) {
+for (const degrees of [0,.5,.75,1,2,5,8,10,15,25,45,65,86,40,0]) {
   model.hinge.rotation.x = -degrees*Math.PI/180
   model.interior.harness.bend(degrees/86)
   model.updateMatrixWorld(true)
   const end = new Vector3(-158,54,-233).applyMatrix4(model.lid.matrixWorld)
-  assert.ok(core(0).distanceTo(new Vector3(-183,103,-181))<.01,'Unseated A20J27 wire')
-  assert.ok(core(36).distanceTo(end)<.2,'Detached CRT loom')
-  let length=0
-  for (let i=1;i<=36;i++) length+=core(i).distanceTo(core(i-1))
-  assert.ok(Math.abs(length-154)<1,'Harness length at '+degrees+' degrees')
+  assert.ok(core(loop,0).distanceTo(new Vector3(-183,103,-181))<.01,'Unseated A20J27 wire')
+  assert.ok(core(loop,36).distanceTo(end)<.1,'Detached CRT loom')
+  assert.ok(core(mains,0).distanceTo(new Vector3(25,-196,15))<.01,'Detached T1 lead')
+  assert.ok(core(mains,28).distanceTo(new Vector3(-16,-264,62.5))<.1,'Detached T1 clamp')
+  const sag = closedMiddle.distanceTo(core(mains,14))
+  if (degrees===86) assert.ok(sag>2 && sag<8,'T1 lead flex')
+  if (degrees===0) assert.ok(sag<.01,'T1 lead return')
+  for (const [cable,target] of [[loop,154],[mains,127.5]]) {
+    let length=0
+    for (let i=1;i<cable.skeleton.bones.length;i++) length+=core(cable,i).distanceTo(core(cable,i-1))
+    assert.ok(Math.abs(length-target)<1,cable.name+' length at '+degrees+' degrees')
+  }
   for (const {name,x,y,z} of probes) {
     ray.ray.origin.set(x,38,z)
     ray.ray.direction.set(0,1,0)
@@ -240,4 +287,4 @@ for (const degrees of [0,.5,.75,1,2,5,10,15,25,45,65,86]) {
     }
   }
 }
-console.log('Verified the selector, feet, 18 air inlets, 19 boards, ejectors, bezel, roof profile, CRT clearance, lid travel, wiring and four rear vents.')
+console.log('Verified the selector, feet, 18 air inlets, 19 boards, ejectors, bezel, roof profile, CRT, transformer mounting, lid travel, both cable rigs and four rear vents.')

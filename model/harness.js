@@ -2,6 +2,7 @@
 // 09100-47603 boot halves. Signal groups follow Top Case Wiring, sheet 2.
 // The wire dressing, colours and service loop are estimated from photos.
 import * as THREE from 'three'
+import { rigCable } from './cable.js'
 import { box, cylinder, group, material, mesh } from './parts.js'
 
 const V = THREE.Vector3
@@ -77,44 +78,6 @@ function serviceLoop(pivot,angle,t) {
   return curve((low+high)/2)
 }
 
-// Sweep all the conductors as one mesh. Parallel transport the cross
-// section through the bend and distribute twist between the fixed ties.
-function bundle(path,angle) {
-  const n = 36, sides = 6
-  const {normals,binormals,tangents} = path.computeFrenetFrames(n,false)
-  const roll = (i,dir) => Math.atan2(dir.dot(binormals[i]),dir.dot(normals[i]))
-  const start = roll(0,axis), end = roll(n,up.clone().applyAxisAngle(axis,angle))
-  const twist = Math.atan2(Math.sin(end-start),Math.cos(end-start))
-  const vertices=[], colors=[], faces=[], directions=[]
-  for (const {colour,u,v} of wires) {
-    const tint = new THREE.Color(colour)
-    for (let i=0;i<=n;i++) {
-      const t=i/n
-      const a=start+twist*t+2.6*Math.sin(Math.PI*t)
-      const normal=normals[i].clone().applyAxisAngle(tangents[i],a)
-      const binormal=new V().crossVectors(tangents[i],normal)
-      const centre=path.getPointAt(t).addScaledVector(normal,u).addScaledVector(binormal,v)
-      const index=vertices.length/3
-      for (let j=0;j<sides;j++) {
-        const b=j*Math.PI*2/sides
-        const dir=normal.clone().multiplyScalar(Math.cos(b)).addScaledVector(binormal,Math.sin(b))
-        vertices.push(...dir.clone().multiplyScalar(.64).add(centre).toArray())
-        directions.push(...dir.toArray())
-        colors.push(...tint.toArray())
-        if (i===n) continue
-        const k=index+j, next=index+(j+1)%sides
-        faces.push(k,next,k+sides, next,next+sides,k+sides)
-      }
-    }
-  }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3))
-  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(directions,3))
-  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
-  geometry.setIndex(faces)
-  return geometry
-}
-
 // Carry the tied harness behind the rear end plate. Four signals reach
 // XA16, five go to XA15 and the rest join the CRT loom beside the saddle.
 function lidLeads(upper,black) {
@@ -165,31 +128,44 @@ export function addHarness(base,upper,pivot,lidAngle) {
   const black = material(0x38312c,.52)
   plug(base,black)
   lidLeads(upper,black)
-  // Bake a small set of poses once, shared by WebGL and the GLB clips.
-  const poses = 6
-  const sample = t => bundle(serviceLoop(pivot,lidAngle*t,t),lidAngle*t)
-  const geometry = sample(0)
-  const morph = geometry.morphAttributes
-  morph.position = []
-  morph.normal = []
-  for (let i=1;i<=poses;i++) {
-    const {position,normal} = sample(i/poses).attributes
-    morph.position.push(position)
-    morph.normal.push(normal)
-  }
-  const jacket = material(0xffffff,.53)
-  jacket.vertexColors = true
-  const cable = mesh(base,geometry,jacket)
-  cable.name = 'A20J27 service loop'
-  const weights = (t,out) => {
-    for (let i=0;i<poses;i++) out[i]=Math.max(0,1-Math.abs(t*poses-i-1))
-    return out
-  }
+  const loop = rigCable(base,'A20J27 service loop',wires,.64,36,t=>({
+    path:serviceLoop(pivot,lidAngle*t,t),
+    start:axis,end:up.clone().applyAxisAngle(axis,lidAngle*t),twist:2.6
+  }))
+  const supply = upper.getObjectByName('A20 Power supply')
+  const mains = transformerLeads(supply,lidAngle)
   return {
-    bend(t) { weights(t,cable.morphTargetInfluences) },
-    track(times,progress) {
-      return new THREE.NumberKeyframeTrack(cable.uuid+'.morphTargetInfluences',
-        times,progress.flatMap(t => weights(t,[])))
-    }
+    bend(t) { loop.bend(t); mains.bend(t) },
+    tracks(times,progress) { return [...loop.tracks(times,progress),...mains.tracks(times,progress)] }
   }
+}
+
+// Both clamps ride on the upper casting. The loose span between T1 and
+// the hinge droops towards the rear as the lid rises. Project gravity
+// into the supply frame and adjust the lateral bow to preserve length.
+function transformerLeads(supply,lidAngle) {
+  const leads = [0x534239,0x332f2a,0x918475].map((colour,i)=>({
+    colour,u:[0,-2.55,2.55][i],v:0
+  }))
+  function path(t,bow) {
+    const a = supply.rotation.x
+    const dy=2.8*(Math.sin(a+lidAngle*t)-Math.sin(a))
+    const dz=2.8*(Math.cos(a+lidAngle*t)-Math.cos(a))
+    return new THREE.CatmullRomCurve3([
+      new V(25,-196,15),new V(34,-205,18),
+      new V(40+bow,-217,20),new V(36+bow*.55,-235+dy*.6,21+dz*.6),
+      new V(24,-243+dy,24+dz),
+      new V(3,-246+dy,29+dz),new V(-12,-254,43),new V(-16,-264,62.5)
+    ])
+  }
+  const length = path(0,0).getLength()
+  return rigCable(supply,'T1 hinge leads',leads,1.25,28,t=>{
+    let lo=-5,hi=5
+    for(let i=0;i<10;i++) {
+      const mid=(lo+hi)/2
+      if (path(t,mid).getLength()<length) lo=mid
+      else hi=mid
+    }
+    return {path:path(t,(lo+hi)/2),start:axis,end:axis}
+  })
 }
