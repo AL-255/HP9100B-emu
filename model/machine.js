@@ -68,7 +68,7 @@ export class HP9100B extends THREE.Group {
       // the new meshes. A superseded request cannot open or retain its parts.
       const task = import('./interior.js').then(async ({buildInterior}) => {
         if (this.loading !== task) return
-        const interior = buildInterior(this,this.lid)
+        const interior = buildInterior(this,this.lid,lidAngle)
         try {
           await this.prepareInterior?.(interior)
           if (this.loading !== task) return
@@ -113,25 +113,27 @@ export class HP9100B extends THREE.Group {
   animationClips() {
     const samples = Array.from({length:31},(_,i) => i/30)
     const axis = new THREE.Vector3(1,0,0)
-    const rotations = samples.map(t =>
-      new THREE.Quaternion().setFromAxisAngle(axis,lidAngle*ease(t)).toArray())
+    const times = samples.map(t => t*lidSeconds)
     const power = this.controls.get('power').part
     const off = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-.47)
     const screen = this.getObjectByName('Phosphor')
-    const clip = (name,values,opening) => {
+    const clip = (name,opening) => {
+      const progress = samples.map(t => ease(opening ? t : 1-t))
+      const rotations = progress.flatMap(t =>
+        new THREE.Quaternion().setFromAxisAngle(axis,lidAngle*t).toArray())
       // GLB has no switch handler. Hide the phosphor plane behind the black
       // backing plate and animate the paddle as part of the lid action.
       const start = opening && this.settings.power
       return new THREE.AnimationClip(name,lidSeconds,[
-        new THREE.QuaternionKeyframeTrack(this.hinge.uuid+'.quaternion',
-          samples.map(t => t*lidSeconds),values.flat()),
+        new THREE.QuaternionKeyframeTrack(this.hinge.uuid+'.quaternion',times,rotations),
+        ...(this.interior ? [this.interior.harness.track(times,progress)] : []),
         new THREE.QuaternionKeyframeTrack(power.uuid+'.quaternion',[0,.08],
           [...(start ? power.quaternion : off).toArray(),...off.toArray()]),
         new THREE.VectorKeyframeTrack(screen.uuid+'.scale',[0,.04],
           [start ? 1 : 0,start ? 1 : 0,1, 0,0,1],THREE.InterpolateDiscrete)
       ])
     }
-    return [...this.keyClips(),clip('Open lid',rotations,true),clip('Close lid',rotations.slice().reverse(),false)]
+    return [...this.keyClips(),clip('Open lid',true),clip('Close lid',false)]
   }
 
   register(part, id, kind, legend, stroke = 5) {
@@ -229,6 +231,7 @@ export class HP9100B extends THREE.Group {
     const delta = seconds/lidSeconds
     this.lidProgress += THREE.MathUtils.clamp(goal-this.lidProgress,-delta,delta)
     this.hinge.rotation.x = lidAngle*ease(this.lidProgress)
+    this.interior?.harness.bend(ease(this.lidProgress))
     if (!goal && this.lidProgress === 0 && this.interior) this.unloadInterior()
     let moving = this.crt.update(seconds) || this.lidProgress !== goal
     for (const control of this.controls.values()) {

@@ -246,7 +246,10 @@ function invalidate() {
     if (model.lidProgress !== progress && view) frameView(view)
     const opening = THREE.MathUtils.smoothstep(model.lidProgress,0,1)
     key.position.z = .6+.52*opening
-    fill.intensity = .19+.52*opening
+    // Bring the fill under the casting when inspecting the underside.
+    const below = THREE.MathUtils.smoothstep(-camera.position.y/camera.position.length(),0,.68)
+    fill.position.y = -.14-1.35*below
+    fill.intensity = .19+.52*opening+2.7*below
     scene.environmentIntensity = .38+.27*opening
     // frameView also emits an orbit change. Coalesce it with this draw.
     pending = false

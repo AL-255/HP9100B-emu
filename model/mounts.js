@@ -1,4 +1,6 @@
-import { box, cylinder, group, material, plate } from './parts.js'
+import * as THREE from 'three'
+import { box, cylinder, group, material, mesh, plate } from './parts.js'
+import { addVentedLiner } from './underside.js'
 
 // The sloping keyboard cassette stays bolted to the lower tray. Its felt
 // strip and brackets are hidden by the front of the casting when closed.
@@ -11,7 +13,7 @@ export function addTray(root) {
   const paint = material(0xbdbbad,.55,.08)
   // The card rack bolts to the bottom of the well. Only the keyboard
   // has a raised bed. The two long ROM sense boards pass underneath it.
-  plate(tray,alloy,373,348,1.2,5,0,6.4,-49,.18).rotation.x = -Math.PI/2
+  addVentedLiner(tray,alloy)
   plate(tray,paint,393,471,2.5,7,0,32.6,0,.4,
     [[0,68,376,316,6]]).rotation.x = -Math.PI/2
   for (const x of [-182,182]) {
@@ -19,20 +21,31 @@ export function addTray(root) {
   }
 
   const cassette = group(tray,'Keyboard cassette')
-  box(cassette,rubber,346,27,131,0,47.5,156,3)
-  box(cassette,alloy,343,2,122,0,73,148,.7).rotation.x = Math.atan(.25)
+  // The pan stops inboard of the decimal drum. The two flanged feet
+  // straddle the shaft, leaving the selector visible from the right.
+  const pan = new THREE.Shape([[-91,39],[-91,104],[-207,75],[-207,39]]
+    .map(p=>new THREE.Vector2(...p)))
+  mesh(cassette,new THREE.ExtrudeGeometry(pan,{depth:324,bevelSize:.75,
+    bevelThickness:.75,bevelSegments:2}),rubber,-162).rotation.y = Math.PI/2
+  box(cassette,rubber,327,4,117,0,86,148,.7).rotation.x = Math.atan(.25)
   box(cassette,felt,351,12,20,0,50,215,2)
   box(cassette,rubber,345,5,21,0,43,215,1)
   box(cassette,alloy,355,31,2,0,78,89,.8)
   for (const x of [-192,192]) {
     const side = Math.sign(x)
     box(tray,paint,6,5,451,x,33,0,1)
-    box(cassette,alloy,8,28,110,side*168,69,145,1).rotation.x = Math.atan(.25)
-    for (const z of [114,205]) {
-      box(cassette,nickel,25,3,15,side*174,35,z,.8)
-      box(cassette,alloy,4,29,15,side*175,50,z,.65).rotation.z = side*.41
-      cylinder(cassette,nickel,3.2,2,side*181,37,z,16)
-      box(cassette,rubber,4.7,.2,.7,side*181,38,z).rotation.y = z
+    for (const z of [106,195]) {
+      const top = 91+(148-z)/4-3.5
+      box(cassette,rubber,23,3,22,side*174.5,35.35,z,.65)
+      box(cassette,rubber,5,top-36,18,side*165.5,(top+36)/2,z,.6)
+      for (const dz of [-10,10]) {
+        const y = top-dz/4
+        const web = new THREE.Shape([[163,36],[186,36],[186,39],
+          [176,y-4],[176,y],[163,y]].map(([x,h])=>new THREE.Vector2(side*x,h)))
+        mesh(cassette,new THREE.ExtrudeGeometry(web,{depth:2,bevelEnabled:false}),rubber,0,0,z+dz-1)
+      }
+      cylinder(cassette,nickel,4.3,.75,side*178,37.2,z,20)
+      cylinder(cassette,alloy,3.7,2.8,side*178,38.95,z,6)
     }
   }
   box(tray,paint,386,6,4,0,33,232,.75)

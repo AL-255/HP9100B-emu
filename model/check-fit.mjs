@@ -33,6 +33,40 @@ model.traverse(p=>{
 assert.equal(boards.size,Object.keys(sizes).length)
 const probes = []
 const ray = new Raycaster()
+// Both skins must have through holes, with solid material between them.
+for (const name of ['Lower casting','Chassis tray']) {
+  const tray = model.getObjectByName(name)
+  const bores = tray.getObjectByName('Air inlet walls')
+  assert.equal(bores.count,18)
+  ray.far = 6
+  for (let i=0;i<bores.count;i++) {
+    const [x,,z] = bores.instanceMatrix.array.slice(i*16+12,i*16+15)
+    for (const side of [-1,1]) {
+      ray.ray.origin.set(x,5-3*side,z)
+      ray.ray.direction.set(0,side,0)
+      assert.equal(ray.intersectObject(tray).length,0,name+' blocked inlet '+i)
+      ray.ray.origin.x += 7
+      assert.ok(ray.intersectObject(tray).length,name+' missing material around inlet '+i)
+    }
+  }
+}
+ray.far = Infinity
+for (const end of ['Front','Rear']) {
+  const feet = model.getObjectsByProperty('name',end+' rubber foot')
+  assert.equal(feet.length,2)
+  for (const foot of feet) assert.equal(new Box3().setFromObject(foot,true).min.y,0)
+}
+const wafer = model.getObjectByName('Contact wafer')
+const spindle = model.getObjectByName('Selector spindle and wiper')
+const waferPose = wafer.matrixWorld.clone(), spindlePose = spindle.matrixWorld.clone()
+const digits = model.settings.digits
+model.setControl('digits',digits+1,false)
+model.updateMatrixWorld(true)
+assert.ok(wafer.matrixWorld.equals(waferPose))
+assert.ok(!spindle.matrixWorld.equals(spindlePose))
+model.setControl('digits',digits,false)
+model.updateMatrixWorld(true)
+
 const wedges = new Set()
 for (const [name,board] of boards) {
   const laminate = board.children.find(m=>!m.isInstancedMesh && m.material?.map &&
@@ -112,7 +146,7 @@ for (let i=0;i<back.count;i++) {
     'CRT recess clearance at x='+back.getX(i)+', z='+back.getZ(i))
 }
 
-// The back edge of the shelf shield sweeps across the front rails in
+// The back edge of the reader shelf sweeps across the front rails in
 // the first degree of travel. Probe both rails, including their returns.
 for (const x of [-159,-120,13,65]) for (const z of [40,43,44,44.95]) {
   ray.ray.origin.set(x,120,z)
@@ -120,10 +154,24 @@ for (const x of [-159,-120,13,65]) for (const z of [40,43,44,44.95]) {
   if (rail?.point.y>90) probes.push({name:'Front rail',x,y:rail.point.y,z})
 }
 
+// Follow the central conductor, including between baked cable poses.
+const loop = model.getObjectByName('A20J27 service loop')
+function core(i) {
+  const point = new Vector3()
+  for (let j=0;j<6;j++) point.add(loop.getVertexPosition(i*6+j,new Vector3()))
+  return point.divideScalar(6)
+}
 // Sample most densely near closing, when the clearances shrink.
 for (const degrees of [0,.5,.75,1,2,5,10,15,25,45,65,86]) {
   model.hinge.rotation.x = -degrees*Math.PI/180
+  model.interior.harness.bend(degrees/86)
   model.updateMatrixWorld(true)
+  const end = new Vector3(-158,54,-233).applyMatrix4(model.lid.matrixWorld)
+  assert.ok(core(0).distanceTo(new Vector3(-183,103,-181))<.01,'Unseated A20J27 wire')
+  assert.ok(core(36).distanceTo(end)<.2,'Detached CRT loom')
+  let length=0
+  for (let i=1;i<=36;i++) length+=core(i).distanceTo(core(i-1))
+  assert.ok(Math.abs(length-154)<1,'Harness length at '+degrees+' degrees')
   for (const {name,x,y,z} of probes) {
     ray.ray.origin.set(x,38,z)
     ray.ray.direction.set(0,1,0)
@@ -146,4 +194,4 @@ for (const degrees of [0,.5,.75,1,2,5,10,15,25,45,65,86]) {
     }
   }
 }
-console.log('Verified 19 board assemblies, ten folded ejectors, CRT clearance, lid travel and four open vents.')
+console.log('Verified the selector, feet, 18 air inlets, 19 boards, ejectors, CRT clearance, lid travel, wiring and four rear vents.')

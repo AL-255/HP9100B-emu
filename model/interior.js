@@ -3,6 +3,7 @@ import { addTray, addLidMounts } from './mounts.js'
 import { addTube } from './tube.js'
 import { addChassis } from './chassis.js'
 import { addReader } from './reader.js'
+import { addHarness } from './harness.js'
 
 // These two branches can be detached and reused together across openings.
 // Shared rows of components and maps must be disposed just once.
@@ -24,7 +25,7 @@ function release(...roots) {
   for (const resource of resources) resource.dispose()
 }
 
-export function buildInterior(model,lid) {
+export function buildInterior(model,lid,lidAngle) {
   const base = new THREE.Group(), upper = new THREE.Group()
   base.name = 'Base electronics'
   upper.name = 'Lid electronics'
@@ -33,6 +34,7 @@ export function buildInterior(model,lid) {
   addReader(base)
   addLidMounts(upper)
   addTube(upper)
+  const harness = addHarness(base,upper,model.hinge.position,lidAngle)
   const cards = new Map()
   for (const root of [base,upper]) {
     root.traverse(part => {
@@ -42,5 +44,5 @@ export function buildInterior(model,lid) {
   }
   model.add(base)
   lid.add(upper)
-  return { cards, base, upper, dispose: () => release(base,upper) }
+  return { cards, base, upper, harness, dispose: () => release(base,upper) }
 }

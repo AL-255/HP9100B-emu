@@ -14,7 +14,6 @@ export function addChassis(root) {
   addBackplane(frame)
   const alloy = material(0xc1bfb0,.38,.53)
   const nickel = material(0xe2dfd2,.22,.62)
-  const gold = material(0xe7bc67,.27,.56)
   const black = material(0x26252b,.62)
   const ivory = material(0xdcd6b8,.56)
   const blue = material(0x244e91,.43)
@@ -56,19 +55,6 @@ export function addChassis(root) {
   for (const z of [72.3,78.3]) {
     box(frame,black,65,8,3,-25,33,z,.6)
   }
-
-  function wire(parent,mat,r,points) {
-    const spline = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)))
-    mesh(parent,new THREE.TubeGeometry(spline,points.length*5,r,6),mat)
-  }
-  // Wiring harness from the rear of the sideboard to the lid connection.
-  box(frame,ivory,11,47,11,-170,61,-224,1)
-  for (const [i,mat] of [ivory,red,blue,black,gold,ivory].entries()) {
-    const x = -174+i*1.65
-    wire(frame,mat,.9,[[x,83,-224],[x,95,-221],[x,102,-206],[x,98,-184],
-      [x,89,-170],[x,75,-158]])
-  }
-  box(frame,black,11,5,2.6,-170,98,-184,.9)
 }
 
 // The folded pair on the core driver (PA4TIM, ControlCoreSet.jpg).

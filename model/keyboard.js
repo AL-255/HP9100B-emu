@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { banks } from './layout.js'
+import { addSelector } from './selector.js'
 import { box, cylinder, finish, group, label, material, mesh, plate, texture } from './parts.js'
 
 // The skirt fits the square switch opening. The shoulder rolls into a
@@ -96,7 +97,7 @@ export function addKeyboard(model) {
   cutouts.push([169,-1,10.6,32,1])
   for (const [,x] of toggles) cutouts.push([x,53,13,8,.8])
   const dark = material(0x191713)
-  plate(deck,dark,365,127,1.3,7,0,0,.33)
+  plate(deck,dark,365,127,1.3,7,0,0,.33,.25,[[169,-1,11,36,1]])
   const face = plate(deck,material(0x585753,.55,.12),364,126,1.5,6.5,0,0,1.6,.35,cutouts)
 
   finish(face,364,126,cutouts)
@@ -131,10 +132,14 @@ export function addKeyboard(model) {
     mark.rotation.x = i*digitAngle
     mark.translateZ(wheelRadius+.1)
   }
-  for (let i = 0; i < 80; i++) {
-    const ridge = box(wheel,taupe,3.4,.75,.6,3,0,0)
-    ridge.rotation.x = i*Math.PI/40
-    ridge.translateZ(wheelRadius)
+  // One draw for the fine knurl along the switch side of the drum.
+  const grip = new THREE.InstancedMesh(new THREE.BoxGeometry(3.4,.63,.56),taupe,100)
+  for (let i = 0; i < grip.count; i++) {
+    const pose = new THREE.Matrix4().makeRotationX(i*2*Math.PI/grip.count)
+    grip.setMatrixAt(i,pose.multiply(new THREE.Matrix4().makeTranslation(3,0,wheelRadius)))
   }
+  grip.castShadow = grip.receiveShadow = true
+  wheel.add(grip)
+  addSelector(deck,wheel)
   model.register(wheel,'digits','wheel','DECIMAL DIGITS')
 }
