@@ -133,8 +133,7 @@ for (const x of [-130,0,130]) for (const z of [-160,-65,30]) {
   }
 }
 
-// The arched seam at the back of the CRT recess must stay below the
-// sloping roof across its entire width, including the high centre.
+// The rear seam of the CRT recess must stay below the sloping roof.
 const casting = model.getObjectByName('Enamel casting')
 const back = casting.getObjectByName('CRT recess back').geometry.attributes.position
 const paint = casting.children.filter(part=>part.material?.name==='Painted cast aluminium')
@@ -145,6 +144,32 @@ for (let i=0;i<back.count;i++) {
   assert.ok(roof && roof.point.y-back.getY(i)>1,
     'CRT recess clearance at x='+back.getX(i)+', z='+back.getZ(i))
 }
+
+// The upper lip should stay nearly parallel to the straight plastic
+// bezel. Measure both edges and the centre of the painted brow.
+for (const z of [60,39,0,-72]) {
+  const heights = [-154,0,154].map(x=>{
+    ray.ray.origin.set(x,230,z)
+    return ray.intersectObjects(paint)[0].point.y
+  })
+  const rise = heights[1]-(heights[0]+heights[2])/2
+  assert.ok(rise>=0 && rise<.7,'Casting crown at z='+z)
+}
+const bezel = model.getObjectByName('Moulded display bezel')
+ray.ray.direction.set(0,0,-1)
+for (const side of [-1,1]) {
+  // Adjacent points on the two front edges as they taper inwards.
+  for (const [y,aluminium,plastic] of [[118,183,176],[130,181,175],
+    [150,181,172],[170,178,170],[180,176,170],[189,174,150]]) {
+    ray.ray.origin.set(side*aluminium,y,130)
+    const [edge] = ray.intersectObjects(paint)
+    ray.ray.origin.x = side*plastic
+    const [rim] = ray.intersectObject(bezel)
+    const recess = edge.point.z-rim.point.z
+    assert.ok(recess>=0 && recess<3.5,'Display rim at y='+y)
+  }
+}
+ray.ray.direction.set(0,-1,0)
 
 // The back edge of the reader shelf sweeps across the front rails in
 // the first degree of travel. Probe both rails, including their returns.
@@ -194,4 +219,4 @@ for (const degrees of [0,.5,.75,1,2,5,10,15,25,45,65,86]) {
     }
   }
 }
-console.log('Verified the selector, feet, 18 air inlets, 19 boards, ejectors, CRT clearance, lid travel, wiring and four rear vents.')
+console.log('Verified the selector, feet, 18 air inlets, 19 boards, ejectors, bezel, roof profile, CRT clearance, lid travel, wiring and four rear vents.')

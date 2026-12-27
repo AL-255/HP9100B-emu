@@ -60,26 +60,20 @@ export function addLidMounts(lid) {
   const enamel = material(0xd7d5c6,.54,.1)
   const dark = material(0x3c3b32,.63)
   const steel = material(0xa8aaaa,.32,.58)
-  // Folded shield under the shelf. The dark lip wraps around the edge
-  // of the plate and stands slightly proud of the steel on both sides.
-  const shield = group(frame,'Shelf shield',0,105.3,64)
-  shield.rotation.x = -Math.atan(.02)
-  box(shield,steel,363,2,38,0,0,0,.65)
-  box(shield,dark,363,5,9,0,-2,15,1.25)
-  box(shield,dark,347,5,7,0,-2,-15,1)
-  for (const x of [-156,28,158]) {
-    box(shield,steel,11,4,28,x,-2,-2,.8)
-    for (const z of [-12,9]) {
-      cylinder(shield,dark,3,.9,x,-4,z)
-      cylinder(shield,steel,2.4,1.5,x,-4,z)
-      box(shield,dark,3,.2,.6,x,-4.8,z).rotation.y = x
-    }
+  // The underside of the black reader shelf remains exposed above the
+  // CRT. The only metal here is the end hardware and the two key clips.
+  const shelf = group(frame,'Reader shelf underside',0,106,64)
+  const plastic = material(0x15161a,.42)
+  box(shelf,plastic,361,2.4,40,0,.6,0,1.1)
+  box(shelf,plastic,358,4.5,13,0,-1.2,-13.2,1)
+  for (const x of [-171,171]) {
+    cylinder(shelf,steel,3,1.2,x,-3.8,-13.2,16)
+    box(shelf,dark,3.5,.18,.55,x,-4.39,-13.2).rotation.y=x
   }
-  for (const x of [-53,94]) {
-    box(shield,steel,124,3,25,x,-1,-2,1)
-    for (const dx of [-54,54]) {
-      box(shield,steel,3,4,23,x+dx,-4,-2,1)
-      cylinder(shield,dark,2,1,x+dx,-6,-10)
+  for (const x of [68,152]) {
+    box(shelf,dark,16,2.9,13,x,-2.7,-13,.72)
+    for (const dx of [-4.8,0,4.8]) {
+      box(shelf,steel,3.8,.7,9,x+dx,-4.46,-13,.22)
     }
   }
   // Bosses around the removable keyboard insert face down into the case.

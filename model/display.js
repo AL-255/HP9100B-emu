@@ -49,37 +49,41 @@ function errorLens(width,height,x,y) {
 
 export function addDisplay(model, lid) {
   const black = material(0x090a0c, .75)
-  const bezel = material(0x101114, .53,.3)
-  const hood = group(lid,'Display hood',0,4,-13)
-  // Sloping backing plate on the inner face of the visor. The ribs
-  // extend forward under the rolled edge, ahead of the main glass.
-  box(hood,black,334,88,4,0,145,45.32,2).rotation.x = -Math.atan(.32)
-  box(hood,black,316,12,21,0,187,47,2)
-  // A dark baffle behind the ribs shields the CRT from overhead light.
-  box(hood,black,316,10,2,0,189,61,.5)
-  // Keep the thin ribs' depth settings independent of the bezel and shelf.
+  const bezel = material(0x14171c,.43,.12)
+  const hood = group(lid,'Display hood')
+  // All dimensions are in lid coordinates. The front lip follows the
+  // aluminium reveal from the eyebrow down to the keyboard return.
+  box(hood,black,334,85,4,0,149,32.32,2).rotation.x = -Math.atan(.32)
+  box(hood,black,319,11,4,0,194,36,1)
   const ribs = group(hood,'Visor ribs')
   const rib = bezel.clone()
   for (let x = -144; x <= 144; x += 36) {
-    box(ribs,rib,3.5,10,24,x,190,59,.75)
+    const vane = box(ribs,rib,2.7,11.5,22,x,195.5,48.8,.42)
+    // Follow the sloping underside of the roof without lifting the
+    // lower edge of the vane off the straight bezel.
+    const p = vane.geometry.attributes.position
+    for (let i=0;i<p.count;i++) {
+      if (p.getY(i)>0) p.setY(i,p.getY(i)+.115*p.getZ(i))
+    }
+    vane.geometry.computeVertexNormals()
   }
-  // Roll over the outer rim and turn in to the flat land around the CRT.
+  // Thin rolled rim, drafted sides and a sloping shelf, all continuous.
+  // The lower facet of the recess also carries the reader controls.
   const lip = [
-    [174,181.5,189,101,42,76,12],
-    [174,181.5,189,101,61,96,12],
-    [173,181,188,102,64,98,11],
-    [171,180,186,103,65,99,10],
-    [169,178,184,104,64,99,9],
-    [168,177,183,105,62,98,9],
-    [157,161,180,111,48,76,6],
-    [155,159,179,112,46,74,5],
-    [153,157,177,114,45,72,4],
-    [152,156,176,115,44,71,4],
-    [151,155,175,116,42.5,66.5,4]
+    [170,178.5,190,108,37,59,9],
+    [170,178.5,190,108,60.4,81,9],
+    [169.8,178.3,189.8,108.2,61.3,81.9,8.8],
+    [169.4,177.9,189.4,108.6,61.7,82.3,8.4],
+    [168.1,176.6,188.1,109.9,62,82,7.1],
+    [167.4,175.9,187.4,110.6,61.8,81.4,6.4],
+    [166.9,175.4,186.9,111.1,60.7,80.2,5.9],
+    [160,164,184,116.2,36.5,59.8,5],
+    [158,162,183.5,117,34.5,58,4.5],
+    [157,161,182.2,118,33.1,56.6,4],
+    [156,160,181,119,31.4,56.2,4]
   ]
-  loft(hood,bezel,lip.map(([a,b,t,h,zt,zb,r]) =>
-    surroundRing(a-2,b,t+1,h+4,zt+6,zb+4,r)))
-  const panel = group(hood,'CRT surround',0,149,54.6)
+  loft(hood,bezel,lip.map(row => surroundRing(...row))).name = 'Moulded display bezel'
+  const panel = group(hood,'CRT surround',0,153,36.7)
   panel.rotation.x = -Math.atan(.4)
   plate(panel,black,323,73,5,8,0,-2,1,1)
   const window = [[-28,-2,169,52,3]]
@@ -107,24 +111,23 @@ export function addDisplay(model, lid) {
 }
 
 function addShelf(model, hood, bezel, black) {
-  const shelf = group(hood,'Card reader',0,113.6,86)
+  const shelf = group(hood,'Card reader',0,113.65,70)
   shelf.rotation.x = -Math.atan(4)
-  // The short return rolls over the back of the keyboard insert.
-  box(shelf,bezel,363,9,5,0,-14,-2.1,1.4)
-  plate(shelf,bezel,342,26,8,5,0,0,-3,.8)
-  plate(shelf,black,105,13,1.5,2,110,0,1.3)
-  box(shelf,material(0x504e49),59,6,1,110,0,2)
-  box(shelf,material(0x070708),58,2.3,1,110,-.4,2.25)
-  box(shelf,material(0x96948b,.32,.53),60,.7,1.2,110,-2,2.3)
+  // The shelf ends behind the keyboard, leaving the toggles clear.
+  box(shelf,bezel,355,8,2.2,0,-11.65,-3.4,.8)
+  plate(shelf,black,105,13,1.4,2,110,0,.12)
+  box(shelf,material(0x504e49),59,6,.9,110,0,.76)
+  box(shelf,material(0x070708),58,2.3,.7,110,-.4,1.06)
+  box(shelf,material(0x96948b,.32,.53),60,.7,.65,110,-2,1.17)
   const tan = material(0x998970,.37)
   for (const [id,x] of [['RECORD',68],['ENTER',152]]) {
-    const button = group(shelf,id,x,0,2)
+    const button = group(shelf,id,x,0,1.5)
     box(button,tan,16.5,9,5,0,0,1,1)
     label(button,id,14,3.8,0,0,3.65,'#fff6e2')
     model.register(button,id,'button',id,2.1)
   }
 
-  const badge = group(shelf,'Hewlett-Packard',-133,0,1.2)
+  const badge = group(shelf,'Hewlett-Packard',-133,0,.24)
   const silver = material(0xb5b6b0,.33,.56)
   box(badge,silver,61,9,.6,0,0,0,.25)
   box(badge,black,60,8,.3,0,0,.32)

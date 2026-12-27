@@ -2,8 +2,40 @@
 // HP Memory Project's hp9100b_open_hr.jpg. Coordinates here are as viewed
 // through the opened lid, with the top of the CRT at the display shelf.
 import * as THREE from 'three'
-import { box, group, label, loft, material, mesh, plate } from './parts.js'
+import { box, group, label, loft, material, mesh, texture } from './parts.js'
 import { circuit } from './pcb.js'
+import { addSupply } from './supply.js'
+
+// The mirrored bell sits deep inside the lid. Approximate the shelf,
+// racks and narrow daylight reflections around it with a small local
+// environment map, without rendering the chassis into six more cameras.
+function bellReflections() {
+  const map = texture(512,256,ctx => {
+    const room = ctx.createLinearGradient(0,0,0,256)
+    for (const [y,color] of [[0,'#383742'],[.29,'#89878b'],[.41,'#d8dadb'],
+      [.45,'#424049'],[.51,'#68646a'],[.63,'#262934'],[.91,'#383c39'],[1,'#211d18']]) {
+      room.addColorStop(y,color)
+    }
+    ctx.fillStyle=room
+    ctx.fillRect(0,0,512,256)
+    for (const sign of [-1,1]) {
+      function strip(x,y,w,h,color) {
+        ctx.fillStyle=color
+        ctx.fillRect(384+x*sign,y,w*sign,h)
+      }
+      strip(36,136,18,80,'#3c6861')
+      strip(54,106,4,106,'#b6c4c1')
+      strip(59,80,25,122,'#ccc3b6')
+      strip(85,95,14,109,'#534c47')
+      strip(19,73,4,107,'#fafaff')
+      strip(27,79,2,104,'#b6cbd9')
+      strip(61,68,10,79,'#fffcf9')
+      strip(3,109,48,4,'#fcf9f7')
+    }
+  })
+  map.mapping = THREE.EquirectangularReflectionMapping
+  return map
+}
 
 export function addTube(hood) {
   const deck = group(hood,'Display electronics',0,151,15)
@@ -35,51 +67,73 @@ export function addTube(hood) {
   // cross-section uses a superellipse, gradually relaxing to a circle.
   const tube = group(deck,'Cathode ray tube',-53,0,0)
   tube.rotation.x = -.142
-  function section(y,w,h,p) {
-    const power = t => Math.sign(t)*Math.pow(Math.abs(t),p)
+  function section(y,w,h,p,slope=0) {
     const ring = []
-    for (let i=0; i<48; i++) {
-      const a = i*Math.PI/24
-      ring.push([w*power(Math.cos(a)),y,h*power(Math.sin(a))])
+    for (let i=0; i<64; i++) {
+      // Intersect radial lines with the superellipse. Even the nearly
+      // flat sides need enough normals for the glass reflections.
+      const a = i*Math.PI/32, u = Math.cos(a), v = Math.sin(a)
+      const r = (Math.abs(u)**(2/p)+Math.abs(v)**(2/p))**(-p/2)
+      const z = h*r*v
+      ring.push([w*r*u,y+slope*z,z])
     }
     return [...ring,ring[0]]
   }
-  box(deck,black,130,8,71,-53,-3,0,3)
-  // The compression boot seats the rectangular face against the raked
-  // back of the recess. The CRT itself stays in its two saddles.
-  const frame = [[-64,-35],[64,-35],[64,35],[-64,35],[-64,-35]]
-  loft(deck,black,[frame.map(([x,z])=>[x-53,0,z]),
-    frame.map(([x,z])=>[x-53,13.45+.32*z,z])],true)
-  bar(deck,bright,-53,-8,36,113,2,1)
-  bar(deck,black,-53,-6,36,21,13,4)
-  const shoulder = section(-69,39,29,.67)
-  loft(tube,bright,[
-    section(-2,61,32,.24),section(-8,61,33,.24),section(-9,62,34,.24),
-    section(-12,62,34,.24),section(-14,60,33,.24),section(-27,59,34,.28),
-    section(-42,54,33,.39),section(-56,48,32,.53),shoulder
+  // Only a narrow gasket and a spring clip separate the bell from the
+  // black display moulding. Seat it against the raked face of the window.
+  loft(tube,black,[section(13.4,61.5,32,.22,.17),
+    section(10.2,61.5,32,.22,.17),section(9,60,31,.24,.17),
+    section(9,58.8,29.5,.26,.17)])
+  const glass = new THREE.MeshPhysicalMaterial({
+    color:0xd9ebeb,metalness:.97,roughness:.105,clearcoat:1,clearcoatRoughness:.07,
+    envMap:bellReflections(),envMapIntensity:1.25
+  })
+  const shoulder = section(-71,35.5,28,.79)
+  const bell = loft(tube,glass,[
+    section(10,59.5,30,.26,.17),section(7,60,31,.26,.17),section(1,60,32,.26,.17),
+    section(-.5,60.8,32.7,.26,.17),section(-2.5,60.8,32.7,.26,.17),
+    section(-4,59.7,31.7,.26,.17),section(-6,59.2,31.5,.26,.16),
+    section(-16,58,32.1,.29,.12),section(-27,55.8,32.6,.33,.06),
+    section(-37,52.6,32.4,.39),section(-47,48.4,31.7,.49),
+    section(-55,44,30.7,.58),section(-64,39.5,29.3,.69),shoulder
   ])
-  loft(tube,grey,[shoulder,section(-81,31,27,.85),section(-94,25,25,1)])
+  bell.name = 'Aluminized CRT bell'
+  // Dark coating around the transition to the neck, then a drawn shield
+  // with rolled flanges on both ends.
+  const coating = material(0x23252b,.27,.24)
+  loft(tube,coating,[shoulder,section(-78,31.5,26,.87),
+    section(-86,27,24.3,.98),section(-92,24.6,23.6,1),section(-96,24,23.6,1)])
+  const shield = material(0x989d9c,.32,.65)
+  const profile = [[24,-168],[25.1,-167.5],[25.25,-166.9],[25.25,-165.1],
+    [24.7,-164.5],[24.7,-99.6],[25.35,-99],[25.35,-96.5],[24.6,-96]]
+  mesh(tube,new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),48),
+    shield).name = 'CRT neck shield'
   for (const [y,r,h,mat] of [
-    [-95,28,6,black],[-101,27,6,grey],[-135,25,63,steel],
-    [-168,26,5,grey],[-174,25,8,black],[-184,21,13,black],
-    [-192,17,4,brass],[-196,18,6,black]
+    [-94,26.1,5.6,black],[-97,25.8,1.3,grey],[-168,25.6,4,grey],
+    [-174,25,8,black],[-184,21,13,black],[-192,17,4,brass],[-196,18,6,black]
   ]) drum(tube,mat,0,y,0,r,h,'y')
 
-  // Two folded saddles span the lid, tucked behind the tube and socket.
-  for (const [y,z] of [[-70,-24.25],[-202,6]]) {
-    bar(deck,steel,-70,y,z,165,14,3)
-    bar(deck,bright,-70,y+6.4,z-4.5,163.2,2,8)
-    for (const x of [-145,6]) {
-      bar(deck,steel,x,y,z-4,14,13,8)
-      fastener(deck,x,y,z+2)
+  // The steel retaining spring hugs the rim of the glass. The centre
+  // pressure pad bears on the glass between the two fixing screws.
+  box(tube,bright,110,4.5,1.3,0,7.8,32.7,.52)
+  box(tube,black,22,11,3.3,0,11,34,1)
+  for (const x of [-52,52]) {
+    box(tube,steel,8,11,1.3,x,11,33.8,.5)
+    fastener(tube,x,11,35)
+  }
+
+  // The upper folded support runs behind the glass bell and carries
+  // the terminal strip on the supply side. The lower one holds the socket.
+  for (const [x,y,z,w] of [[-45.5,-70,-24.25,207],[-70,-202,6,165]]) {
+    bar(deck,steel,x,y,z,w,10.5,2)
+    bar(deck,bright,x,y+5,z-4,w-1,1.5,8)
+    for (const u of [x-w/2+7,x+w/2-7]) {
+      bar(deck,steel,u,y,z-4,12,10,7)
+      fastener(deck,u,y,z+1.5)
     }
   }
   bar(deck,black,-53,-201,10,73,14,5)
   for (const x of [-83,-23]) fastener(deck,x,-201,13,brass)
-  for (const x of [-95,-11]) {
-    bar(deck,steel,x,-9,36,13,6,3)
-    fastener(deck,x,-9,38)
-  }
 
   for (const x of [-40,40]) {
     // Leave the connector slots clear for the plated tongues.
@@ -88,52 +142,9 @@ export function addTube(hood) {
     addDeflection(tube,x<0)
   }
 
-  // A20 carries A21 and the high-voltage board, behind the focus and
-  // intensity access holes. The silver can is a filter capacitor.
-  const supply = group(deck,'A20 Power supply',113,-8,-22)
-  supply.rotation.x = -.201
-  // The two adjustment shafts pass through the deck from A20A2.
-  plate(supply,steel,108,177,3,1.2,0,-81,0,.25,[
-    [-36,21,11.5,11.5,5.7], [17,62,11.5,11.5,5.7]
-  ])
-  // The right flange returns either side of the captive screw boss.
-  bar(supply,steel,-52.8,-81,-10.4,2,175,20)
-  bar(supply,steel,52.8,-61.75,-10.4,2,136.5,20)
-  bar(supply,steel,52.8,-158.75,-10.4,2,19.5,20)
-  for (const x of [-50,50]) {
-    for (const y of [-9,-154]) drum(supply,steel,x,y,-10,2.5,19)
-  }
-  for (const x of [-47,0,47]) fastener(supply,x,1,2)
-  for (const y of [-31,-80,-129]) bar(supply,black,-51,y,1.6,2.4,27,.5)
-  bar(supply,black,-16,-28,1.6,3.4,31,.5)
-  for (const [i,text] of ['CAUTION','USE INSULATED','SCREWDRIVER FOR','ADJUSTMENTS'].entries()) {
-    label(supply,text,28,i ? 3.6 : 4.8,-34,-10-i*4.4,1.95,i ? '#232425' : '#8c3631')
-  }
+  // A20 carries both the supply board and the upright regulator.
+  const supply = addSupply(deck)
   addHighVoltage(supply)
-  label(supply,'FOCUS',18,4,17,-9,1.95,'#232425')
-  label(supply,'INTENSITY',22,4,-36,-50,1.95,'#232425')
-  const capacitor = group(supply,'Filter capacitor',3,-65,2)
-  for (const [z,r,h,mat] of [[2,25,4,steel],[8,22,9,bright],
-    [26,21,28,steel],[40,22,3,bright],[43,20,3,steel],[45,17,1,bright]]) {
-    drum(capacitor,mat,0,0,z,r,h)
-  }
-  bar(capacitor,steel,0,0,2.2,62,9,4)
-  for (const x of [-28,28]) fastener(capacitor,x,0,5)
-  for (const [i,x] of [-37,-17,3].entries()) {
-    drum(supply,black,x,-103,6,7,9)
-    drum(supply,grey,x,-103,13,4.8,6)
-    bar(supply,black,x,-103,16.1,6,1,.3)
-    label(supply,'F'+(i+1),12,4,x,-114,1.95,'#242625')
-  }
-  box(supply,grey,64,48,21,0,-144,12,4)
-  for (const x of [-26,26]) fastener(supply,x,-127,23)
-  // XA21 bolts directly onto the metal deck. The connector tongue seats
-  // in this socket along the normal to the panel.
-  for (const x of [44.3,49.3]) bar(supply,black,x,-86,4.5,2.8,42,6)
-  for (const y of [-110.5,-61.5]) {
-    bar(supply,steel,46,y,3.15,9,7,3.3)
-    fastener(supply,46,y,5)
-  }
   addRegulator(supply)
 
   // A tied loom connects the neck socket to the two vertical boards.
@@ -316,7 +327,7 @@ function addDeflection(tube,vertical) {
 function addRegulator(supply) {
   const b = circuit(supply,'A21','Low-voltage power supply')
   const {card,laminate,finger,axial,track,can,silver,black,sand,resistor,diode,legend} = b
-  card.position.set(46,-76.5,28.5)
+  card.position.set(34,-76.5,28.5)
   card.rotation.set(0,-Math.PI/2,Math.PI)
   laminate(0,0,43,81)
   laminate(24,9.5,5,40)
@@ -375,7 +386,7 @@ function addRegulator(supply) {
 function addHighVoltage(supply) {
   const b = circuit(supply,'A20A2','High-voltage power supply')
   const {card,laminate,block,pin,axial,track,silver,black,foil,pad,link,nickel} = b
-  card.position.set(-9,-41,-4.5)
+  card.position.set(-4.5,-42,-4.5)
   card.rotation.set(0,Math.PI,-Math.PI/2)
   laminate(0,0,85,76)
   const rust = material(0xae4d25,.43)
@@ -387,7 +398,7 @@ function addHighVoltage(supply) {
     pin(black,x,y,2.1,1.37,.2)
     pin(silver,x,y,2.19,.94,.17)
   }
-  for (const [x,y] of [[19,27],[-22,-26]]) {
+  for (const [x,y] of [[13,29.5],[-22,-30.5]]) {
     for (const d of [-2.5,0,2.5]) {
       pad(x+8,y+d)
       link(nickel,x+5,y+d,2,x+8,y+d,.45,.5)
@@ -398,8 +409,8 @@ function addHighVoltage(supply) {
     pin(x>0?silver:nickel,x,y,5.08,5.68,.68)
     pin(foil,x,y,5.7,1.85,.68)
     block(black,x,y,6.07,3.63,.57,.12,x>0 ? .85:-.29)
-    pin(black,x,y,-7,5.3,12)
-    block(silver,x,y,-13.1,5,.25,.25)
+    pin(black,x,y,-2.45,5.45,3.4)
+    block(nickel,x,y,-4.2,4.3,.45,.2,x>0?.85:-.29)
   }
 
   // Stand-off clips for the five high-voltage ceramic capacitors.

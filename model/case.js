@@ -71,7 +71,7 @@ function castProfile() {
   // inside the inclined side plane all the way around the corner.
   edge(177.6,159,71.4,4,155,60.5)
   const turn = rows.length
-  const brow = shoulder([159,204.6,55],[162,204.45,55],flank(184.7,45))
+  const brow = shoulder([159,204.6,55],[162,204.58,55],flank(184.7,45))
   for (let i = 0; i < brow.length; i++) {
     const a = i*Math.PI/(2*(brow.length-1)), s = Math.sin(a), c = Math.cos(a)
     const lip = [159+15*c,187+15*s,65-3.2*s]
@@ -95,7 +95,7 @@ function castProfile() {
     [175,154.8,-189,141.7,-191], [179,150.5,-203,137,-203]
   ]
   for (const [x,y,z,ey,ez] of roof) {
-    rows.push(shoulder([x,y,z],[x+3,y-.14,z],flank(ey,ez)))
+    rows.push(shoulder([x,y,z],[x+3,y-.02,z],flank(ey,ez)))
   }
   edge(181.5,147,-210,3,133,-208)
   const slots = rows.length-1
@@ -120,10 +120,11 @@ const stations = breaks.slice(1).flatMap((b,i) => {
 })
 stations.push(1)
 
-function crown([x,y,z],rise) {
-  return stations.map(u => {
-    return [u*x,y+rise*(1-u*u),z]
-  })
+// The lip runs nearly parallel to the straight black bezel. Carry that
+// same shallow crown across the soffit and over the rolled nose, fading
+// it out at the rear vents. Keep the shoulders tangent to the top.
+function crown([x,y,z],rise=.5) {
+  return stations.map(u => [u*x,y+rise*(1-u*u),z])
 }
 
 function closeSide(shell, paint, edge, rear, walls) {
@@ -182,15 +183,15 @@ export function addCase(root) {
   // Carry the inner walls down to the bed at the two ends of the recess.
   aperture.unshift([[182.75,106.8,back(106.8)],[182.75,106.8,85]])
   loft(shell,shade,[across(aperture[0][1]),span(aperture[0])])
-  loft(shell,shade,[crown(aperture.at(-1)[0],4),crown(aperture.at(-1)[1],4)])
+  loft(shell,shade,aperture.at(-1).map(p => crown(p)))
   // Close the back of the opening all the way up to the arched soffit.
-  const wall = aperture.map(([p],i) => crown(p,i === aperture.length-1 ? 4 : 0))
+  const wall = aperture.map(([p],i) => i === aperture.length-1 ? crown(p) : crown(p,0))
   loft(shell,material(0x090909,.95),wall).name = 'CRT recess back'
   const lip = rows[crest]
-  loft(shell,paint,[crown(lip[0],4),crown(lip[1],4)])
-  const slope = rows.slice(crest+2,slots+1).map(([p],i) =>
-    crown(p,[4,3.95,3.9,3.8,3.6,3.3,2.9,2.35,1.5,.8,0][i]))
-  loft(shell,paint,[...lip.slice(1).map(p => crown(p,4)),...slope])
+  loft(shell,paint,[crown(lip[0]),crown(lip[1])])
+  const slope = rows.slice(crest+2,slots+1).map(([p]) =>
+    crown(p,.5*THREE.MathUtils.smoothstep(p[2],-210,39)))
+  loft(shell,paint,[...lip.slice(1).map(p => crown(p)),...slope])
   loft(shell,paint,rows.slice(slots+2).map(([p]) => crown(p,0)))
   addFlange(shell,paint,rows[0],rows.at(-1))
   const walls = new Set()
