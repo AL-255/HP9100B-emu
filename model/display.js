@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { visorRise } from './case.js'
 import { crtDisplay } from './crt.js'
 import { box, finish, group, label, loft, material, mesh, plate, texture } from './parts.js'
 
@@ -14,6 +15,12 @@ function surroundRing(upperWidth,lowerWidth,top,bottom,zt,zb,r) {
       const w = lowerWidth + (upperWidth-lowerWidth)*f
       const x = (i === 0 || i === 3 ? 1 : -1)*(w-r) + r*Math.cos(a)
       ring.push([x,y,zb+(zt-zb)*f])
+    }
+    // Subdivide the top span between the two corner arcs. The rim
+    // follows the casting while the window and reader shelf stay flat.
+    if (i===0) for (let j=1;j<32;j++) {
+      const u=1-j/16
+      ring.push([(upperWidth-r)*u,top+visorRise(u),zt])
     }
   }
   return [...ring,ring[0]]
@@ -58,7 +65,7 @@ export function addDisplay(model, lid) {
   const ribs = group(hood,'Visor ribs')
   const rib = bezel.clone()
   for (let x = -144; x <= 144; x += 36) {
-    const vane = box(ribs,rib,2.7,11.5,22,x,195.5,48.8,.42)
+    const vane = box(ribs,rib,2.7,11.5,22,x,195.5+visorRise(x/159),48.8,.42)
     // Follow the sloping underside of the roof without lifting the
     // lower edge of the vane off the straight bezel.
     const p = vane.geometry.attributes.position

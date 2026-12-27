@@ -71,7 +71,7 @@ function castProfile() {
   // inside the inclined side plane all the way around the corner.
   edge(177.6,159,71.4,4,155,60.5)
   const turn = rows.length
-  const brow = shoulder([159,204.6,55],[162,204.58,55],flank(184.7,45))
+  const brow = shoulder([159,204.6,55],[162,204.54,55],flank(184.7,45))
   for (let i = 0; i < brow.length; i++) {
     const a = i*Math.PI/(2*(brow.length-1)), s = Math.sin(a), c = Math.cos(a)
     const lip = [159+15*c,187+15*s,65-3.2*s]
@@ -95,7 +95,7 @@ function castProfile() {
     [175,154.8,-189,141.7,-191], [179,150.5,-203,137,-203]
   ]
   for (const [x,y,z,ey,ez] of roof) {
-    rows.push(shoulder([x,y,z],[x+3,y-.02,z],flank(ey,ez)))
+    rows.push(shoulder([x,y,z],[x+3,y-.06,z],flank(ey,ez)))
   }
   edge(181.5,147,-210,3,133,-208)
   const slots = rows.length-1
@@ -120,11 +120,12 @@ const stations = breaks.slice(1).flatMap((b,i) => {
 })
 stations.push(1)
 
-// The lip runs nearly parallel to the straight black bezel. Carry that
-// same shallow crown across the soffit and over the rolled nose, fading
-// it out at the rear vents. Keep the shoulders tangent to the top.
-function crown([x,y,z],rise=.5) {
-  return stations.map(u => [u*x,y+rise*(1-u*u),z])
+// Shared by the aluminium lip, the plastic rim and the nine visor ribs.
+// u is the fraction of the half-span from the centre to either shoulder.
+export const visorRise = u => 1.6*(1-u*u)
+
+function crown([x,y,z],amount=1) {
+  return stations.map(u => [u*x,y+amount*visorRise(u),z])
 }
 
 function closeSide(shell, paint, edge, rear, walls) {
@@ -190,7 +191,7 @@ export function addCase(root) {
   const lip = rows[crest]
   loft(shell,paint,[crown(lip[0]),crown(lip[1])])
   const slope = rows.slice(crest+2,slots+1).map(([p]) =>
-    crown(p,.5*THREE.MathUtils.smoothstep(p[2],-210,39)))
+    crown(p,THREE.MathUtils.smoothstep(p[2],-210,39)))
   loft(shell,paint,[...lip.slice(1).map(p => crown(p)),...slope])
   loft(shell,paint,rows.slice(slots+2).map(([p]) => crown(p,0)))
   addFlange(shell,paint,rows[0],rows.at(-1))

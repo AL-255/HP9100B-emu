@@ -119,7 +119,8 @@ function bundle(path,angle) {
 // XA16, five go to XA15 and the rest join the CRT loom beside the saddle.
 function lidLeads(upper,black) {
   const fixed = group(upper,'CRT harness')
-  const tube = upper.getObjectByName('Cathode ray tube')
+  const a16 = upper.getObjectByName('A16 Vertical deflection amplifier')
+  const a15 = upper.getObjectByName('A15 Horizontal deflection amplifier')
   for (const [i,{colour,u,v}] of wires.entries()) {
     const points = [new V(-158,54+u,-233+v),new V(-143,54+u,-233+v),
       new V(-119,55+u,-233+v),new V(-105+u,62,-230+v),
@@ -128,25 +129,32 @@ function lidLeads(upper,black) {
       const horizontal = i>=4
       const contact = horizontal ? [1,2,3,4,12][i-4] : i+1
       const side = horizontal ? 1 : -1
-      const x = horizontal ? -2 : -106
-      const z = -141 + (contact-8)*2.58
-      // Upper assembly is still detached. The two sockets are oriented
-      // with the tube, tilted with respect to the casting.
-      const tip = tube.localToWorld(new V(side*40+.8,z,-32.5))
-      if (horizontal) points.push(new V(-89,125+u,-207+v),new V(-46,129+u,-205+v),
-        new V(-12,128+u,-202+v),new V(-2+u,129,-189+v))
-      else points.push(new V(-103+u,132,-193+v))
-      points.push(new V(x+u,136,-168+v),new V(x+u,tip.y-6,tip.z-6),
-        new V(x+u*.55,tip.y,tip.z),tip)
+      const x = horizontal ? -2 : -104
+      // Locate the back of the socket by the actual card fingers while
+      // the upper assembly is detached. XA15 crosses above the neck.
+      const card = horizontal ? a15 : a16
+      const tip = card.localToWorld(new V((contact-8)*2.58,-31.5,-.8))
+      if (horizontal) points.push(new V(-94,132+u,-201+v),new V(-73,142+u,-198+v),
+        new V(-46,142+u,-198+v),new V(-19,142+u,-198+v),
+        new V(-5,138+u,-194+v),new V(-2+u,135,-188+v))
+      else points.push(new V(-103+u,130,-193+v))
+      points.push(new V(x+u,tip.y-6,tip.z-6),new V(tip.x+side*5.5,tip.y+3.2,tip.z),
+        new V(tip.x+side*1.6,tip.y+2.7,tip.z),tip)
     } else {
-      points.push(new V(-109+u,131,-193+v),new V(-111+u,137,-169+v),
-        new V(-109+u,140+v,-154))
+      // Lay two rows on the upper face of the four heavier neck wires
+      // where they pass through the 10 mm lacing ring.
+      const along = i<14 ? (11-i)*1.4 : (i-15)*1.4
+      const above = i<14 ? 2.45 : 3.8
+      const dx = .81*along+.585*above
+      const dy = .81*above-.585*along
+      points.push(new V(-108+u,126,-198+v),new V(-111+dx,125.5+dy,-182),
+        new V(-111+dx,130+dy,-168))
     }
     const line = new THREE.CatmullRomCurve3(points)
-    mesh(fixed,new THREE.TubeGeometry(line,points.length*4,.64,6),material(colour,.52))
+    mesh(fixed,new THREE.TubeGeometry(line,points.length*7,.64,6),material(colour,.52))
   }
   for (const [x,y,z,r,angle] of [[-158,54,-233,3.75,0],[-119,55,-233,3.8,0],
-    [-101,94,-218,3.8,1],[-51,129,-205,3.85,0]]) {
+    [-101,94,-218,3.8,1],[-46,142,-198,3.85,0]]) {
     const tie = cylinder(fixed,black,r,2.45,x,y,z,16)
     if (angle) tie.rotation.x=.31
     else tie.rotation.z=Math.PI/2

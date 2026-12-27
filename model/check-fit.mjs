@@ -145,17 +145,27 @@ for (let i=0;i<back.count;i++) {
     'CRT recess clearance at x='+back.getX(i)+', z='+back.getZ(i))
 }
 
-// The upper lip should stay nearly parallel to the straight plastic
-// bezel. Measure both edges and the centre of the painted brow.
+// Measure both shoulders and the centre of the gently bowed roof.
 for (const z of [60,39,0,-72]) {
   const heights = [-154,0,154].map(x=>{
     ray.ray.origin.set(x,230,z)
     return ray.intersectObjects(paint)[0].point.y
   })
   const rise = heights[1]-(heights[0]+heights[2])/2
-  assert.ok(rise>=0 && rise<.7,'Casting crown at z='+z)
+  assert.ok(rise>(z>=0?1:.5) && rise<1.8,'Casting crown at z='+z)
 }
 const bezel = model.getObjectByName('Moulded display bezel')
+// The width of the ventilation opening should stay constant even
+// where the plastic rim rises under the centre of the casting.
+for (const x of [-152,-110,-53,0,53,110,152]) {
+  ray.ray.origin.set(x,195,59.7)
+  ray.ray.direction.set(0,1,0)
+  const [soffit] = ray.intersectObject(casting)
+  ray.ray.direction.set(0,-1,0)
+  const [lip] = ray.intersectObject(bezel)
+  const gap = soffit.point.y-lip.point.y
+  assert.ok(Math.abs(gap-11.76)<.1,'Visor opening at x='+x)
+}
 ray.ray.direction.set(0,0,-1)
 for (const side of [-1,1]) {
   // Adjacent points on the two front edges as they taper inwards.
@@ -170,6 +180,17 @@ for (const side of [-1,1]) {
   }
 }
 ray.ray.direction.set(0,-1,0)
+
+// Both assemblies run from the reader towards the rolled rear edge.
+// Test the hardware itself so a loose lead cannot mask a short assembly.
+const crt = new Box3().setFromObject(model.getObjectByName('Cathode ray tube'),true)
+const panel = new Box3().setFromObject(model.getObjectByName('A20 adjustment panel'),true)
+const transformer = new Box3().setFromObject(model.getObjectByName('A20 T1 mains transformer'),true)
+assert.ok(crt.max.z>35 && crt.min.z< -219,'CRT length')
+assert.ok(panel.max.z>18 && panel.min.z< -219 && transformer.min.z< -219,'Supply length')
+// The hinge rotates around X, so this clearance from the right card
+// rail holds for the full arc, including the close pass near 8 degrees.
+assert.ok(transformer.min.x>72,'Transformer at right rear rail')
 
 // The back edge of the reader shelf sweeps across the front rails in
 // the first degree of travel. Probe both rails, including their returns.

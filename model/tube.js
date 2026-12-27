@@ -66,7 +66,7 @@ export function addTube(hood) {
   // The broad rectangular face tapers into the round gun shield. Each
   // cross-section uses a superellipse, gradually relaxing to a circle.
   const tube = group(deck,'Cathode ray tube',-53,0,0)
-  tube.rotation.x = -.142
+  tube.rotation.x = -.202
   function section(y,w,h,p,slope=0) {
     const ring = []
     for (let i=0; i<64; i++) {
@@ -81,64 +81,64 @@ export function addTube(hood) {
   }
   // Only a narrow gasket and a spring clip separate the bell from the
   // black display moulding. Seat it against the raked face of the window.
-  loft(tube,black,[section(13.4,61.5,32,.22,.17),
-    section(10.2,61.5,32,.22,.17),section(9,60,31,.24,.17),
-    section(9,58.8,29.5,.26,.17)])
+  loft(tube,black,[section(13.4,61.5,32,.22,.108),
+    section(10.2,61.5,32,.22,.108),section(9,60,31,.24,.108),
+    section(9,58.8,29.5,.26,.108)])
   const glass = new THREE.MeshPhysicalMaterial({
     color:0xd9ebeb,metalness:.97,roughness:.105,clearcoat:1,clearcoatRoughness:.07,
     envMap:bellReflections(),envMapIntensity:1.25
   })
-  const shoulder = section(-71,35.5,28,.79)
+  const shoulder = section(-84,35.5,28,.79)
   const bell = loft(tube,glass,[
-    section(10,59.5,30,.26,.17),section(7,60,31,.26,.17),section(1,60,32,.26,.17),
-    section(-.5,60.8,32.7,.26,.17),section(-2.5,60.8,32.7,.26,.17),
-    section(-4,59.7,31.7,.26,.17),section(-6,59.2,31.5,.26,.16),
-    section(-16,58,32.1,.29,.12),section(-27,55.8,32.6,.33,.06),
-    section(-37,52.6,32.4,.39),section(-47,48.4,31.7,.49),
-    section(-55,44,30.7,.58),section(-64,39.5,29.3,.69),shoulder
+    section(10,59.5,30,.26,.108),section(7,60,31,.26,.108),section(1,60,32,.26,.108),
+    section(-.5,60.8,32.7,.26,.108),section(-2.5,60.8,32.7,.26,.108),
+    section(-4,59.7,31.7,.26,.108),section(-6,59.2,31.5,.26,.1),
+    section(-17,58,32.1,.29,.07),section(-31,55.8,32.6,.33,.04),
+    section(-43,52.6,32.4,.39),section(-55,48.4,31.7,.49),
+    section(-65,44,30.7,.58),section(-75,39.5,29.3,.69),shoulder
   ])
   bell.name = 'Aluminized CRT bell'
   // Dark coating around the transition to the neck, then a drawn shield
   // with rolled flanges on both ends.
   const coating = material(0x23252b,.27,.24)
-  loft(tube,coating,[shoulder,section(-78,31.5,26,.87),
-    section(-86,27,24.3,.98),section(-92,24.6,23.6,1),section(-96,24,23.6,1)])
+  loft(tube,coating,[shoulder,section(-93,31.5,26,.87),
+    section(-103,27,24.3,.98),section(-110,24.6,23.6,1),section(-114,24,23.6,1)])
   const shield = material(0x989d9c,.32,.65)
-  const profile = [[24,-168],[25.1,-167.5],[25.25,-166.9],[25.25,-165.1],
-    [24.7,-164.5],[24.7,-99.6],[25.35,-99],[25.35,-96.5],[24.6,-96]]
+  const profile = [[24,-202],[25.1,-201.5],[25.25,-200.9],[25.25,-199.1],
+    [24.7,-198.5],[24.7,-117.6],[25.35,-117],[25.35,-114.5],[24.6,-114]]
   mesh(tube,new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),48),
     shield).name = 'CRT neck shield'
   for (const [y,r,h,mat] of [
-    [-94,26.1,5.6,black],[-97,25.8,1.3,grey],[-168,25.6,4,grey],
-    [-174,25,8,black],[-184,21,13,black],[-192,17,4,brass],[-196,18,6,black]
+    [-112,26.1,5.6,black],[-115,25.8,1.3,grey],[-202,25.6,4,grey],
+    [-209,25,10,black],[-222,21,16,black],[-232,17,4,brass],[-237,18,6,black]
   ]) drum(tube,mat,0,y,0,r,h,'y')
 
   // The steel retaining spring hugs the rim of the glass. The centre
   // pressure pad bears on the glass between the two fixing screws.
-  box(tube,bright,110,4.5,1.3,0,7.8,32.7,.52)
-  box(tube,black,22,11,3.3,0,11,34,1)
+  box(tube,bright,110,4.5,1.3,0,5.8,32.7,.52)
+  box(tube,black,22,11,3.3,0,9,34,1)
   for (const x of [-52,52]) {
-    box(tube,steel,8,11,1.3,x,11,33.8,.5)
-    fastener(tube,x,11,35)
+    box(tube,steel,8,11,1.3,x,9,33.8,.5)
+    fastener(tube,x,9,35)
   }
 
   // The upper folded support runs behind the glass bell and carries
   // the terminal strip on the supply side. The lower one holds the socket.
-  for (const [x,y,z,w] of [[-45.5,-70,-24.25,207],[-70,-202,6,165]]) {
+  for (const [x,y,z,w] of [[-45.5,-83,-24.25,207],[-53,-232,23,90]]) {
     bar(deck,steel,x,y,z,w,10.5,2)
-    bar(deck,bright,x,y+5,z-4,w-1,1.5,8)
+    bar(deck,bright,x,y+5,z-2.5,w-1,1.5,5)
     for (const u of [x-w/2+7,x+w/2-7]) {
-      bar(deck,steel,u,y,z-4,12,10,7)
+      bar(deck,steel,u,y,z-2.5,12,10,4)
       fastener(deck,u,y,z+1.5)
     }
   }
-  bar(deck,black,-53,-201,10,73,14,5)
-  for (const x of [-83,-23]) fastener(deck,x,-201,13,brass)
+  bar(deck,black,-53,-232,28,68,14,8)
+  for (const x of [-81,-25]) fastener(deck,x,-232,33,brass)
 
   for (const x of [-40,40]) {
     // Leave the connector slots clear for the plated tongues.
-    for (const side of [-1,1]) bar(tube,black,x+.8+side*2.3,-141,-28,2.4,46,6)
-    bar(tube,steel,x,-141,-32,8,54,2)
+    for (const side of [-1,1]) bar(tube,black,x+.8+side*2.3,-172,-28,2.4,46,6)
+    bar(tube,steel,x,-172,-32,8,54,2)
     addDeflection(tube,x<0)
   }
 
@@ -148,14 +148,14 @@ export function addTube(hood) {
   addRegulator(supply)
 
   // A tied loom connects the neck socket to the two vertical boards.
-  const route = [[-51,-197,20],[-88,-199,20],[-112,-169,9],
-    [-115,-115,-6],[-117,-78,-18],[-98,-66,-20],[-81,-63,-21]]
+  const route = [[-53,-228,54],[-85,-229,45],[-110,-205,31],
+    [-113,-183,19],[-115,-130,3],[-117,-91,-16],[-98,-79,-21],[-81,-74,-21]]
   for (const [i,color] of [0x26211e,0xd3be89,0x943724,0x445161].entries()) {
     const line = new THREE.CatmullRomCurve3(route.map(([x,y,z]) =>
       new THREE.Vector3(x+i*1.8,y,z+i*1.3)))
     mesh(deck,new THREE.TubeGeometry(line,36,1.18,6),material(color))
   }
-  for (const [x,y,z] of [[-112,-135,1],[-114,-87,-13],[-109,-169,11]]) {
+  for (const [x,y,z] of [[-111,-183,21],[-112,-130,5],[-114,-91,-14]]) {
     drum(deck,black,x,y,z,5,3,'y')
   }
 }
@@ -295,7 +295,7 @@ function addDeflection(tube,vertical) {
     ? circuit(tube,'A16','Vertical deflection amplifier')
     : circuit(tube,'A15','Horizontal deflection amplifier')
   const {card,laminate,finger,pad,track,legend} = b
-  card.position.set(vertical?-40:40,-141,-1)
+  card.position.set(vertical?-40:40,-172,-1)
   card.rotation.set(0,-Math.PI/2,-Math.PI/2)
   laminate(0,0,90,44)
   laminate(0,-24.5,41,5)
@@ -327,7 +327,7 @@ function addDeflection(tube,vertical) {
 function addRegulator(supply) {
   const b = circuit(supply,'A21','Low-voltage power supply')
   const {card,laminate,finger,axial,track,can,silver,black,sand,resistor,diode,legend} = b
-  card.position.set(34,-76.5,28.5)
+  card.position.set(34,-98.5,28.5)
   card.rotation.set(0,-Math.PI/2,Math.PI)
   laminate(0,0,43,81)
   laminate(24,9.5,5,40)
@@ -386,7 +386,7 @@ function addRegulator(supply) {
 function addHighVoltage(supply) {
   const b = circuit(supply,'A20A2','High-voltage power supply')
   const {card,laminate,block,pin,axial,track,silver,black,foil,pad,link,nickel} = b
-  card.position.set(-4.5,-42,-4.5)
+  card.position.set(-4.5,-45,-4.5)
   card.rotation.set(0,Math.PI,-Math.PI/2)
   laminate(0,0,85,76)
   const rust = material(0xae4d25,.43)
