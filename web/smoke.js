@@ -37,7 +37,8 @@ try {
     await once(server, 'listening')
     url = `http://127.0.0.1:${server.address().port}${prefix}`
   }
-  browser = await chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL, args: ['--enable-unsafe-swiftshader']})
+  browser = await chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL,
+    args: ['--enable-unsafe-swiftshader','--autoplay-policy=document-user-activation-required']})
   // Exercise the narrow desktop layout in software-rendered CI and the
   // larger one when checking the deployment. Both show the two ROMs.
   const desktop = process.env.CI ? {width: 1000, height: 600} : {width: 1280, height: 720}
@@ -53,6 +54,7 @@ try {
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function(...args) {
       start.apply(this,args)
+      window.soundContext = this.context
       if (this.buffer?.length) window.sounds[this.loop ? 'loops' : 'hits']++
     }
   })
@@ -102,11 +104,11 @@ try {
   }
   const clickControl = async id => page.touchscreen.tap(...await controlPoint(id))
   const mute = page.locator('#mute')
-  assert.equal(await mute.getAttribute('aria-pressed'),'true')
-  assert.deepEqual(await page.evaluate(() => sounds),{loops:0,hits:0})
-  await mute.click()
+  assert.equal(await mute.getAttribute('aria-pressed'),'false')
+  assert.equal(await mute.getAttribute('title'),'Mute sound')
   await page.waitForFunction(() => sounds.loops === 1)
   await page.waitForLoadState('networkidle')
+  assert.deepEqual(await page.evaluate(() => sounds),{loops:1,hits:0})
   // Check the visible amber lamp beside the CRT, independently of the
   // status in the page header. Read the WebGL frame before compositing.
   const lampLit = () => page.evaluate(async () => {
@@ -128,6 +130,7 @@ try {
   })
   for (const id of ['1','CHS','SQRT','CLRX']) {
     await clickControl(id)
+    if (id === '1') await page.waitForFunction(() => soundContext.state === 'running')
     await idle()
     assert.equal(await lampLit(),id==='SQRT','Error lamp after '+id)
   }
@@ -135,11 +138,14 @@ try {
   assert.deepEqual(await page.evaluate(() => sounds),{loops:1,hits:8})
   await mute.click()
   assert.equal(await mute.getAttribute('aria-pressed'),'true')
+  await page.waitForFunction(() => soundContext.state === 'suspended')
   for (const id of ['2','UP','3','+']) await clickControl(id)
   await idle()
   assert.equal((await rows())[1], '+5.  +00')
   assert.equal(await page.evaluate(() => sounds.hits),8)
   await mute.click()
+  assert.equal(await mute.getAttribute('aria-pressed'),'false')
+  await page.waitForFunction(() => soundContext.state === 'running')
   await clickControl('format')
   await clickControl('digits')
   await idle()

@@ -11,29 +11,35 @@ async function load(context,name) {
 }
 
 export function connectAudio(model,button) {
-  // Stay silent and allocate no audio resources until the user opts in.
-  if (!globalThis.AudioContext) {
+  let context
+  try {
+    context = new AudioContext({latencyHint:'interactive'})
+  } catch {
     button.hidden = true
     return
   }
-  let muted = true, player
+  const player = createPlayer(model,context)
+  let muted = false
+  const update = () => player(!muted && !document.hidden)
   button.onclick = () => {
-    try {
-      player ??= createPlayer(model)
-    } catch {
-      button.hidden = true
-      return
-    }
     muted = !muted
     button.setAttribute('aria-pressed',muted)
     button.title = muted ? 'Unmute sound' : 'Mute sound'
-    player(!muted && !document.hidden)
+    update()
   }
-  document.addEventListener('visibilitychange',() => player?.(!muted && !document.hidden))
+  document.addEventListener('visibilitychange',update)
+  // Browsers can suspend autoplay until a mouse press, touch release
+  // or keystroke. Keep the clips ready for that first interaction.
+  function resume(event) {
+    if (!muted && !document.hidden && context.state !== 'running' && !button.contains(event.target)) {
+      context.resume().catch(() => {})
+    }
+  }
+  for (const type of ['pointerdown','pointerup','keydown']) document.addEventListener(type,resume,true)
+  update()
 }
 
-function createPlayer(model) {
-  const context = new AudioContext({latencyHint:'interactive'})
+function createPlayer(model,context) {
   // Limit overlapping keys during fast typing.
   const limiter = context.createDynamicsCompressor()
   limiter.threshold.value = -6

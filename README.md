@@ -27,11 +27,10 @@ the decimal wheel up for more places or down for fewer. The camera stays
 still until you release the wheel, when it snaps to the nearest digit.
 You can also scroll, click to add one place, or Shift-click to subtract one.
 
-Sound starts muted on each visit. Click the speaker beside **Flow Chart** to
-hear the 60 Hz transformer hum, the spring action of the keys and the toggle
-switches. The decimal wheel clicks as it passes each digit.
-Switching off power silences the hum. The mechanical controls
-still make sound. Click the speaker again to mute everything.
+Sound is on by default. Some browsers wait for the first click, tap or
+keystroke before playing audio. Use the speaker beside **Flow Chart** to
+mute or restore sound. Switching off power silences the 60 Hz transformer
+hum. The keys, toggle switches and decimal wheel still make sound.
 
 To test the error lamp, press **1**, **CHG SIGN**, then **√x**. An amber
 rectangle lights up to the left of the CRT. Press **CLEAR x** to clear it.
