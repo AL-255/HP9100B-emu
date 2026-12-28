@@ -105,7 +105,23 @@ function connect(model, worker, firstState) {
     updateFlow(data, action)
     display(data, action)
   }
-  worker.onmessage = ({data}) => update(data)
+  // A slow GPU can take several CPU slices to paint a frame. Draw only
+  // the latest intermediate reading, and let input replies, STOP and the
+  // final answer supersede any frame that hasn't been painted yet.
+  let frame, latest
+  worker.onmessage = ({data}) => {
+    if (data.continuation && data.running) {
+      latest = data
+      frame ??= requestAnimationFrame(() => {
+        frame = undefined
+        update(latest)
+      })
+    } else {
+      cancelAnimationFrame(frame)
+      frame = undefined
+      update(data)
+    }
+  }
   if (firstState) update(firstState)
 }
 
