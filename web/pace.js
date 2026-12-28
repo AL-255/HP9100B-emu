@@ -9,7 +9,7 @@ const PERIOD_NS = 840
 export const CLOCK_HZ = 1e9 / PERIOD_NS
 export const PROBE_LIMIT = Math.ceil(CLOCK_HZ / FPS)
 
-export async function profileLimit(sample) {
+export async function profileLimit(sample, maximum = PROBE_LIMIT) {
   // The probe includes the worker round trip. Reserve the rest of each
   // frame for the two sheets, register tables, WebGL and timing variation.
   const budget = FRAME * .6
@@ -18,16 +18,16 @@ export async function profileLimit(sample) {
   let elapsed
   for (;;) {
     elapsed = Math.min(await sample(count),await sample(count))
-    if (elapsed >= budget/2 || count >= PROBE_LIMIT) break
-    count = Math.min(count*4,PROBE_LIMIT)
+    if (elapsed >= budget/2 || count >= maximum) break
+    count = Math.min(count*4,maximum)
   }
   // Validate the estimate across different sections of the ROM loop.
-  if (elapsed > 0) count = Math.max(1,Math.min(PROBE_LIMIT,Math.floor(count*budget/elapsed)))
+  if (elapsed > 0) count = Math.max(1,Math.min(maximum,Math.floor(count*budget/elapsed)))
   const times = []
   for (let i=0; i<7; i++) times.push(await sample(count))
   const upper = times.sort((a,b) => a-b)[5]
   if (!(upper > 0)) return 20
-  return Math.max(1, Math.min(PROBE_LIMIT, Math.floor(count*budget/upper)))
+  return Math.max(1, Math.min(maximum, Math.floor(count*budget/upper)))
 }
 
 function ceiling(limit) {

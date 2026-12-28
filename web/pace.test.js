@@ -2,9 +2,39 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createSimulator} from './simulator.js'
+import {clockDeadline} from './clock.js'
 import {
   CLOCK_HZ, DEFAULT, FRAME, PROBE_LIMIT, detent, maxPosition, frequencyAt, describeFrequency, playbackPace, profileLimit
 } from './pace.js'
+
+test('normal execution accounts for every clock without banking idle time', async () => {
+  const module = await WebAssembly.compile(await readFile(new URL('dist/simulator.wasm',import.meta.url)))
+  const send = createSimulator(module,PROBE_LIMIT,PROBE_LIMIT)
+  const baseline = createSimulator(module)
+  const first = send({type:'init'}).ticks
+  let previous = first, deadline = 0
+  for (const id of ['3','5','SIN']) {
+    let actual = send({type:'key',id}), expected = baseline({type:'key',id})
+    while (expected.running) expected = baseline({type:'resume'})
+    // Simulate rounding the timer up every slice, even for a short key.
+    for (;;) {
+      deadline = clockDeadline(deadline,Math.ceil(deadline),actual.ticks-previous)
+      previous = actual.ticks
+      assert.ok(Math.abs(deadline-(previous-first)*840/1e6)<1e-8)
+      if (!actual.running) break
+      actual = send({type:'resume'})
+    }
+    assert.deepEqual(actual,expected)
+  }
+  assert.ok(deadline>200)
+  assert.equal(clockDeadline(deadline,10000,1250000),11050)
+})
+
+test('Unlimited can use the measured chart throughput above the hardware clock', async () => {
+  const count = await profileLimit(n => n/5000,1 << 20)
+  assert.equal(count,50000)
+  assert.equal(frequencyAt(maxPosition(count),count),CLOCK_HZ)
+})
 
 test('the slider starts at 1 Hz, reaches each decade exactly and defaults to 100 µs per step', () => {
   const rates = [1,10,100,1000,10000,100000,1000000]

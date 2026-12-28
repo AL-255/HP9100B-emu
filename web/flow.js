@@ -8,6 +8,7 @@ const $ = selector => document.querySelector(selector)
 const two = number => String(number).padStart(2, '0')
 const wide = matchMedia('(min-width: 960px)')
 const frequency = $('#frequency')
+const unlimited = $('#unlimited')
 const local = $('#local-view')
 const panel = $('#stepper')
 const caption = $('#main-caption')
@@ -56,10 +57,11 @@ export function connectFlow(send, onPlayback) {
     deadline += pace.interval
     if (deadline <= now) deadline = now + pace.interval
     const level = stride.value
-    const command = {type:'step', level, count:pace.nextCount()}
+    const fast = unlimited.checked
+    const command = {type:'step', level, count:fast ? limits[level] : pace.nextCount()}
     // A main instruction can use many control clocks. Stop at the last
     // complete instruction that fits this frame's physical clock budget.
-    if (level === 'main') command.tickBudget = pace.tickBudget
+    if (!fast && level === 'main') command.tickBudget = pace.tickBudget
     send(command, true)
   }
 
@@ -158,6 +160,15 @@ export function connectFlow(send, onPlayback) {
     const limit = limits[stride.value]
     frequency.max = maxPosition(limit)
     frequency.value = Math.min(preferred,frequency.max)
+    frequency.disabled = unlimited.checked
+    updateScale(frequency)
+    if (unlimited.checked) {
+      hz = CLOCK_HZ
+      $('#frequency-value').textContent = 'Unlimited'
+      frequency.title = 'Uncheck Unlimited to set a frequency'
+      frequency.setAttribute('aria-valuetext','Unlimited')
+      return
+    }
     hz = frequencyAt(frequency.valueAsNumber,limit)
     const label = describeFrequency(hz)
     const main = stride.value === 'main'
@@ -170,9 +181,16 @@ export function connectFlow(send, onPlayback) {
       frequency.title += ' · '+limit+' steps per frame'
     }
     if (main) frequency.title += ' · Whole instructions within the control clock limit'
-    updateScale(frequency)
     frequency.setAttribute('aria-valuetext',frequency.title)
   }
+  unlimited.addEventListener('change',() => {
+    if (panel.hidden) return
+    setFrequency()
+    if (playing) {
+      resetPace()
+      showState()
+    }
+  })
   // Detents apply to pointer drags. Arrow keys retain single-tick
   // precision and Page Up / Down jump directly between marked rates.
   let dragging = false
@@ -183,7 +201,7 @@ export function connectFlow(send, onPlayback) {
   }
   $('#frequency-scale').onclick = event => {
     const mark = event.target.closest('[data-position]')
-    if (!mark) return
+    if (!mark || frequency.disabled) return
     event.preventDefault()
     selectMark(mark.dataset.position)
     frequency.focus({preventScroll:true})
@@ -229,7 +247,7 @@ export function connectFlow(send, onPlayback) {
   }
   addEventListener('keydown', event => {
     if (event.code !== 'Space' || panel.hidden || $('#help').open ||
-        (event.target !== toggle && event.target.closest('a, button, select')) ||
+        (event.target !== toggle && event.target.closest('a, button, select, input[type=checkbox]')) ||
         event.ctrlKey || event.altKey || event.metaKey) return
     event.preventDefault()
     if (!playing && !event.repeat) step.click()

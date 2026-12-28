@@ -3,6 +3,7 @@
 import {createSimulator} from './simulator.js'
 import {compile} from './wasm.js'
 import {profileLimit,PROBE_LIMIT} from './pace.js'
+import {runPanel} from './clock.js'
 
 let profilePort
 
@@ -37,7 +38,9 @@ async function deliveryTime(data) {
 async function profile(module) {
   // Run real display/keyboard cycles in a disposable machine. Only the
   // measured limits reach the live controller, never the probe's state.
-  const probe = createSimulator(module,PROBE_LIMIT)
+  // Measure beyond the original clock rate for Unlimited chart playback.
+  const maximum = 1 << 20
+  const probe = createSimulator(module,maximum)
   const limits = {}
   try {
     probe({type:'debug',enabled:true})
@@ -48,7 +51,7 @@ async function profile(module) {
         if (data.message) throw new Error(data.message)
         const elapsed = performance.now()-start
         return elapsed + await deliveryTime(data)
-      })
+      },maximum)
     }
     return limits
   } finally {
@@ -63,16 +66,14 @@ async function boot() {
     return {control:20,main:20}
   })
   const maxBatch = Math.max(limits.control,limits.main)
-  const dispatch = createSimulator(module,maxBatch)
-  self.onmessage = ({data}) => {
-    try {
-      self.postMessage(dispatch(data))
-    } catch (error) {
-      console.error(error)
-      self.postMessage({failed: true})
-    }
-  }
-  self.postMessage({...dispatch({type:'init'}),limits})
+  const dispatch = createSimulator(module,maxBatch,PROBE_LIMIT)
+  const initial = dispatch({type:'init'})
+  const submit = runPanel(dispatch,initial,state => self.postMessage(state),error => {
+    console.error(error)
+    self.postMessage({failed:true})
+  })
+  self.onmessage = ({data}) => submit(data)
+  self.postMessage({...initial,limits})
 }
 
 // Wait for the profiling channel before timing messages. With cached Wasm

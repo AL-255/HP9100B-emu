@@ -8,10 +8,10 @@ function integer(n) {
   return Number.isInteger(n) && n >= 0 && n <= 0x7fffffff ? n : -1
 }
 
-export function createSimulator(module,maxBatch=20) {
+export function createSimulator(module,maxBatch=20,runSlice=0) {
   if (integer(maxBatch) < 1) throw new RangeError('Expected a positive integer batch limit.')
   const {memory,panel_init,panel_dispatch} = new WebAssembly.Instance(module).exports
-  const input = panel_init(maxBatch)
+  const input = panel_init(maxBatch,runSlice)
   const bytes = new Uint8Array(memory.buffer)
   const words = new Uint32Array(memory.buffer)
   const halves = new Uint16Array(memory.buffer)

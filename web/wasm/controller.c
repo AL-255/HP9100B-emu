@@ -20,7 +20,7 @@ static uint8_t digits, branch, saved_branch, key;
 static enum Phase phase;
 static uint16_t main_pc;
 static unsigned stop_samples;
-static uint32_t max_batch;
+static uint32_t max_batch, run_slice;
 static char id[16], error_text[96], count_error[64];
 static const char *message;
 static bool busy;
@@ -139,7 +139,7 @@ static inline void capture_display(void) {
 static int finish(void) {
     finishing = active;
     if (!power) return 0;
-    for (unsigned i = 0; active && i < RUN_SLICE; ++i) {
+    for (unsigned i = 0; active && i < run_slice; ++i) {
         TRY(clock_one());
         if (!cpu.control) capture_display();
     }
@@ -408,8 +408,9 @@ _Static_assert(sizeof(Snapshot) == 34 * 4, "simulator.js expects 34 wasm32 words
 _Static_assert(offsetof(Path, edges) == 4 && sizeof(Edge) == 6, "unexpected path layout");
 
 __attribute__((export_name("panel_init")))
-char *panel_init(uint32_t limit) {
+char *panel_init(uint32_t limit, uint32_t slice) {
     max_batch = limit;
+    run_slice = slice ? slice : RUN_SLICE;
     const char *prefix = "Expected an integer step count from 1 to ";
     char *out = count_error;
     while (*prefix) *out++ = *prefix++;

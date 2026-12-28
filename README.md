@@ -46,6 +46,12 @@ and **END**, switch to PROGRAM and enter **1 + GO TO 0 0**. Switch to
 RUN, press **END** and then **CONT**. Press **STOP** to return to the
 keyboard with the count in Y. You can open **Flow Chart** mid-program.
 
+The CPU defaults to the HP 9100B's **1.19 MHz** clock (840 ns per control
+clock). Check **Unlimited** in the header to run as fast as your device
+allows. You can change speed without restarting a program. In Flow Chart,
+Unlimited uses the fastest measured batch for the selected ROM and overrides
+the frequency slider. Uncheck it to restore your selected rate.
+
 To explore the hardware, choose **Open lid**, then **Inside**. Drag to
 orbit the assembled chassis, or zoom in to see the boards in place. Opening
 the lid switches off power. The lid stays closed while the viewer prepares

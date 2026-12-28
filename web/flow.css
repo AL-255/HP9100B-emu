@@ -22,6 +22,9 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   accent-color:var(--ink); cursor:pointer; margin:0 8px; touch-action:pan-y;
 }
 #frequency-value { font-variant-numeric:tabular-nums; color:var(--ink) }
+#frequency:disabled { cursor:default }
+#frequency:disabled ~ #frequency-scale { opacity:.45 }
+#frequency:disabled ~ #frequency-scale > span { pointer-events:none }
 /* Each mark sits on the trajectory of the 16px thumb's centre. */
 #frequency-scale {
   grid-area:3 / 1 / 4 / -1; position:relative; margin-inline:16px; height:16px;

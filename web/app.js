@@ -4,6 +4,7 @@ const $ = selector => document.querySelector(selector)
 const status = $('#status')
 const help = $('#help')
 const notice = $('#notice')
+const unlimited = $('#unlimited')
 let timer
 
 $('#guide').onclick = () => help.showModal()
@@ -31,7 +32,7 @@ function failed(message) {
 
 function connect(model, worker, firstState) {
   let ready = false, playing = false, waitingForPoll = false
-  let lastRows, lastMode, continuation
+  let lastRows, lastMode
   const pending = []
   // Collect input in order while the firmware starts.
   function send(action, automatic = false) {
@@ -48,6 +49,7 @@ function connect(model, worker, firstState) {
     playing = active
     showStatus(playing ? 'Slow speed' : 'Paused', 'ready')
   })
+  unlimited.onchange = () => worker.postMessage({type:'speed',unlimited:unlimited.checked})
   model.addEventListener('lid', ({open}) => {
     if (open && document.body.hasAttribute('data-stepping')) send({type:'debug', enabled:false})
   })
@@ -90,22 +92,18 @@ function connect(model, worker, firstState) {
   }
 
   function update(data) {
-    cancelAnimationFrame(continuation)
     if (data.failed) return failed('Unable to run the emulator. Reload the page to try again.')
     let action
-    if (ready) action = pending.shift()
-    else {
+    if (ready) {
+      if (!data.continuation) action = pending.shift()
+    } else {
       ready = true
+      unlimited.disabled = false
       for (const action of pending) worker.postMessage(action)
       document.body.dataset.ready = ''
     }
     updateFlow(data, action)
     display(data, action)
-    // One slice at a time keeps STOP, power and the debugger responsive
-    // during long programs. Manual requests take precedence in send().
-    if (data.running && !pending.length) {
-      continuation = requestAnimationFrame(() => send({type:'resume'},true))
-    }
   }
   worker.onmessage = ({data}) => update(data)
   if (firstState) update(firstState)
