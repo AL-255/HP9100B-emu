@@ -23,8 +23,9 @@ Choose **Keyboard** for a straight-on view. Click **2 ↑ 3 +** and look for
 **5** on the middle CRT row, the Y accumulator. The computer keyboard also
 works. Enter lifts the stack, Backspace clears X and Escape clears the
 calculator. Click a switch to change modes. In fixed-point mode, drag
-the decimal wheel up for more places or down for fewer. The camera stays
-still until you release the wheel, when it snaps to the nearest digit.
+the decimal wheel up for more places or down for fewer. The CRT updates
+as you cross each digit. The camera stays still until you release the
+wheel, when it snaps to the nearest digit.
 You can also scroll, click to add one place, or Shift-click to subtract one.
 
 Sound is on by default. Some browsers wait for the first click, tap or

@@ -157,23 +157,27 @@ export class HP9100B extends THREE.Group {
     this.dispatchEvent({type:'display'})
   }
 
-  // Track unwrapped detents while dragging, so crossing 9 to 0 is one
-  // click and snapping to the previewed digit doesn't click a second time.
-  positionWheel(value, {snap = false, emit = true} = {}) {
+  // The shaft turns continuously, but the contact wafer selects the
+  // nearest digit. Count clicks before wrapping so 9 to 0 is one click.
+  positionWheel(value, {snap = false, emit = true, sound = emit} = {}) {
     const wheel = this.controls.get('digits')
     const detent = Math.round(value)
     const digit = THREE.MathUtils.euclideanModulo(detent,10)
     const count = Math.abs(detent - (wheel.detent ?? detent))
     wheel.detent = snap ? digit : detent
     wheel.part.rotation.x = -(snap ? digit : value)*digitAngle
-    if (emit && count) this.dispatchEvent({type:'detent',count})
+    if (sound && count) this.dispatchEvent({type:'detent',count})
+    if (digit !== this.settings.digits) {
+      this.settings.digits = digit
+      if (emit) this.dispatchEvent({type:'change',id:'digits',value:digit})
+    }
     return digit
   }
 
   setControl(id, value, emit = true) {
     const {part} = this.controls.get(id)
     if (part.userData.kind === 'wheel') {
-      value = this.positionWheel(value,{snap:true,emit})
+      return this.positionWheel(value,{snap:true,emit})
     } else if (part.userData.kind === 'switch') {
       value = Boolean(value)
       part.rotation.y = value ? .47 : -.47

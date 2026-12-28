@@ -51,7 +51,7 @@ Open [localhost:9100](http://127.0.0.1:9100/). Run `npm run build` to regenerate
 
 * Drag to orbit, right-drag to pan, scroll or pinch to zoom. Choose **Keyboard** for a straight-on view.
 * Press and hold any key, including **RECORD** and **ENTER** at the card reader. Click switches to toggle them.
-* Drag **DECIMAL DIGITS** up or down. The camera locks until release, and the wheel snaps to the nearest of ten positions. You can also scroll over it, click to increment or Shift-click to decrement.
+* Drag **DECIMAL DIGITS** up or down. In fixed-point mode the CRT updates at each detent. The camera locks until release, and the wheel snaps to the nearest of ten positions. You can also scroll over it, click to increment or Shift-click to decrement.
 * The computer keyboard supports digits, a–f, arithmetic operators, decimal point, Enter (↑), Backspace (clear X) and Escape (clear).
 
 ## Circuit board artwork

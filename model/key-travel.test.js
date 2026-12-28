@@ -55,22 +55,31 @@ test('GLB samples the same strike curve and preserves release timing', () => {
   }
 })
 
-test('wheel detents wrap in either direction and silent sync resets the preview', () => {
+test('wheel detents change precision during travel, wrap and snap without duplicate updates', () => {
   const {model} = fixture()
   model.settings = {digits:9}
-  const ticks = []
+  const ticks = [], changes = []
   model.addEventListener('detent',({count}) => ticks.push(count))
+  model.addEventListener('change',({id,value}) => {
+    assert.equal(id,'digits')
+    assert.equal(value,model.settings.digits)
+    changes.push(value)
+  })
   model.register(new Group(),'digits','wheel','DECIMAL DIGITS')
   model.press('digits')
   assert.equal(model.settings.digits,0)
   assert.equal(model.positionWheel(-.6),9)
   assert.equal(model.positionWheel(-.7),9)
-  assert.equal(model.settings.digits,0)
-  model.setControl('digits',-.7)
   assert.equal(model.settings.digits,9)
+  assert.deepEqual(changes,[0,9])
+  model.setControl('digits',-.7)
+  assert.deepEqual(changes,[0,9])
   assert.deepEqual(ticks,[1,1])
   assert.equal(model.positionWheel(12.2),2)
+  model.positionWheel(9,{snap:true,sound:false}) // Cancel the drag.
+  assert.deepEqual(changes,[0,9,2,9])
   model.setControl('digits',4,false)
   model.press('digits')
+  assert.deepEqual(changes,[0,9,2,9,5])
   assert.deepEqual(ticks,[1,1,3,1])
 })

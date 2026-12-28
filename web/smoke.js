@@ -161,8 +161,8 @@ try {
   await page.locator('[data-view=keyboard]').click()
   assert.equal(await page.locator('[data-view=keyboard]').getAttribute('aria-pressed'), 'true')
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-  // Project one digit's arc at the crown. A captured drag should rotate the
-  // wheel continuously, leaving the running calculator unchanged until release.
+  // Project one digit's arc at the crown. The CRT follows the nearest
+  // detent even while the shaft is between digits and the pointer is down.
   const [wx,wy] = await controlPoint('digits')
   const [nx,ny] = await controlPoint('digits',22*Math.PI/5)
   const pitch = Math.max(1,12/Math.hypot(nx-wx,ny-wy))
@@ -176,11 +176,18 @@ try {
   for (const [from,delta,to,cancel] of [[3,.35,3],[3,1.7,5],[5,-1.7,5,true],[5,-1.7,3]]) {
     await page.mouse.move(wx,wy)
     await page.mouse.down()
+    if (delta > 1) {
+      await page.mouse.move(wx+(nx-wx)*pitch,wy+(ny-wy)*pitch)
+      await idle()
+      assert.deepEqual(await rows(),['+0.0000','+5.0000','+3.0000'])
+    }
     await page.mouse.move(wx+(nx-wx)*pitch*delta,wy+(ny-wy)*pitch*delta)
+    await idle()
     const drag = await wheel()
     assert.ok(Math.abs(drag.rotation-from-delta) < .1, JSON.stringify(drag))
-    assert.equal(drag.digits,from)
-    assert.equal(drag.y,'+5.'+'0'.repeat(from))
+    const selected = Math.round(from+delta)
+    assert.equal(drag.digits,selected)
+    assert.deepEqual(await rows(),[0,5,3].map(n => '+'+n+'.'+'0'.repeat(selected)))
     assert.deepEqual(drag.view,view)
     expectedHits += Math.abs(Math.round(delta))
     assert.equal(drag.hits,expectedHits,'One click per detent during drag')

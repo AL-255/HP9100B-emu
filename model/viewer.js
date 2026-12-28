@@ -122,7 +122,20 @@ connectAudio(model,document.querySelector('#mute'))
 scene.add(model)
 addEventListener('memorypressure',() => model.releaseCachedInterior())
 canvas.addEventListener('webglcontextlost',() => model.releaseCachedInterior())
-if (!document.querySelector('#registers')) model.setDisplay('6.666666666 -01','1.732050807  00','3.141592653  00')
+if (!document.querySelector('#registers')) {
+  // Only the standalone model uses sample readings. The museum gets
+  // all three formatted rows from the firmware worker.
+  function showSamples() {
+    const {mode,format,digits} = model.settings
+    if (mode && format) {
+      model.setDisplay(...[2/3,Math.sqrt(3),Math.PI].map(n => n.toFixed(digits)+(digits ? '' : '.')))
+    } else model.setDisplay('6.666666666 -01','1.732050807  00','3.141592653  00')
+  }
+  model.addEventListener('change',({id}) => {
+    if (id === 'digits' || id === 'format' || id === 'mode') showSamples()
+  })
+  showSamples()
+}
 
 const lidEye = new THREE.Vector3()
 const ribs = model.getObjectByName('Visor ribs')
@@ -430,7 +443,6 @@ function turnWheel(e) {
   if (!drag.moved && Math.hypot(dx,dy) < 3) return
   drag.moved = true
   drag.value = drag.start + dx*drag.axis.x + dy*drag.axis.y
-  // Preview continuous travel. The firmware sees only the final detent.
   const digit = model.positionWheel(drag.value)
   showTip(e,'DECIMAL DIGITS · '+digit)
   invalidate()
@@ -442,11 +454,9 @@ function endWheel(e) {
   drag = null
   orbit.enabled = true
   hideTip()
-  if (commit) model.setControl('digits',moved ? value : start+click)
-  else {
-    model.positionWheel(model.settings.digits,{emit:false})
-    invalidate()
-  }
+  if (commit && !moved) model.setControl('digits',start+click)
+  else model.positionWheel(commit ? value : start,{snap:true,sound:false})
+  invalidate()
 }
 orbit.addEventListener('change',hideTip)
 canvas.addEventListener('pointermove', e => {
