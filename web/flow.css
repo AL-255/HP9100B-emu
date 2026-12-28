@@ -22,6 +22,11 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   accent-color:var(--ink); cursor:pointer; margin:0 8px; touch-action:pan-y;
 }
 #frequency-value { font-variant-numeric:tabular-nums; color:var(--ink) }
+.clock-option {
+  grid-column:1 / -1; justify-self:center; display:flex; align-items:center;
+  gap:6px; min-height:24px; cursor:pointer;
+}
+#unlimited { margin:0; width:14px; height:14px; accent-color:var(--ink); cursor:pointer }
 #frequency:disabled { cursor:default }
 #frequency:disabled ~ #frequency-scale { opacity:.45 }
 #frequency:disabled ~ #frequency-scale > span { pointer-events:none }
@@ -41,7 +46,7 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   #frequency-scale .unit { display:none }
 }
 @container (width < 244px) {
-  .pace > span:first-child,#frequency-value { font-size:10px; white-space:normal; line-height:1.2 }
+  .pace > label:first-child,#frequency-value { font-size:10px; white-space:normal; line-height:1.2 }
 }
 #stepper button { font-size:13px; padding:0 13px; white-space:nowrap }
 #stepper b { font:600 14px monospace; letter-spacing:.04em }

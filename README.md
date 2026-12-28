@@ -46,11 +46,12 @@ and **END**, switch to PROGRAM and enter **1 + GO TO 0 0**. Switch to
 RUN, press **END** and then **CONT**. Press **STOP** to return to the
 keyboard with the count in Y. You can open **Flow Chart** mid-program.
 
-The CPU defaults to the HP 9100B's **1.19 MHz** clock (840 ns per control
-clock). Check **Unlimited** in the header to run as fast as your device
-allows. You can change speed without restarting a program. In Flow Chart,
-Unlimited uses the fastest measured batch for the selected ROM and overrides
-the frequency slider. Uncheck it to restore your selected rate.
+The CPU starts at the HP 9100B's **1.19 MHz** clock (840 ns per control
+clock) or your device's measured limit if slower. Open **Flow Chart** to
+change the frequency, even during a program. The setting stays in effect
+when you close the panel. Check **Unlimited clock frequency** below the
+slider to run as fast as your device allows. Uncheck it to restore the
+selected rate.
 
 To explore the hardware, choose **Open lid**, then **Inside**. Drag to
 orbit the assembled chassis, or zoom in to see the boards in place. Opening
@@ -70,8 +71,7 @@ used by the emulator.
 
 ## Follow the flowchart
 
-**Flow Chart** starts continuous playback at 10 kHz, one control clock every
-100 µs. On slower devices it starts at the measured maximum.
+**Flow Chart** starts continuous playback at the current CPU frequency.
 Choose **Pause**, then click **7**. The machine runs its normal
 released-key display pass, latches the key, and pauses at the keyboard poll
 on sheet 3. Press **Step** or Space twice. With **Control clock** selected
@@ -87,9 +87,10 @@ Choose **Local view** for a close-up. Scroll over a drawing or use its
 * **Slow speed** resumes continuous playback. **Equivalent Clock Frequency**
   ranges from 1 Hz to the lower of your browser's measured limit and the
   [HP 9100B's nominal 1.19 MHz clock](docs/schematics.md#two-address-registers).
-  Main ROM counts whole instructions per second, subject to the same limit
-  on underlying control clocks. Above 60 Hz the viewer combines steps and
-  draws the route once per frame.
+  It counts control clocks per second on both ROM views. Above 60 Hz the
+  viewer combines steps and draws the route once per frame.
+  A single keypress takes thousands of clocks, so at very low rates
+  reopen the panel to increase the speed or choose **Finish key**.
 * The slider snaps to powers of ten. Tap a tick label to select that rate,
   use Page Up or Page Down to jump between ticks, or use the arrow keys
   for fine adjustments. Choose a low rate to watch the ball follow each arrow.

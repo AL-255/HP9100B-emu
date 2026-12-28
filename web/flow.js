@@ -15,7 +15,7 @@ const caption = $('#main-caption')
 const loadData = name => fetch('./charts/'+name+'.json').then(result => result.json())
 let index
 
-export function connectFlow(send, onPlayback) {
+export function connectFlow(send, onPlayback, setClock) {
   const toggle = $('#debug')
   const step = $('#next')
   const slow = $('#slow')
@@ -56,13 +56,10 @@ export function connectFlow(send, onPlayback) {
     // example while loading another sheet) never causes a burst of ticks.
     deadline += pace.interval
     if (deadline <= now) deadline = now + pace.interval
-    const level = stride.value
-    const fast = unlimited.checked
-    const command = {type:'step', level, count:fast ? limits[level] : pace.nextCount()}
-    // A main instruction can use many control clocks. Stop at the last
-    // complete instruction that fits this frame's physical clock budget.
-    if (!fast && level === 'main') command.tickBudget = pace.tickBudget
-    send(command, true)
+    // A Main instruction takes a variable number of control clocks. The
+    // global frequency counts the same ticks whichever sheet is selected.
+    const level = unlimited.checked ? stride.value : 'control'
+    send({type:'step',level,count:unlimited.checked ? limits[level] : pace.nextCount()},true)
   }
 
   function playback(enabled) {
@@ -152,15 +149,15 @@ export function connectFlow(send, onPlayback) {
   }
   stride.onchange = () => {
     stride.blur()
-    setFrequency()
-    if (playing) resetPace()
     showState()
   }
   function setFrequency() {
-    const limit = limits[stride.value]
+    const limit = limits.control
     frequency.max = maxPosition(limit)
     frequency.value = Math.min(preferred,frequency.max)
     frequency.disabled = unlimited.checked
+    hz = frequencyAt(frequency.valueAsNumber,limit)
+    setClock(hz,unlimited.checked)
     updateScale(frequency)
     if (unlimited.checked) {
       hz = CLOCK_HZ
@@ -169,28 +166,24 @@ export function connectFlow(send, onPlayback) {
       frequency.setAttribute('aria-valuetext','Unlimited')
       return
     }
-    hz = frequencyAt(frequency.valueAsNumber,limit)
     const label = describeFrequency(hz)
-    const main = stride.value === 'main'
-    const unit = main ? 'Main ROM instruction' : 'control clock'
     $('#frequency-value').textContent = label
-    frequency.title = label+' · '+Number(hz.toFixed(2))+' '+unit+(hz === 1 ? '' : 's')+' per second'
+    frequency.title = label+' · '+Number(hz.toFixed(2))+' control clock'+(hz === 1 ? '' : 's')+' per second'
     if (hz === CLOCK_HZ) {
       frequency.title = label+' · HP 9100B clock limit · 840 ns per control clock'
     } else if (frequency.value === frequency.max) {
       frequency.title += ' · '+limit+' steps per frame'
     }
-    if (main) frequency.title += ' · Whole instructions within the control clock limit'
     frequency.setAttribute('aria-valuetext',frequency.title)
   }
-  unlimited.addEventListener('change',() => {
-    if (panel.hidden) return
+  function changeClock() {
     setFrequency()
     if (playing) {
       resetPace()
       showState()
     }
-  })
+  }
+  unlimited.onchange = changeClock
   // Detents apply to pointer drags. Arrow keys retain single-tick
   // precision and Page Up / Down jump directly between marked rates.
   let dragging = false
@@ -218,14 +211,8 @@ export function connectFlow(send, onPlayback) {
   }
   frequency.oninput = () => {
     if (dragging) frequency.value = detent(frequency.valueAsNumber,Number(frequency.max),frequency.clientWidth)
-    // Preserve the chosen frequency across ROM changes, or follow the
-    // calibrated maximum of each ROM when pinned to the right edge.
-    preferred = frequency.value === frequency.max ? Infinity : frequency.valueAsNumber
-    setFrequency()
-    if (playing) {
-      resetPace()
-      showState()
-    }
+    preferred = frequency.valueAsNumber
+    changeClock()
   }
   wide.addEventListener('change', () => {
     if (!panel.hidden) showState()
@@ -254,7 +241,11 @@ export function connectFlow(send, onPlayback) {
   })
 
   return (data,command) => {
-    if (data.limits) limits = data.limits
+    if (data.limits) {
+      limits = data.limits
+      unlimited.disabled = false
+      setFrequency()
+    }
     const powerRestored = data.settings.power && !snapshot?.settings.power
     snapshot = data
     const enabled = Boolean(data.flow)
@@ -270,8 +261,6 @@ export function connectFlow(send, onPlayback) {
       toggle.setAttribute('aria-pressed', enabled)
       if (enabled) {
         stride.value = 'control'
-        preferred = DEFAULT
-        setFrequency()
         playback(data.settings.power)
       }
       window.dispatchEvent(new Event('resize'))

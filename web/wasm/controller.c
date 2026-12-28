@@ -8,8 +8,9 @@
 #define TRAIL_LIMIT 20
 #define TRY(expr) do { int status = (expr); if (status) return status; } while (0)
 
-enum Phase { IDLE, SAMPLE, PROGRAM_FIRST, PROGRAM_SECOND, RETURN };
+enum Phase { IDLE, SYNC, RELEASED, SAMPLE, PROGRAM_FIRST, PROGRAM_SECOND, RETURN };
 static const uint16_t target[] = {
+    [SYNC] = POLL, [RELEASED] = POLL,
     [SAMPLE] = ADDR(00, 03), [PROGRAM_FIRST] = ADDR(026, 03),
     [PROGRAM_SECOND] = ADDR(026, 03), [RETURN] = POLL
 };
@@ -20,7 +21,7 @@ static uint8_t digits, branch, saved_branch, key;
 static enum Phase phase;
 static uint16_t main_pc;
 static unsigned stop_samples;
-static uint32_t max_batch, run_slice;
+static uint32_t max_batch, run_slice, default_slice;
 static char id[16], error_text[96], count_error[64];
 static const char *message;
 static bool busy;
@@ -65,7 +66,12 @@ static void request_stop(void) {
 }
 
 static void advance_key(void) {
-    if (phase == SAMPLE && !cpu.yrun) {
+    if (phase == SYNC) {
+        phase = RELEASED;
+    } else if (phase == RELEASED) {
+        keyboard(key, true);
+        phase = SAMPLE;
+    } else if (phase == SAMPLE && !cpu.yrun) {
         phase = PROGRAM_FIRST;
     } else if (phase == PROGRAM_FIRST) {
         phase = PROGRAM_SECOND;
@@ -85,10 +91,16 @@ static int finish(void);
 
 static int press(uint8_t code) {
     save();
+    key = code;
+    // At low rates even the released-key scan spans many frames. Keep
+    // it interruptible so the user can inspect it or change the clock.
+    if (!stepping && run_slice < default_slice) {
+        phase = cpu.control || cpu.pc != POLL ? SYNC : RELEASED;
+        return finish();
+    }
     // Synchronize the idle display, then allow one released-key pass.
     while (cpu.control || cpu.pc != POLL) TRY(machine_tick(&cpu));
     do { TRY(machine_tick(&cpu)); } while (cpu.control || cpu.pc != POLL);
-    key = code;
     keyboard(code, true);
     phase = SAMPLE;
     main_pc = cpu.pc;
@@ -410,7 +422,7 @@ _Static_assert(offsetof(Path, edges) == 4 && sizeof(Edge) == 6, "unexpected path
 __attribute__((export_name("panel_init")))
 char *panel_init(uint32_t limit, uint32_t slice) {
     max_batch = limit;
-    run_slice = slice ? slice : RUN_SLICE;
+    default_slice = run_slice = slice ? slice : RUN_SLICE;
     const char *prefix = "Expected an integer step count from 1 to ";
     char *out = count_error;
     while (*prefix) *out++ = *prefix++;
@@ -432,6 +444,11 @@ const Snapshot *panel_dispatch(enum Action action, int value, bool boolean, uint
     clear_paths();
     busy = false;
     message = "";
+    // A zero-length timed slice accepts the input while waiting for the
+    // next clock. Untimed callers retain the original slice size.
+    run_slice = default_slice;
+    if ((action == KEY || action == CHANGE || action == DEBUG || action == RESUME)
+        && tick_budget < default_slice) run_slice = tick_budget;
     int status = handle(action, value, boolean, tick_budget);
     if (status) {
         machine_message(&cpu, status, error_text);

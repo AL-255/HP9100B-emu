@@ -25,28 +25,29 @@ export function createSimulator(module,maxBatch=20,runSlice=0) {
 
   // Action numbers are enum Action. Preserve boolean vs integer values.
   function send(request) {
+    const slice = request?.runSlice ?? -1 // UINT32_MAX selects the normal slice
     switch (request?.type) {
       case 'init': return panel_dispatch(0)
       case 'reset': return panel_dispatch(1)
       case 'change':
         if (typeof request.id !== 'string' || !('value' in request)) break
         writeId(request.id)
-        if (typeof request.value === 'boolean') return panel_dispatch(2,+request.value,1)
-        return panel_dispatch(2,integer(request.value))
+        if (typeof request.value === 'boolean') return panel_dispatch(2,+request.value,1,slice)
+        return panel_dispatch(2,integer(request.value),0,slice)
       case 'key':
         if (typeof request.id !== 'string') break
         writeId(request.id)
-        return panel_dispatch(3)
+        return panel_dispatch(3,0,0,slice)
       case 'debug':
         if (typeof request.enabled !== 'boolean') break
-        return panel_dispatch(4,+request.enabled)
+        return panel_dispatch(4,+request.enabled,0,slice)
       case 'step':
         if (request.level !== 'main' && request.level !== 'control') break
         return panel_dispatch(request.level === 'main' ? 5 : 6,
                               'count' in request ? integer(request.count) : 1, 0,
                               request.level === 'main' ? Math.max(0,integer(request.tickBudget)) : 0)
       case 'finish': return panel_dispatch(7)
-      case 'resume': return panel_dispatch(8)
+      case 'resume': return panel_dispatch(8,0,0,slice)
     }
     return panel_dispatch(-1)
   }

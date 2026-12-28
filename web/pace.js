@@ -2,12 +2,12 @@ const FPS = 60
 export const FRAME = 1000/FPS
 // Integer positions put every power of ten on an exact slider tick.
 export const DECADE = 100
-export const DEFAULT = 4 * DECADE // 10 kHz, or 100 µs per step
 // HP control logic drawing D-09100-66551, p. 6 of the factory schematics.
 // A ROM clock is 560 ns + 280 ns, or three crystal periods.
 const PERIOD_NS = 840
 export const CLOCK_HZ = 1e9 / PERIOD_NS
 export const PROBE_LIMIT = Math.ceil(CLOCK_HZ / FPS)
+export const DEFAULT = maxPosition(PROBE_LIMIT)
 
 export async function profileLimit(sample, maximum = PROBE_LIMIT) {
   // The probe includes the worker round trip. Reserve the rest of each

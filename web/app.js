@@ -4,7 +4,6 @@ const $ = selector => document.querySelector(selector)
 const status = $('#status')
 const help = $('#help')
 const notice = $('#notice')
-const unlimited = $('#unlimited')
 let timer
 
 $('#guide').onclick = () => help.showModal()
@@ -48,8 +47,7 @@ function connect(model, worker, firstState) {
   const updateFlow = connectFlow(send, active => {
     playing = active
     showStatus(playing ? 'Slow speed' : 'Paused', 'ready')
-  })
-  unlimited.onchange = () => worker.postMessage({type:'speed',unlimited:unlimited.checked})
+  }, (hz,unlimited) => worker.postMessage({type:'speed',hz,unlimited}))
   model.addEventListener('lid', ({open}) => {
     if (open && document.body.hasAttribute('data-stepping')) send({type:'debug', enabled:false})
   })
@@ -98,7 +96,6 @@ function connect(model, worker, firstState) {
       if (!data.continuation) action = pending.shift()
     } else {
       ready = true
-      unlimited.disabled = false
       for (const action of pending) worker.postMessage(action)
       document.body.dataset.ready = ''
     }

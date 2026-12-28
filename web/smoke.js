@@ -238,8 +238,8 @@ try {
   const slow = page.locator('#slow')
   const frequency = page.getByRole('slider', {name:'Equivalent Clock Frequency'})
   const readout = page.locator('#frequency-value')
-  const unlimited = page.getByRole('checkbox', {name:'Unlimited'})
-  assert.equal(await unlimited.isChecked(),false)
+  const unlimited = page.locator('.pace').getByRole('checkbox', {name:'Unlimited clock frequency',exact:true})
+  assert.ok(await page.locator('#unlimited').isHidden())
   const clocks = () => page.locator('#status').evaluate(el => Number(el.title.replace(/\D/g, '')))
   const openFlow = async () => {
     const before = await clocks()
@@ -247,9 +247,10 @@ try {
     await page.waitForFunction(start => Number(document.querySelector('#status').title.replace(/\D/g,'')) >= start+5, before)
     assert.equal(await stride.inputValue(), 'control')
     const max = Number(await frequency.getAttribute('max'))
-    assert.equal(Number(await frequency.inputValue()), Math.min(400,max))
-    if (max > 400) assert.equal(await readout.textContent(), '10 kHz')
-    assert.match(await frequency.getAttribute('aria-valuetext'), /control clocks per second/)
+    assert.equal(await unlimited.isChecked(),false)
+    assert.equal(Number(await frequency.inputValue()),max)
+    if (max === 608) assert.equal(await readout.textContent(),'1.19 MHz')
+    assert.match(await frequency.getAttribute('aria-valuetext'), /control clocks per second|840 ns/)
     assert.equal(await slow.getAttribute('aria-pressed'), 'true')
     await slow.click()
     await idle()
@@ -319,7 +320,7 @@ try {
     await page.mouse.click(tick.x+tick.width/2-2,track.y+track.height/2)
     assert.equal(await frequency.inputValue(),'300')
   }
-  // The profiler sets the fastest batch size independently for each ROM.
+  // The global rate is in control clocks even when stepping Main.
   // Even when a batch returns to the same address the inspector must refresh.
   await frequency.press('End')
   const limit = async unit => {
@@ -339,7 +340,7 @@ try {
   const controlLimit = await limit('control clocks')
   assert.ok(controlLimit > 0)
   await stride.selectOption('main')
-  assert.ok(await limit('Main ROM instructions') > 0)
+  assert.equal(await limit('control clocks'),controlLimit)
   await stride.selectOption('control')
   assert.equal(await limit('control clocks'), controlLimit)
   await page.emulateMedia({reducedMotion:'no-preference'})
@@ -532,7 +533,7 @@ try {
   await clickControl('power')
   await stillPlaying()
   await slow.click()
-  await frequency.press('Home')
+  await frequency.press('End')
   await local.click()
   await page.locator('#debug').click()
   await page.locator('#stepper').waitFor({state:'hidden'})
@@ -701,14 +702,36 @@ try {
   await runProgram(['1','+','GOTO','0','0'])
   await page.waitForFunction(t => Number(document.querySelector('#status').title.replace(/\D/g,'')) > t, beforeLoop + 600000)
   assert.equal(await page.locator('#status').textContent(),'Running')
+  // A low global rate must continue outside the panel, including after
+  // changing ROMs. Reopening must work even while waiting for a tick.
+  const toggleChart = async open => {
+    await page.locator('#debug').tap()
+    await page.locator('#stepper').waitFor({state:open ? 'visible' : 'hidden'})
+  }
+  await toggleChart(true)
+  await frequency.fill('100')
+  await toggleChart(false)
+  const startSlow = performance.now(), beforeSlow = await clocks()
+  await page.waitForFunction(t => Number(document.querySelector('#status').title.replace(/\D/g,'')) > t,beforeSlow)
+  await page.waitForTimeout(420)
+  assert.ok((await clocks()) - beforeSlow <= (performance.now()-startSlow)/100+2)
+  await toggleChart(true)
+  assert.equal(await readout.textContent(),'10 Hz')
   await unlimited.check()
+  await toggleChart(false)
   await page.waitForFunction(t => Number(document.querySelector('#status').title.replace(/\D/g,'')) > t, await clocks())
   assert.equal(await page.locator('#status').textContent(),'Running')
   await clickControl('STOP')
   await idle()
-  await unlimited.uncheck()
   assert.ok(await clocks() > beforeLoop + 600000)
   assert.ok(await page.locator('#notice').isHidden())
+  await toggleChart(true)
+  assert.ok(await unlimited.isChecked())
+  await unlimited.uncheck()
+  assert.equal(await readout.textContent(),'10 Hz')
+  await frequency.press('End')
+  await toggleChart(false)
+  await idle()
   // Inspect the actual CRT texture, advancing simulated time in one frame
   // so the checks do not depend on the runner's WebGL frame rate.
   await page.emulateMedia({reducedMotion:'no-preference'})

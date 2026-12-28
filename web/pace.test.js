@@ -36,14 +36,39 @@ test('Unlimited can use the measured chart throughput above the hardware clock',
   assert.equal(frequencyAt(maxPosition(count),count),CLOCK_HZ)
 })
 
-test('the slider starts at 1 Hz, reaches each decade exactly and defaults to 100 µs per step', () => {
+test('a timed key scan can be inspected, paused and resumed without skipping clocks', async () => {
+  const module = await WebAssembly.compile(await readFile(new URL('dist/simulator.wasm',import.meta.url)))
+  const send = createSimulator(module,PROBE_LIMIT,PROBE_LIMIT)
+  const initial = send({type:'init'})
+  const first = send({type:'key',id:'7',runSlice:0})
+  assert.equal(first.ticks,initial.ticks)
+  assert.equal(first.running,true)
+  const tick = send({type:'resume',runSlice:1})
+  assert.equal(tick.ticks,first.ticks+1)
+  assert.equal(clockDeadline(0,0,tick.ticks-first.ticks,1),1000)
+  const paused = send({type:'debug',enabled:true})
+  assert.equal(paused.flow.key,'7')
+  assert.equal(paused.ticks,tick.ticks)
+  let current = send({type:'debug',enabled:false,runSlice:0})
+  assert.equal(current.ticks,paused.ticks)
+  while (current.running) {
+    const previous = current
+    current = send({type:'resume',runSlice:167})
+    assert.ok(current.ticks > previous.ticks && current.ticks-previous.ticks<=167)
+  }
+  assert.deepEqual(current,createSimulator(module)({type:'key',id:'7'}))
+  assert.equal(clockDeadline(0,0,current.ticks-first.ticks,10000),(current.ticks-first.ticks)/10)
+})
+
+test('the slider starts at 1 Hz, reaches each decade exactly and defaults to the hardware clock', () => {
   const rates = [1,10,100,1000,10000,100000,1000000]
   const labels = ['1 Hz','10 Hz','100 Hz','1 kHz','10 kHz','100 kHz','1 MHz']
   for (const [i,hz] of rates.entries()) {
     assert.equal(frequencyAt(i*100,PROBE_LIMIT),hz)
     assert.equal(describeFrequency(hz),labels[i])
   }
-  assert.equal(frequencyAt(DEFAULT,167),10000)
+  assert.equal(frequencyAt(DEFAULT,PROBE_LIMIT),CLOCK_HZ)
+  assert.equal(frequencyAt(DEFAULT,167),10020)
   assert.equal(frequencyAt(DEFAULT,166),9960)
   assert.equal(frequencyAt(DEFAULT,20),1200)
   assert.equal(describeFrequency(1200),'1.2 kHz')
@@ -94,7 +119,7 @@ test('a single late reply does not determine the limit and a stalled timer falls
 test('fractional steps carry over, resetting on a change of speed', () => {
   const pace = playbackPace(90)
   assert.deepEqual(Array.from({length:5},() => pace.nextCount()),[1,2,1,2,1])
-  const initial = playbackPace(frequencyAt(DEFAULT,200))
+  const initial = playbackPace(10000)
   assert.deepEqual(Array.from({length:6},() => initial.nextCount()),[166,167,167,166,167,167])
 })
 

@@ -14,9 +14,6 @@
 <body data-interface="model">
 <header>
   <div class="brand"><h1>HP9100B</h1><small>Firmware emulator</small></div>
-  <label class="clock-option" title="Remove the 1.19 MHz limit and run as fast as possible">
-    <input type="checkbox" id="unlimited" autocomplete="off" disabled>Unlimited
-  </label>
   <div class="tools">
     <span role="status" id="status">Starting…</span>
     <button id="debug" aria-controls="stepper" aria-pressed="false" disabled>
@@ -120,11 +117,15 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></svg>
         Local view
       </button>
-      <label class="pace"><span>Equivalent Clock Frequency</span>
-        <input id="frequency" type="range" min="0" max="400" step="1" value="400" aria-label="Equivalent Clock Frequency" aria-valuetext="10 kHz">
-        <span id="frequency-value" aria-hidden="true">10 kHz</span>
+      <div class="pace">
+        <label for="frequency">Equivalent Clock Frequency</label>
+        <input id="frequency" type="range" min="0" max="608" step="1" value="608" aria-valuetext="1.19 MHz">
+        <span id="frequency-value" aria-hidden="true">1.19 MHz</span>
         <span id="frequency-scale" aria-hidden="true"></span>
-      </label>
+        <label class="clock-option" title="Run as fast as your device allows, even with Flow Chart closed">
+          <input type="checkbox" id="unlimited" autocomplete="off" disabled>Unlimited clock frequency
+        </label>
+      </div>
     </div>
     <div class="step-buttons">
       <select id="stride" aria-label="Step size">
@@ -181,11 +182,11 @@
   <p>Sound is on by default. If the browser waits for input, click, tap or press a key to start audio. Use the speaker to mute or restore sound.</p>
   <p>Choose Keyboard for a straight-on view. Drag to rotate, scroll or pinch to zoom, and tap a key to operate it. Click switches to change settings. Opening the lid turns off power. Choose Inside to view the assembled circuitry. Close the lid and switch power on again to resume.</p>
   <p>Drag the decimal wheel up or down to set precision. The camera stays still and the wheel snaps to the nearest digit when you let go. You can also scroll, click to increase or Shift-click to decrease.</p>
-  <p>The CPU runs at the original 1.19 MHz by default. Check <strong>Unlimited</strong> to run as fast as your device allows. This also overrides the Flow Chart slider until you uncheck it. You can change speed while a program runs.</p>
+  <p>Open <strong>Flow Chart</strong> to set the CPU clock. The calculator keeps the same speed when you close the panel. It starts at the original 1.19 MHz or your device’s measured limit if slower. Check <strong>Unlimited clock frequency</strong> to run as fast as possible. Uncheck it to restore the slider setting.</p>
   <p>Programs run without a total clock limit. Press <strong>STOP</strong> to interrupt a program started with <strong>CONT</strong>. Open Flow Chart at any time to follow the running program.</p>
-  <p><strong>Flow Chart</strong> starts at 10 kHz (100 µs per control clock) or the fastest rate your device supports if slower. Calculator keys leave playback running. Choose <strong>Pause</strong> to stop, <strong>Step</strong> or Space to advance once while paused, or <strong>Slow speed</strong> to resume. <strong>Finish key</strong> runs to the next keyboard poll.</p>
+  <p>Calculator keys leave playback running. Choose <strong>Pause</strong> to stop, <strong>Step</strong> or Space to advance once while paused, or <strong>Slow speed</strong> to resume. Each manual step advances one control clock or a whole Main ROM instruction. <strong>Finish key</strong> runs to the next keyboard poll.</p>
   <p>Drag the <strong>Equivalent Clock Frequency</strong> slider to change the rate. It snaps to powers of ten. Tap a label or use Page Up and Page Down to jump between ticks. Use the arrow keys for finer adjustments.</p>
-  <p>The range runs from 1 Hz up to the lower of your browser’s measured limit and the HP 9100B’s 1.19 MHz clock. Main ROM counts whole instructions per second within that clock limit. Above 60 Hz, playback combines steps into one update per frame.</p>
+  <p>The slider measures control clocks per second, starting at 1 Hz. Above 60 Hz, playback combines steps into one update per frame.</p>
   <p>Follow the ball along the printed arrows. Choose <strong>Local view</strong> for a close-up and scroll over a drawing or use its − and + buttons to zoom. The sheet number opens the original-size drawing.</p>
   <p>The register strip shows octal values at each clock. The register bits and raw core memory open below the sheets. Choose <strong>Registers</strong> to hide or reopen them.</p>
   <p>A green <strong>Key Polling</strong> light means you can press a key. Wait for it to light again before entering the next key, or choose <strong>Finish key</strong>.</p>
