@@ -200,6 +200,119 @@ static void clear_paths(void) {
     paths = NO_PATH;
 }
 
+/* Persistent state, version 1. Each field list fixes the order and maximum
+ * value of the bytes on disk. Never read untrusted bytes as C bools, or
+ * persist the native padding, pointers or transient events in a Snapshot. */
+#define SAVE_FORMAT 0x01425048u /* "HPB" and version, little endian */
+#define MACHINE_BYTES(X) \
+    X(control,63) X(b,63) X(c,31) X(w,63) X(f,31) X(e,15) \
+    X(key,63) X(wheel,9) X(branch,3) X(error,1) \
+    X(yrun,1) X(yrad,1) X(yfxd,1) X(ykdn,1) X(ycha,1) X(ycod,1) \
+    X(ygnps,1) X(yskic,1) X(ycps,1) X(ndsp,1) X(ndgo,1) X(npse,1) \
+    X(ysst,1) X(yssr,1) X(ysss,1) X(lnrun,1) X(override_yskd,1) X(yskd,1)
+#define PANEL_BYTES(X) \
+    X(active,1) X(stepping,1) X(finishing,1) X(angle,1) X(fixed,1) \
+    X(power,1) X(run,1) X(digits,9) X(branch,3) X(saved_branch,3) \
+    X(key,63) X(phase,RETURN) X(stop_samples,2)
+
+#define BYTE_FIELD(name, max) uint8_t name;
+typedef struct {
+    uint64_t ticks;
+    uint16_t pc, word;
+    MACHINE_BYTES(BYTE_FIELD)
+    uint8_t core[640];
+} SavedMachine;
+
+static struct {
+    uint32_t checksum, format;
+    SavedMachine cpu, checkpoint;
+    uint8_t display[4][16];
+    uint16_t main_pc;
+    PANEL_BYTES(BYTE_FIELD)
+    uint8_t reserved;
+} state;
+#undef BYTE_FIELD
+_Static_assert(sizeof(state) == 1448, "unexpected saved state layout");
+
+static uint32_t state_checksum(void) {
+    const uint8_t *bytes = (const uint8_t *)&state;
+    uint32_t hash = 2166136261u;
+    for (unsigned i = sizeof(state.checksum); i < sizeof(state); ++i)
+        hash = (hash ^ bytes[i]) * 16777619u;
+    return hash;
+}
+
+static void save_machine(SavedMachine *s, const Machine *m) {
+    s->ticks = m->ticks;
+    s->pc = m->pc;
+    s->word = m->word;
+#define WRITE_BYTE(name, max) s->name = m->name;
+    MACHINE_BYTES(WRITE_BYTE)
+#undef WRITE_BYTE
+    __builtin_memcpy(s->core, m->core, sizeof(s->core));
+}
+
+__attribute__((export_name("panel_save_size")))
+uint32_t panel_save_size(void) { return sizeof(state); }
+
+__attribute__((export_name("panel_save")))
+uint8_t *panel_save(void) {
+    state.format = SAVE_FORMAT;
+    save_machine(&state.cpu, &cpu);
+    save_machine(&state.checkpoint, &checkpoint);
+    __builtin_memcpy(state.display, display, sizeof(display));
+    state.main_pc = main_pc;
+#define WRITE_BYTE(name, max) state.name = name;
+    PANEL_BYTES(WRITE_BYTE)
+#undef WRITE_BYTE
+    state.reserved = 0;
+    state.checksum = state_checksum();
+    return (uint8_t *)&state;
+}
+
+static bool read_machine(Machine *m, const SavedMachine *s) {
+    if (s->pc >= 512 || s->word >= 512) return false;
+    m->ticks = s->ticks;
+    m->pc = s->pc;
+    m->word = s->word;
+#define READ_BYTE(name, max) if (s->name > max) return false; m->name = s->name;
+    MACHINE_BYTES(READ_BYTE)
+#undef READ_BYTE
+    if (!control_lines[m->control]) return false;
+    for (unsigned i = 0; i < sizeof(s->core); ++i)
+        if (s->core[i] >= 64) return false;
+    __builtin_memcpy(m->core, s->core, sizeof(m->core));
+    return true;
+}
+
+__attribute__((export_name("panel_restore")))
+bool panel_restore(void) {
+    if (state.format != SAVE_FORMAT || state.checksum != state_checksum() ||
+        state.reserved || state.main_pc >= 512 ||
+        (!state.active && (state.phase || state.finishing)) ||
+        state.digits != state.cpu.wheel) return false;
+#define CHECK_BYTE(name, max) if (state.name > max) return false;
+    PANEL_BYTES(CHECK_BYTE)
+#undef CHECK_BYTE
+    for (unsigned i = 0; i < sizeof(display); ++i)
+        if (((const uint8_t *)state.display)[i] >= 64) return false;
+    Machine current, previous;
+    if (!read_machine(&current, &state.cpu) ||
+        !read_machine(&previous, &state.checkpoint)) return false;
+
+    cpu = current;
+    checkpoint = previous;
+    __builtin_memcpy(display, state.display, sizeof(display));
+    main_pc = state.main_pc;
+#define READ_BYTE(name, max) name = state.name;
+    PANEL_BYTES(READ_BYTE)
+#undef READ_BYTE
+    clear_paths();
+    return true;
+}
+#undef MACHINE_BYTES
+#undef PANEL_BYTES
+
 static int step(bool control, uint32_t count, uint32_t tick_budget) {
     if (!count || count > max_batch) {
         message = count_error;

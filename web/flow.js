@@ -157,7 +157,7 @@ export function connectFlow(send, onPlayback, setClock) {
     frequency.value = Math.min(preferred,frequency.max)
     frequency.disabled = unlimited.checked
     hz = frequencyAt(frequency.valueAsNumber,limit)
-    setClock(hz,unlimited.checked)
+    setClock(hz,unlimited.checked,preferred)
     updateScale(frequency)
     if (unlimited.checked) {
       hz = CLOCK_HZ
@@ -220,7 +220,7 @@ export function connectFlow(send, onPlayback, setClock) {
   for (const button of levels) {
     button.onclick = () => {
       stride.value = button.dataset.level
-      stride.onchange()
+      stride.dispatchEvent(new Event('change'))
     }
   }
   step.onclick = () => send({type:'step', level:stride.value})
@@ -240,9 +240,11 @@ export function connectFlow(send, onPlayback, setClock) {
     if (!playing && !event.repeat) step.click()
   })
 
-  return (data,command) => {
+  return (data,command,saved) => {
     if (data.limits) {
       limits = data.limits
+      preferred = saved?.position ?? DEFAULT
+      unlimited.checked = saved?.unlimited ?? false
       unlimited.disabled = false
       setFrequency()
     }
@@ -260,8 +262,8 @@ export function connectFlow(send, onPlayback, setClock) {
       document.body.toggleAttribute('data-stepping', enabled)
       toggle.setAttribute('aria-pressed', enabled)
       if (enabled) {
-        stride.value = 'control'
-        playback(data.settings.power)
+        stride.value = saved?.level ?? 'control'
+        playback(saved?.playing ?? data.settings.power)
       }
       window.dispatchEvent(new Event('resize'))
     }

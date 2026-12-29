@@ -1,18 +1,40 @@
 import {connectFlow} from './flow.js'
+import {openStorage} from './storage.js'
 
 const $ = selector => document.querySelector(selector)
 const status = $('#status')
 const help = $('#help')
+const about = $('#about')
 const notice = $('#notice')
+const storage = openStorage(message => { $('#storage-status').textContent = message })
 let timer
 
 $('#guide').onclick = () => help.showModal()
+// A linkable About page keeps the WebGL viewer and live machine in place.
+function route() {
+  if (location.hash === '#about') {
+    help.close()
+    about.showModal()
+  } else about.close()
+}
+about.onclose = () => {
+  if (location.hash === '#about') history.replaceState(null,'',location.pathname+location.search)
+}
+addEventListener('hashchange',route)
+route()
+$('#reset').onclick = () => {
+  if (!confirm('Delete the saved HP 9100B, including all programs, registers and settings? This cannot be undone.')) return
+  if (!storage.reset()) return
+  history.replaceState(null,'',location.pathname+location.search)
+  location.reload()
+}
 // Keep Enter available for stack lift after clicking a camera button.
 addEventListener('click', event => {
   if (event.detail) event.target.closest('button')?.blur()
 })
 addEventListener('keydown', event => {
-  if (help.open || event.target.tagName === 'SELECT') event.stopImmediatePropagation()
+  if (help.open || about.open || event.target.tagName === 'SELECT' ||
+      (event.key === 'Enter' && event.target.tagName === 'A')) event.stopImmediatePropagation()
 }, true)
 
 function showStatus(text, kind) {
@@ -31,7 +53,12 @@ function failed(message) {
 
 function connect(model, worker, firstState) {
   let ready = false, playing = false, waitingForPoll = false
-  let lastRows, lastMode
+  let lastRows, lastMode, snapshot, position
+  function save(immediate = false) {
+    if (snapshot) storage.save(snapshot,{
+      position,unlimited:$('#unlimited').checked,playing,level:$('#stride').value
+    },immediate)
+  }
   const pending = []
   // Collect input in order while the firmware starts.
   function send(action, automatic = false) {
@@ -47,7 +74,15 @@ function connect(model, worker, firstState) {
   const updateFlow = connectFlow(send, active => {
     playing = active
     showStatus(playing ? 'Slow speed' : 'Paused', 'ready')
-  }, (hz,unlimited) => worker.postMessage({type:'speed',hz,unlimited}))
+    save(true)
+  }, (hz,unlimited,preferred) => {
+    position = preferred
+    worker.postMessage({type:'speed',hz,unlimited})
+    save()
+  })
+  for (const id of ['#stride','#frequency','#unlimited']) {
+    $(id).addEventListener('change',() => save(true))
+  }
   model.addEventListener('lid', ({open}) => {
     if (open && document.body.hasAttribute('data-stepping')) send({type:'debug', enabled:false})
   })
@@ -92,15 +127,25 @@ function connect(model, worker, firstState) {
   function update(data) {
     if (data.failed) return failed('Unable to run the emulator. Reload the page to try again.')
     let action
-    if (ready) {
-      if (!data.continuation) action = pending.shift()
-    } else {
+    if (ready && !data.continuation) action = pending.shift()
+    if (data.limits && storage.saved && !data.restored) storage.invalid()
+    updateFlow(data, action, data.restored ? storage.saved : undefined)
+    if (!ready) {
+      // Queue the restored clock rate before any early panel inputs.
       ready = true
       for (const action of pending) worker.postMessage(action)
       document.body.dataset.ready = ''
     }
-    updateFlow(data, action)
     display(data, action)
+    snapshot = data.snapshot
+    if (data.limits) {
+      // Start only once the model is ready and the saved clock has been set.
+      if (data.running) send({type:'resume'},true)
+    } else {
+      // Even the first slice of a long CONT is an acknowledged keypress.
+      // Only continuous playback and intermediate slices can wait.
+      save(!playing || action?.type !== 'step')
+    }
   }
   // A slow GPU can take several CPU slices to paint a frame. Draw only
   // the latest intermediate reading, and let input replies, STOP and the
@@ -108,10 +153,13 @@ function connect(model, worker, firstState) {
   let frame, latest
   worker.onmessage = ({data}) => {
     if (data.continuation && data.running) {
+      snapshot = data.snapshot
+      save()
       latest = data
       frame ??= requestAnimationFrame(() => {
         frame = undefined
-        update(latest)
+        updateFlow(latest)
+        display(latest)
       })
     } else {
       cancelAnimationFrame(frame)
@@ -132,7 +180,7 @@ async function start() {
     if (data) port1.postMessage(data.ticks)
     else port1.close()
   }
-  worker.postMessage('profile',[port2])
+  worker.postMessage({type:'profile',saved:storage.saved?.snapshot},[port2])
   let initial
   worker.onmessage = ({data}) => { initial = data }
   worker.onerror = () => failed('Unable to start the emulator. Reload the page to try again.')

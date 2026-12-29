@@ -37,10 +37,27 @@ To test the error lamp, press **1**, **CHG SIGN**, then **√x**. An amber
 rectangle lights up to the left of the CRT. Press **CLEAR x** to clear it.
 
 The 3D calculator requires WebGL 2. Drag to rotate and scroll or pinch to
-zoom. The power switch blanks the CRT and preserves
-memory for the current session. Reloading starts a fresh machine. The
-browser runs a WebAssembly emulator in a worker. Fixed-point
+zoom. The power switch blanks the CRT and preserves memory.
+The browser runs a WebAssembly emulator in a worker. Fixed-point
 rounding is approximate. The card reader and printer are unavailable.
+
+### Saved machine
+
+When you return in the same browser, the emulator restores the registers,
+core memory, programs, switches and clock settings. A running program
+resumes from its last saved clock. A paused **Flow Chart** stays paused.
+The emulator saves completed operations immediately, takes periodic
+snapshots during continuous execution and saves again when you leave.
+
+The museum requests persistent storage and keeps the save on this device.
+If the browser declines, it can still save locally but may reclaim the
+space. Blocking site storage prevents saving. Open
+[About](https://al-255.github.io/HP9100B-emu/#about) to check storage
+status or choose **RESET** and confirm to erase the saved machine and
+restart with the default settings. If another tab changes the save,
+reload before continuing in the older tab.
+
+### Programs and clock speed
 
 Programs can run for any number of clocks. To try a loop, press **CLR**
 and **END**, switch to PROGRAM and enter **1 + GO TO 0 0**. Switch to
@@ -53,6 +70,8 @@ change the frequency, even during a program. The setting stays in effect
 when you close the panel. Check **Unlimited clock frequency** below the
 slider to run as fast as your device allows. Uncheck it to restore the
 selected rate.
+
+### Inside the calculator
 
 To explore the hardware, choose **Open lid**, then **Inside**. Drag to
 orbit the assembled chassis, or zoom in to see the boards in place. Opening

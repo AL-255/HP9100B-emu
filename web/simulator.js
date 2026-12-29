@@ -10,7 +10,8 @@ function integer(n) {
 
 export function createSimulator(module,maxBatch=20,runSlice=0) {
   if (integer(maxBatch) < 1) throw new RangeError('Expected a positive integer batch limit.')
-  const {memory,panel_init,panel_dispatch} = new WebAssembly.Instance(module).exports
+  const {memory,panel_init,panel_dispatch,panel_save,panel_save_size,panel_restore} =
+    new WebAssembly.Instance(module).exports
   const input = panel_init(maxBatch,runSlice)
   const bytes = new Uint8Array(memory.buffer)
   const words = new Uint32Array(memory.buffer)
@@ -71,7 +72,7 @@ export function createSimulator(module,maxBatch=20,runSlice=0) {
     return list
   }
 
-  return function dispatch(request) {
+  function dispatch(request) {
     // Snapshot has 34 wasm32 words, with ticks split low then high.
     const p = send(request)>>2
     const [z,y,x,message,low,high,error,busy,angle,fixed,power,run,digits,
@@ -99,4 +100,15 @@ export function createSimulator(module,maxBatch=20,runSlice=0) {
     }
     return state
   }
+
+  dispatch.save = () => {
+    const start = panel_save()
+    return bytes.slice(start,start+panel_save_size())
+  }
+  dispatch.restore = data => {
+    if (!(data instanceof Uint8Array) || data.length !== panel_save_size()) return false
+    bytes.set(data,panel_save())
+    return !!panel_restore()
+  }
+  return dispatch
 }

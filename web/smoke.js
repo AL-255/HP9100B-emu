@@ -50,6 +50,9 @@ try {
   })
   // Observe decoded sounds even when the CI runner has no audio device.
   await page.addInitScript(() => {
+    // A browser may decline eviction protection while allowing local saves.
+    navigator.storage.persisted = async () => false
+    navigator.storage.persist = async () => { window.requestedStorage = true; return false }
     window.sounds = {loops:0,hits:0}
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function(...args) {
@@ -77,7 +80,8 @@ try {
   assert.ok(lighting.continuous)
   assert.ok(await page.evaluate(async () => (await document.fonts.load('30px Michroma')).length))
   assert.equal(await page.locator('h1').evaluate(el => getComputedStyle(el).fontSize),'30px')
-  assert.equal(await page.locator('.credit a').last().getAttribute('href'), 'https://github.com/AL-255/HP9100B-emu')
+  assert.equal(await page.locator('.credit').getByText('GitHub').getAttribute('href'), 'https://github.com/AL-255/HP9100B-emu')
+  assert.ok(await page.evaluate(() => window.requestedStorage))
 
   assert.equal(await page.locator('#panel, #panel-view, #switcher, header img').count(), 0)
   // Project control surfaces into the default Overview camera. Use real
@@ -774,6 +778,25 @@ try {
   for (const sample of [beam.ghost, beam.fading, beam.warm]) {
     assert.ok(sample[1] > beam.dark[1] && sample[1] < beam.lit[1], JSON.stringify(beam))
   }
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('7')
+  await idle()
+  const savedRows = await rows(), savedClocks = await clocks()
+  await page.reload()
+  await page.locator('body[data-ready]').waitFor({state:'attached',timeout:90000})
+  assert.deepEqual(await rows(),savedRows)
+  assert.equal(await clocks(),savedClocks)
+  await page.locator('.credit').getByText('About').click()
+  await page.locator('#about[open]').waitFor()
+  assert.equal(await page.locator('#about a[rel~=license]').getAttribute('href'),'https://creativecommons.org/licenses/by-sa/4.0/')
+  await page.evaluate(() => localStorage.setItem('other-project','keep'))
+  page.once('dialog',dialog => dialog.dismiss())
+  await page.locator('#reset').click()
+  assert.equal(await clocks(),savedClocks)
+  assert.ok(await page.evaluate(() => localStorage.length >= 2))
+  page.once('dialog',dialog => dialog.accept())
+  await Promise.all([page.waitForEvent('domcontentloaded'),page.locator('#reset').click()])
+  assert.deepEqual(await page.evaluate(() => Object.entries(localStorage)),[['other-project','keep']])
   await page.close()
 
   // Give a clear explanation when 3D rendering is unavailable.

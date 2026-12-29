@@ -59,7 +59,7 @@ async function profile(module) {
   }
 }
 
-async function boot() {
+async function boot(saved) {
   const module = await compile('simulator')
   const limits = await profile(module).catch(error => {
     console.warn('Using the default playback range', error)
@@ -67,13 +67,19 @@ async function boot() {
   })
   const maxBatch = Math.max(limits.control,limits.main)
   const dispatch = createSimulator(module,maxBatch,PROBE_LIMIT)
+  const restored = dispatch.restore(saved)
   const initial = dispatch({type:'init'})
-  const submit = runPanel(dispatch,initial,state => self.postMessage(state),error => {
+  // Only checkpoint states published to the display, never internal slices.
+  function publish(state) {
+    const snapshot = dispatch.save()
+    self.postMessage({...state,snapshot},[snapshot.buffer])
+  }
+  const submit = runPanel(dispatch,initial,publish,error => {
     console.error(error)
     self.postMessage({failed:true})
   })
   self.onmessage = ({data}) => submit(data)
-  self.postMessage({...initial,limits})
+  publish({...initial,limits,restored})
 }
 
 // Wait for the profiling channel before timing messages. With cached Wasm
@@ -82,7 +88,7 @@ async function boot() {
 self.onmessage = event => {
   profilePort = event.ports[0]
   self.onmessage = null
-  boot().catch(error => {
+  boot(event.data?.saved).catch(error => {
     console.error(error)
     self.postMessage({failed: true})
   })

@@ -168,7 +168,9 @@
   <span class="credit-links"><span aria-hidden="true">|</span>
     <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener" target="_blank">CC-BY-SA <img src="./cc.svg" width="16" height="16" alt="Creative Commons"></a>
     <span aria-hidden="true">|</span>
-    <a href="https://github.com/AL-255/HP9100B-emu" target="_blank" rel="noopener">Github</a>
+    <a href="https://github.com/AL-255/HP9100B-emu" target="_blank" rel="noopener">GitHub</a>
+    <span aria-hidden="true">|</span>
+    <a href="#about" aria-haspopup="dialog">About</a>
   </span>
 </div>
 
@@ -191,8 +193,40 @@
   <p>The register strip shows octal values at each clock. The register bits and raw core memory open below the sheets. Choose <strong>Registers</strong> to hide or reopen them.</p>
   <p>A green <strong>Key Polling</strong> light means you can press a key. Wait for it to light again before entering the next key, or choose <strong>Finish key</strong>.</p>
   <p>To store a program, press END, choose Program, enter the keys and finish with STOP. Switch to Run and press END then CONT.</p>
-  <p class="fine">This reconstruction runs locally. Fixed display rounding is approximate. Card and printer hardware are unavailable. Reloading clears memory.</p>
+  <p class="fine">The calculator saves your machine in this browser. See <a href="#about">About</a> for storage status and RESET. Fixed display rounding is approximate. Card and printer hardware are unavailable.</p>
   <a href="./charts/HP9100B-flowcharts.pdf" target="_blank" rel="noopener">Flowcharts (PDF, 50 MB)</a> · <a href="./notices.txt" target="_blank" rel="noopener">Software notices</a>
+</dialog>
+<dialog id="about" aria-labelledby="about-title">
+  <form method="dialog"><button aria-label="Close About" autofocus>×</button></form>
+  <h2 id="about-title">About the museum</h2>
+  <div class="identity">
+    <img src="./icon.svg" width="104" height="104" alt="">
+    <div>
+      <strong>HP9100B Virtual Museum</strong>
+      <p>By AL-255 · <a href="mailto:thelithcore@gmail.com">thelithcore@gmail.com</a></p>
+      <a href="https://github.com/AL-255/HP9100B-emu" target="_blank" rel="noopener">Source code on GitHub ↗</a>
+    </div>
+  </div>
+  <p>Explore how the two ROMs work together, one clock at a time. The emulator follows HP’s 1969 flowcharts.</p>
+  <h3>License</h3>
+  <p>AL-255’s original museum content is licensed under
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="license noopener">Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA)</a>.
+    HP documents and <a href="./notices.txt" target="_blank" rel="noopener">third-party software</a> retain their own terms.</p>
+  <h3>Reference materials</h3>
+  <ul>
+    <li><a href="https://hpmuseum.net/exhibit.php?hwdoc=50" target="_blank" rel="noopener">HP manuals, schematics and original flowcharts</a></li>
+    <li><a href="./charts/HP9100B-flowcharts.pdf" target="_blank" rel="noopener">Vector flowcharts</a> · 21 sheets, PDF, 50 MB</li>
+    <li><a href="https://analogmiko.com/content/HP9100B_Repair/" target="_blank" rel="noopener">HP 9100B repair photographs</a></li>
+    <li><a href="https://github.com/AL-255/HP9100B-emu/blob/main/docs/reconstruction.md" target="_blank" rel="noopener">Firmware reconstruction notes</a></li>
+  </ul>
+  <section class="saved-machine" aria-labelledby="storage-title">
+    <h3 id="storage-title">Saved machine</h3>
+    <p id="storage-status" role="status">Checking browser storage…</p>
+    <div>
+      <span>Restart the calculator and erase saved programs, registers and settings in this browser.</span>
+      <button id="reset">RESET</button>
+    </div>
+  </section>
 </dialog>
 <noscript>Enable JavaScript to run the calculator.</noscript>
 </body>

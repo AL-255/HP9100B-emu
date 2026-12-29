@@ -51,6 +51,29 @@ dialog a { color:var(--ink) }
 .example { gap:6px; font:600 15px monospace }
 .example span { margin-left:10px }
 kbd { padding:4px 10px; border-radius:5px; background:#f0efea; border:1px solid #2232; border-bottom-width:3px }
+#about { width:530px; max-width:calc(100% - 24px); padding:clamp(18px,4vw,28px); background:#fffefa; font-size:14px; line-height:1.5 }
+#about form button { font-size:23px; margin:-5px -10px 0 0 }
+#about h3 { margin:18px 0 4px; font-size:16px }
+#about p,#about ul { margin:4px 0 }
+#about ul { padding-left:18px; line-height:1.8 }
+#about a { font-size:inherit; text-underline-offset:3px }
+#about a:hover { color:#08785b }
+.identity,.saved-machine div { display:flex; align-items:center; gap:16px }
+.identity { margin:12px 0; color:var(--ink) }
+.identity strong { font:400 clamp(14px,3.7vw,18px)/1.4 Michroma,sans-serif }
+.identity img { width:clamp(68px,20vw,104px); height:auto }
+.identity a { overflow-wrap:anywhere }
+.saved-machine { margin-top:20px; border-top:1px solid #2343 }
+.saved-machine div { margin-top:10px; color:#526062; font-size:13px }
+#reset { border:1px solid; color:#99351d; letter-spacing:.05em }
+#reset:hover { color:white; background:#99351d }
+@media(max-width:420px) {
+  #about { line-height:1.4 }
+  #about h3 { margin-top:12px }
+  #about ul { line-height:1.6 }
+  .saved-machine { margin-top:14px }
+  .identity img { display:none }
+}
 
 #registers { position:fixed; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 body:has(#status[data-state=error]):not([data-ready]) footer { display:none }
@@ -68,7 +91,7 @@ body:not([data-ready]) #notice { top:50%; bottom:auto; transform:translate(-50%,
   footer { justify-content:center; flex-wrap:wrap-reverse; gap:8px; padding:12px 4px }
   #notice { bottom:128px }
 }
-@media(max-width:600px) {
+@media(max-width:660px) {
   .credit { flex-direction:column; font-size:clamp(10px,2.8vw,12px) }
   .credit-links span:first-child { display:none }
   footer { bottom:42px; padding-bottom:9px }
