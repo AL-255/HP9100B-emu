@@ -32,6 +32,7 @@ small { font:600 10px/1.5 monospace; letter-spacing:1.5px; text-transform:upperc
 #zoom button { padding:0 13px; font-size:22px; font-weight:400 }
 #save,.tools button { width:42px; padding:0 }
 .tools button { height:42px; border-radius:50% }
+.tools [aria-haspopup=dialog] svg { width:22px; height:22px }
 #mute[aria-pressed=false] path:last-child, #mute[aria-pressed=true] path:nth-child(2) { display:none }
 .tools #mute[aria-pressed=true] { color:var(--ink); background:#e2eaec }
 #status { font-size:13px; font-weight:550; display:flex; align-items:center; gap:8px; margin-right:10px }
@@ -42,17 +43,30 @@ small { font:600 10px/1.5 monospace; letter-spacing:1.5px; text-transform:upperc
 output,#notice { position:fixed; background:#152831f5; color:white; border-radius:7px; padding:7px 12px; font-weight:550; font-size:13px; pointer-events:none; z-index:2 }
 output { transform:translate(-50%,-115%) }
 #notice { left:50%; bottom:96px; transform:translateX(-50%); width:max-content; max-width:90vw; padding:11px 16px }
-dialog { border:1px solid #2343; border-radius:18px; color:inherit; max-width:min(90%,470px); padding:26px; box-shadow:0 18px 90px #1223 }
+dialog {
+  --pad:clamp(16px,4vw,26px);
+  border:1px solid #2343; border-radius:18px; color:inherit; background:#fffefa;
+  max-width:min(90%,470px); padding:0 var(--pad) var(--pad);
+  scroll-padding-top:80px; box-shadow:0 18px 90px #1223;
+}
 dialog::backdrop { background:#12262f66 }
-dialog form { float:right }
+dialog form {
+  position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-inline:calc(-1 * var(--pad)); padding:14px var(--pad); background:inherit; border-bottom:1px solid #2343;
+}
+dialog form button {
+  flex:none; height:44px; padding:0 12px 0 16px; gap:6px; border-radius:12px;
+  font-size:15px; color:white; background:var(--ink);
+}
+dialog form button:hover { background:#103e50 }
+dialog form svg { width:24px; height:24px; stroke-width:2.5 }
 h2 { margin:0 }
 dialog a { color:var(--ink) }
 .fine, dialog a { font-size:13px }
 .example { gap:6px; font:600 15px monospace }
 .example span { margin-left:10px }
 kbd { padding:4px 10px; border-radius:5px; background:#f0efea; border:1px solid #2232; border-bottom-width:3px }
-#about { width:530px; max-width:calc(100% - 24px); padding:clamp(18px,4vw,28px); background:#fffefa; font-size:14px; line-height:1.5 }
-#about form button { font-size:23px; margin:-5px -10px 0 0 }
+#about { width:530px; max-width:calc(100% - 24px); font-size:14px; line-height:1.5 }
 #about h3 { margin:18px 0 4px; font-size:16px }
 #about p,#about ul { margin:4px 0 }
 #about ul { padding-left:18px; line-height:1.8 }
@@ -68,6 +82,10 @@ kbd { padding:4px 10px; border-radius:5px; background:#f0efea; border:1px solid 
 #reset { border:1px solid; color:#99351d; letter-spacing:.05em }
 #reset:hover { color:white; background:#99351d }
 @media(max-width:420px) {
+  dialog form { padding-block:10px }
+  dialog form button { width:44px; padding:0 }
+  dialog form span { display:none }
+  dialog form h2 { font-size:19px }
   #about { line-height:1.4 }
   #about h3 { margin-top:12px }
   #about ul { line-height:1.6 }
@@ -91,7 +109,7 @@ body:not([data-ready]) #notice { top:50%; bottom:auto; transform:translate(-50%,
   footer { justify-content:center; flex-wrap:wrap-reverse; gap:8px; padding:12px 4px }
   #notice { bottom:128px }
 }
-@media(max-width:660px) {
+@media(max-width:600px) {
   .credit { flex-direction:column; font-size:clamp(10px,2.8vw,12px) }
   .credit-links span:first-child { display:none }
   footer { bottom:42px; padding-bottom:9px }
@@ -103,8 +121,9 @@ body:not([data-ready]) #notice { top:50%; bottom:auto; transform:translate(-50%,
   #views button, #lid { font-size:12px; padding:0 9px; gap:4px }
   #lid svg { display:none }
 }
-@media(max-width:390px) {
-  header { gap:4px; padding-inline:8px }
+@media(max-width:450px) {
+  header { gap:8px; padding-inline:8px }
+  h1 { font-size:clamp(17px,calc((100vw - 256px) / 7),26px) }
   .tools { gap:4px }
 }
 @media(max-width:360px) {

@@ -10,6 +10,7 @@ const storage = openStorage(message => { $('#storage-status').textContent = mess
 let timer
 
 $('#guide').onclick = () => help.showModal()
+$('#about-button').onclick = () => { location.hash = 'about' }
 // A linkable About page keeps the WebGL viewer and live machine in place.
 function route() {
   if (location.hash === '#about') {

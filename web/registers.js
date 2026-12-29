@@ -90,7 +90,7 @@ $('show-core').onclick = () => bank.parentElement.scrollIntoView({block:'start'}
 $('close-detail').onclick = () => { expand(false); button.focus() }
 bank.onchange = () => { buildBank(); renderDetails(); bank.blur() }
 addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || inspector.hidden || $('help').open) return
+  if (event.key !== 'Escape' || inspector.hidden || document.querySelector('dialog[open]')) return
   // Dismissing the inspector must not also press the calculator's CLR key.
   event.stopImmediatePropagation()
   expand(false)

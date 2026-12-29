@@ -16,7 +16,7 @@
   <div class="brand"><h1>HP9100B</h1><small>Firmware emulator</small></div>
   <div class="tools">
     <span role="status" id="status">Starting…</span>
-    <button id="debug" aria-controls="stepper" aria-pressed="false" disabled>
+    <button id="debug" aria-label="Flow Chart" title="Flow Chart" aria-controls="stepper" aria-pressed="false" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="6" rx="1"/><path d="M12 8v4m0 0 7 5-7 5-7-5z"/></svg>
       Flow Chart
     </button>
@@ -27,7 +27,12 @@
         <path d="m16 9.5 5 5m0-5-5 5"/>
       </svg>
     </button>
-    <button id="guide" aria-label="Quick guide" title="Quick guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.6 2c-1.4 1.2-1.9 1.1-1.9 3m0 3h.01"/></svg></button>
+    <button id="guide" aria-label="Quick guide" title="Quick guide" aria-haspopup="dialog" aria-controls="help">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.6 2c-1.4 1.2-1.9 1.1-1.9 3m0 3h.01"/></svg>
+    </button>
+    <button id="about-button" aria-label="About" title="About" aria-haspopup="dialog" aria-controls="about">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5h.01M11 11h1v5.5m-1.5 0h3"/></svg>
+    </button>
   </div>
 </header>
 
@@ -169,15 +174,17 @@
     <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener" target="_blank">CC-BY-SA <img src="./cc.svg" width="16" height="16" alt="Creative Commons"></a>
     <span aria-hidden="true">|</span>
     <a href="https://github.com/AL-255/HP9100B-emu" target="_blank" rel="noopener">GitHub</a>
-    <span aria-hidden="true">|</span>
-    <a href="#about" aria-haspopup="dialog">About</a>
   </span>
 </div>
 
 <div id="notice" role="alert" hidden></div>
 <dialog id="help" aria-labelledby="help-title">
-  <form method="dialog"><button aria-label="Close">×</button></form>
-  <h2 id="help-title">Quick guide</h2>
+  <form method="dialog">
+    <h2 id="help-title">Quick guide</h2>
+    <button aria-label="Close Quick guide" autofocus>
+      <span>Close</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+    </button>
+  </form>
   <p>The HP 9100B keeps three registers. Enter a number in X, press ↑ to copy it to Y, then enter the second number. Arithmetic leaves the result in Y.</p>
   <div class="example"><kbd>2</kbd><kbd>↑</kbd><kbd>3</kbd><kbd>+</kbd><span>Y = 5</span></div>
   <p>Use the number keys, decimal point and arithmetic operators. Enter lifts the stack, Backspace clears X and Escape clears the calculator.</p>
@@ -197,8 +204,12 @@
   <a href="./charts/HP9100B-flowcharts.pdf" target="_blank" rel="noopener">Flowcharts (PDF, 50 MB)</a> · <a href="./notices.txt" target="_blank" rel="noopener">Software notices</a>
 </dialog>
 <dialog id="about" aria-labelledby="about-title">
-  <form method="dialog"><button aria-label="Close About" autofocus>×</button></form>
-  <h2 id="about-title">About the museum</h2>
+  <form method="dialog">
+    <h2 id="about-title">About the museum</h2>
+    <button aria-label="Close About" autofocus>
+      <span>Close</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+    </button>
+  </form>
   <div class="identity">
     <img src="./icon.svg" width="104" height="104" alt="">
     <div>
