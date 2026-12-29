@@ -1,5 +1,6 @@
 import {connectFlow} from './flow.js'
 import {openStorage} from './storage.js'
+import {DEFAULT} from './pace.js'
 
 const $ = selector => document.querySelector(selector)
 const status = $('#status')
@@ -54,17 +55,26 @@ function failed(message) {
 
 function connect(model, worker, firstState) {
   let ready = false, playing = false, waitingForPoll = false
-  let lastRows, lastMode, snapshot, position
-  function save(immediate = false) {
-    if (snapshot) storage.save(snapshot,{
-      position,unlimited:$('#unlimited').checked,playing,level:$('#stride').value
-    },immediate)
+  const {snapshot:base,pending:replay,...preferences} = storage.saved ?? {
+    snapshot:null,pending:[],position:DEFAULT,unlimited:false,playing:false,level:'control'
   }
-  const pending = []
+  const pending = replay.slice()
+  let lastRows, lastMode, snapshot = base, position
+  function save(immediate = false) {
+    if (!ready && !pending.length) return
+    const options = ready ? {
+      position,unlimited:$('#unlimited').checked,playing,level:$('#stride').value
+    } : preferences
+    // Copy the queue that belongs to this exact worker snapshot. A reload
+    // can interrupt the round trip even on the very first digit.
+    const inputs = pending.filter(action => action.type !== 'resume' && action.count === undefined)
+    storage.save(snapshot,{...options,pending:inputs},immediate)
+  }
   // Collect input in order while the firmware starts.
   function send(action, automatic = false) {
     if (automatic && pending.length) return
     pending.push(action)
+    if (!automatic) save(true)
     if (!ready) return
     if (!automatic && !playing) showStatus('Running', 'busy')
     worker.postMessage(action)
@@ -129,8 +139,14 @@ function connect(model, worker, firstState) {
     if (data.failed) return failed('Unable to run the emulator. Reload the page to try again.')
     let action
     if (ready && !data.continuation) action = pending.shift()
-    if (data.limits && storage.saved && !data.restored) storage.invalid()
-    updateFlow(data, action, data.restored ? storage.saved : undefined)
+    if (data.limits && base && !data.restored) {
+      pending.splice(0,replay.length)
+      storage.invalid()
+    }
+    // Retire a command and install its result together, before any
+    // playback or clock callbacks can trigger another save.
+    snapshot = data.snapshot
+    updateFlow(data, action, data.restored ? preferences : undefined)
     if (!ready) {
       // Queue the restored clock rate before any early panel inputs.
       ready = true
@@ -138,7 +154,6 @@ function connect(model, worker, firstState) {
       document.body.dataset.ready = ''
     }
     display(data, action)
-    snapshot = data.snapshot
     if (data.limits) {
       // Start only once the model is ready and the saved clock has been set.
       if (data.running) send({type:'resume'},true)

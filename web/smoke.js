@@ -786,6 +786,24 @@ try {
   await page.locator('body[data-ready]').waitFor({state:'attached',timeout:90000})
   assert.deepEqual(await rows(),savedRows)
   assert.equal(await clocks(),savedClocks)
+  // Refresh within the same task as the keys. No worker reply can reach
+  // the page before the reload request, even on fast CI hardware.
+  await Promise.all([
+    page.waitForEvent('domcontentloaded'),
+    page.evaluate(async () => {
+      const {model} = await import('./viewer.js')
+      for (const id of '456') {
+        model.press(id)
+        model.release(id)
+      }
+      location.reload()
+    })
+  ])
+  await page.locator('body[data-ready]').waitFor({state:'attached',timeout:90000})
+  await idle()
+  assert.equal((await rows())[2],'+7.456  +03')
+  const restoredClocks = await clocks()
+  assert.ok(restoredClocks > savedClocks)
   const aboutButton = page.locator('header').getByRole('button',{name:'About'})
   await aboutButton.click()
   await page.locator('#about[open]').waitFor()
@@ -793,7 +811,7 @@ try {
   await page.evaluate(() => localStorage.setItem('other-project','keep'))
   page.once('dialog',dialog => dialog.dismiss())
   await page.locator('#reset').click()
-  assert.equal(await clocks(),savedClocks)
+  assert.equal(await clocks(),restoredClocks)
   assert.ok(await page.evaluate(() => localStorage.length >= 2))
   page.once('dialog',dialog => dialog.accept())
   await Promise.all([page.waitForEvent('domcontentloaded'),page.locator('#reset').click()])

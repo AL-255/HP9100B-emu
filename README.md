@@ -46,8 +46,10 @@ rounding is approximate. The card reader and printer are unavailable.
 When you return in the same browser, the emulator restores the registers,
 core memory, programs, switches and clock settings. A running program
 resumes from its last saved clock. A paused **Flow Chart** stays paused.
-The emulator saves completed operations immediately, takes periodic
-snapshots during continuous execution and saves again when you leave.
+The emulator saves each keypress as you enter it. If you refresh while
+typing, it resumes from the last confirmed clock and applies any remaining
+keys in order. It also saves periodically during continuous execution
+and when you leave.
 
 The museum requests persistent storage and keeps the save on this device.
 If the browser declines, it can still save locally but may reclaim the

@@ -3,15 +3,32 @@ import {DEFAULT} from './pace.js'
 // GitHub Pages projects can share an origin. Keep the save local to this
 // installation, including when the calculator opens via index.html.
 const key = 'hp9100b:machine:' + new URL('.',import.meta.url).pathname
+const maxSaveLength = 65536
+
+// Rebuild only front-panel commands. Worker scheduling, run budgets and
+// automatic playback batches never come from browser storage.
+function panelInput({type,id,value,level,enabled}) {
+  if (type === 'key' && typeof id === 'string' && id.length <= 15) return {type,id}
+  if (type === 'change') {
+    const valid = id === 'digits' ? Number.isInteger(value) && value >= 0 && value <= 9
+      : ['power','angle','format','mode'].includes(id) && typeof value === 'boolean'
+    if (valid) return {type,id,value}
+  }
+  if (type === 'step' && ['main','control'].includes(level)) return {type,level}
+  if (type === 'debug' && typeof enabled === 'boolean') return {type,enabled}
+  if (type === 'finish') return {type}
+  throw new Error('Invalid pending input')
+}
 
 function decode(text) {
-  if (text.length > 4096) throw new Error('Oversized save')
-  const {machine,position,unlimited,playing,level} = JSON.parse(text)
-  if (typeof machine !== 'string' || !Number.isInteger(position) || position < 0 ||
+  if (text.length > maxSaveLength) throw new Error('Oversized save')
+  const {machine,position,unlimited,playing,level,pending=[]} = JSON.parse(text)
+  if (!Array.isArray(pending) || (machine === null ? !pending.length : typeof machine !== 'string') ||
+      !Number.isInteger(position) || position < 0 ||
       position > DEFAULT || typeof unlimited !== 'boolean' || typeof playing !== 'boolean' ||
       !['main','control'].includes(level)) throw new Error('Unrecognized save')
-  const snapshot = Uint8Array.from(atob(machine),c => c.charCodeAt(0))
-  return {snapshot,position,unlimited,playing,level}
+  const snapshot = machine === null ? null : Uint8Array.from(atob(machine),c => c.charCodeAt(0))
+  return {snapshot,position,unlimited,playing,level,pending:pending.map(panelInput)}
 }
 
 async function requestPersistence() {
@@ -68,9 +85,12 @@ export function openStorage(report) {
         return
       }
       const {snapshot,...options} = latest
-      const machine = btoa(String.fromCharCode(...snapshot))
-      text = JSON.stringify({machine,...options})
-      store.setItem(key,text)
+      // Null means the very first input arrived before firmware startup.
+      const machine = snapshot === null ? null : btoa(String.fromCharCode(...snapshot))
+      const record = JSON.stringify({machine,...options})
+      if (record.length > maxSaveLength) throw new Error('Oversized save')
+      store.setItem(key,record)
+      text = record
       latest = undefined
       if (unreadable && protection) report(protection)
       unreadable = false
