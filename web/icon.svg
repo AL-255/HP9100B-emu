@@ -1,86 +1,261 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="205 120 835 507" role="img" aria-labelledby="name">
-  <title id="name">HP 9100B desktop calculator</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="296 234 1264 752" role="img" aria-labelledby="name">
+  <title id="name">HP 9100B programmable calculator</title>
   <style>
-    .mini { display:none }
-    @media (max-width:64px) {
+    .mini, .tiny { display:none }
+    .tan { fill:#ae9778; color:#fff8e4 }
+    .dark { fill:#554e44; color:#fff7df }
+    .ivory { fill:#fff0cb; color:#44392e }
+    text { font-family:Arial,sans-serif }
+    .keys text { text-anchor:middle; font-weight:bold; fill:currentColor }
+    @media (max-width:200px) {
+      .legends { display:none }
+    }
+    @media (max-width:80px) {
       .detail { display:none }
       .mini { display:inline }
+      .edge { stroke-width:20 }
+    }
+    @media (max-width:32px) {
+      .traces { display:none }
+      .tiny { display:inline }
     }
   </style>
   <defs>
-    <path id="shell" d="M222 325V297Q222 271 237 257L275 218Q294 194 332 188L665 136Q686 133 707 140L820 176Q841 183 849 204L883 279L1007 358Q1023 369 1022 396L1018 423L990 443L985 454L553 606Q533 613 514 597L244 368Q231 357 229 338Z"/>
-    <g id="key">
-      <rect x="-13" y="-5" width="22" height="22" rx="6" fill="#312f2c"/>
-      <rect x="-11" y="-11" width="21" height="21" rx="5" stroke="#4d4941" stroke-width="1.2"/>
+    <!-- Same projection as model/preview.jpg. Coordinates in the 1770 × 1110 camera frame. -->
+    <path id="outline" d="M318 568Q313 488 317 398Q319 362 363 353L966 261Q1064 250 1229 256Q1251 257 1259 287L1284 398Q1293 441 1315 460L1519 603Q1538 615 1540 633L1537 690Q1537 697 1521 702L1486 740L1406 766L1390 781L975 921L961 917L819 962Q802 967 790 959L351 616Q347 612 334 582L322 573Q318 571 318 568Z"/>
+    <clipPath id="case"><use href="#outline"/></clipPath>
+    <path id="visor" d="M622 395Q621 365 652 360L1226 265Q1248 261 1254 291L1279 427Q1284 452 1267 456L659 591Q635 597 632 573Z"/>
+    <path id="top" d="M-7.4-1Q-7.4-7.4-1-7.4H1Q7.4-7.4 7.4-1V1Q7.4 7.4 1 7.4H-1Q-7.4 7.4-7.4 1Z"/>
+    <g id="lever">
+      <path fill="#191b1b" d="M-15 2L8-4L20 7L-6 13Z"/>
+      <path fill="#817866" d="M-7 6L-14-12L-7-17L8-1L12 6L0 10Z"/>
+      <path fill="#d6cbb3" d="M-14-12L-7-17L6-4L0 0Z"/>
+      <path fill="#4a463f" d="M-14-12L0 0L0 10L-7 6Z"/>
     </g>
-    <g id="three">
-      <use href="#key"/><use href="#key" x="24"/><use href="#key" x="48"/>
+    <g id="reader">
+      <path fill="#15171a" d="M0 2L29-4L42 5V12L11 19L0 10Z"/>
+      <path fill="#857965" d="M0 0L29-6L42 4V9L12 16L0 8Z"/>
+      <path fill="#d5c7a7" d="M0 0L29-6L41 3L12 10Z"/>
+      <path fill="#615649" d="M0 0L12 10V16L0 8Z"/>
     </g>
-    <g id="bank">
-      <use href="#three"/><use href="#three" y="24"/><use href="#three" y="48"/>
-      <use href="#three" y="72"/><use href="#three" y="96"/>
+    <!-- Segmented CRT strokes, seven units across and sixteen high. -->
+    <path id="n0" d="M0 0H7V16H0Z"/>
+    <path id="n1" d="M7 0V16"/>
+    <path id="n2" d="M0 0H7V8H0V16H7"/>
+    <path id="n3" d="M0 0H7V16H0M0 8H7"/>
+    <path id="n4" d="M0 0V8H7M7 0V16"/>
+    <path id="n5" d="M7 0H0V8H7V16H0"/>
+    <path id="n6" d="M7 0H0V16H7V8H0"/>
+    <path id="n7" d="M0 0H7V16"/>
+    <path id="n8" d="M0 0H7V16H0ZM0 8H7"/>
+    <path id="n9" d="M7 8H0V0H7V16H0"/>
+    <g id="cap0">
+      <path d="M-6-5L-17.2 4Q-18.2 5 -18.2 7V18Q-18.2 21 -15.2 21H-1.8Q0.2 21 1.2 19L7 4Z" stroke="#25231f" stroke-width=".65" stroke-linejoin="round"/>
+      <path fill="#251f19" opacity=".25" d="M-6-5L-17.2 4Q-18.2 5 -18.2 7V18Q-18.2 21 -15.2 21H-1.8Q0.2 21 1.2 19L7 4Z"/>
+      <path fill="#1f1d1a" opacity=".34" d="M-6-5L-17.2 4Q-18.2 5 -18.2 7V18Q-18.2 21 -15.2 21L-3 6Z"/>
+      <path fill="#1b1918" opacity=".21" d="M-18.2 8V18Q-18.2 21 -15.2 21H-1.8Q0.2 21 1.2 19L4.2 12L-13.2 16Z"/>
+      <use href="#top" stroke="#fffbeb" stroke-opacity=".35" stroke-width=".52"/>
     </g>
-    <g id="toggle">
-      <path fill="#262728" d="M-13 5L7 0L16 7L-4 13Z"/>
-      <path d="M-6 7L-8-9L1-11L4 5Z" fill="#d3c5ab" stroke="#363536" stroke-width="3"/>
+    <g id="cap1">
+      <path d="M-6-5L-18.8 4Q-19.8 5 -19.8 7V18Q-19.8 21 -16.8 21H-3.4Q-1.4 21 -0.4 19L7 4Z" stroke="#25231f" stroke-width=".65" stroke-linejoin="round"/>
+      <path fill="#251f19" opacity=".25" d="M-6-5L-18.8 4Q-19.8 5 -19.8 7V18Q-19.8 21 -16.8 21H-3.4Q-1.4 21 -0.4 19L7 4Z"/>
+      <path fill="#1f1d1a" opacity=".34" d="M-6-5L-18.8 4Q-19.8 5 -19.8 7V18Q-19.8 21 -16.8 21L-3 6Z"/>
+      <path fill="#1b1918" opacity=".21" d="M-19.8 8V18Q-19.8 21 -16.8 21H-3.4Q-1.4 21 -0.4 19L2.6 12L-14.8 16Z"/>
+      <use href="#top" stroke="#fffbeb" stroke-opacity=".35" stroke-width=".52"/>
+    </g>
+    <g id="cap2">
+      <path d="M-6-5L-20.6 4Q-21.6 5 -21.6 7V18Q-21.6 21 -18.6 21H-5.2Q-3.2 21 -2.2 19L7 4Z" stroke="#25231f" stroke-width=".65" stroke-linejoin="round"/>
+      <path fill="#251f19" opacity=".25" d="M-6-5L-20.6 4Q-21.6 5 -21.6 7V18Q-21.6 21 -18.6 21H-5.2Q-3.2 21 -2.2 19L7 4Z"/>
+      <path fill="#1f1d1a" opacity=".34" d="M-6-5L-20.6 4Q-21.6 5 -21.6 7V18Q-21.6 21 -18.6 21L-3 6Z"/>
+      <path fill="#1b1918" opacity=".21" d="M-21.6 8V18Q-21.6 21 -18.6 21H-5.2Q-3.2 21 -2.2 19L0.8 12L-16.6 16Z"/>
+      <use href="#top" stroke="#fffbeb" stroke-opacity=".35" stroke-width=".52"/>
+    </g>
+    <g id="cap3">
+      <path d="M-6-5L-22.5 4Q-23.5 5 -23.5 7V18Q-23.5 21 -20.5 21H-7.1Q-5.1 21 -4.1 19L7 4Z" stroke="#25231f" stroke-width=".65" stroke-linejoin="round"/>
+      <path fill="#251f19" opacity=".25" d="M-6-5L-22.5 4Q-23.5 5 -23.5 7V18Q-23.5 21 -20.5 21H-7.1Q-5.1 21 -4.1 19L7 4Z"/>
+      <path fill="#1f1d1a" opacity=".34" d="M-6-5L-22.5 4Q-23.5 5 -23.5 7V18Q-23.5 21 -20.5 21L-3 6Z"/>
+      <path fill="#1b1918" opacity=".21" d="M-23.5 8V18Q-23.5 21 -20.5 21H-7.1Q-5.1 21 -4.1 19L-1.1 12L-18.5 16Z"/>
+      <use href="#top" stroke="#fffbeb" stroke-opacity=".35" stroke-width=".52"/>
     </g>
   </defs>
-  <use href="#shell" fill="#9f9e93" stroke="#faf6e8" stroke-width="17" stroke-linejoin="round"/>
-  <!-- Lower casting, front seam and recessed base. -->
-  <path fill="#595952" d="M227 318L536 531L1019 381L1018 423L990 443L985 454L541 609L517 600L242 366Z"/>
-  <path fill="#272b2b" d="M530 547L1019 391L1016 418L537 587Z"/>
-  <path fill="#858278" d="M542 501L1021 356L1018 407L532 570Z"/>
-  <path fill="#b3afa0" d="M228 328L532 571L1017 407L1017 423L534 591L237 356Z"/>
-  <path fill="#303333" d="M232 331L530 559L1016 397L1016 409L532 576Z"/>
-  <path fill="#343634" d="M567 569L628 548L618 561L562 581ZM901 455L976 430L966 443L892 469Z"/>
-  <!-- One broad plane of shade on the left, with a light enamel crown. -->
-  <path fill="#bab9ae" d="M222 325V297Q222 271 237 257L275 218Q294 194 332 188L420 204L451 351L557 484L535 551Z"/>
-  <path fill="#e4e1d2" d="M232 265L278 213Q297 193 332 188L665 136Q686 133 707 140L820 176Q841 183 849 204L883 279L1007 358Q1023 369 1022 396L553 549Q534 557 518 540L398 385L387 292Q383 268 366 266L254 255Q243 254 232 265Z"/>
-  <path fill="#fcf8e9" d="M252 243L283 211Q301 194 334 189L665 137Q685 134 705 141L818 177L432 247Q404 250 388 261L366 252Z"/>
-  <path fill="#d3cfbc" d="M386 264Q397 257 422 253L820 180L751 199L441 261Q417 267 420 286L443 368L546 488L1009 362L1021 389L546 541Q533 546 523 533L405 379Z"/>
-  <!-- Recessed display, reader and the three green register traces. -->
-  <g stroke-linejoin="round">
-    <path fill="#24292b" stroke="#5a5a53" stroke-width="8" d="M426 273Q424 260 445 256L810 185Q827 181 833 195L870 276L452 378Z"/>
-    <path fill="#414143" d="M441 281L822 203L847 257L454 348Z"/>
-    <path fill="#122825" d="M479 278L682 234L699 287L492 334Z"/>
-    <g transform="matrix(1 -.22 .25 1 503 285)" fill="none" stroke="#81ff9a" stroke-linecap="round">
-      <path stroke-width="6" d="M0 0h14m8 0h23m9 0h27m11 0h21m20 0h12M0 15h11m7 0h15m9 0h29m62 0h12M0 30h13m10 0h16m94 0h12"/>
-      <path class="detail" stroke="#c5a373" stroke-width="4" d="M165 0h11m-11 15h11m-11 15h11"/>
-    </g>
-    <path fill="#171c1c" d="M454 352L849 259L865 276L464 374Z"/>
-    <path fill="#4087ac" d="M461 353L481 348L492 361L472 366Z"/>
-    <path fill="#aa9b80" d="M739 286L839 262L850 267L749 292Z"/>
-    <path class="detail" stroke="#252823" stroke-width="3" d="M758 286L830 268"/>
-  </g>
-  <!-- Key centres and deck corners projected from the Overview camera. -->
-  <path fill="#55534f" stroke="#2c3131" stroke-linejoin="round" stroke-width="6" d="M441 370L859 265L979 348L550 483Z"/>
-  <g class="detail">
-    <use href="#toggle" x="506" y="354"/><use href="#toggle" x="614" y="327"/>
-    <use href="#toggle" x="722" y="300"/><use href="#toggle" x="820" y="275"/>
-    <use href="#bank" transform="matrix(1.17 -.30 .74 .73 496 374)" fill="#c5a57e"/>
-    <g transform="matrix(1.05 -.28 .76 .68 607 345)" fill="#fff1ce">
-      <use href="#bank" fill="#827668"/>
-      <use href="#key"/><use href="#key" x="24"/>
-      <use href="#key" y="24"/><use href="#key" x="24" y="24"/>
-      <use href="#key" y="48"/><use href="#key" x="24" y="48"/>
-    </g>
-    <g transform="matrix(.96 -.26 .78 .63 706 320)">
-      <g fill="#827668">
-        <use href="#key"/><use href="#key" y="24"/><use href="#key" y="48"/>
-        <use href="#key" y="72"/><use href="#key" y="96"/>
+  <use href="#outline" fill="#b6af9f" stroke="#fff9e8" stroke-width="15" stroke-linejoin="round"/>
+  <g clip-path="url(#case)">
+    <!-- Inset chassis, pull-out tray and the two vertical enamel faces. -->
+    <path fill="#565247" d="M310 476L796 747L1551 622V994H310Z"/>
+    <path fill="#36352f" d="M798 868L1547 657V981H798Z"/>
+    <path fill="#1e1e1c" d="M958 920L975 877L1412 735L1403 758L977 905L970 921Z"/>
+    <path fill="#7c7462" d="M967 920L975 895L1401 755L1406 766L1390 781L972 922Z"/>
+    <path fill="#ae9f85" d="M975 895L1401 755L1406 761L980 903Z"/>
+    <path fill="#4b473f" d="M980 903L1406 761L1390 781L974 921Z"/>
+    <path fill="#ada99e" d="M303 311H1553V685L823 925Q790 935 770 916L306 562Z"/>
+    <path fill="#c5bdab" d="M796 795L1551 599V692L823 926Q808 930 796 928Z"/>
+    <path fill="#b5ad9c" d="M782 821L796 824V928Q790 928 782 924Z"/>
+    <path fill="#d4cbb9" d="M1532 623L1546 617V692L1532 698Z"/>
+
+    <!-- Shallow crown and folded bevels on the cast cover. -->
+    <path fill="#ada99e" d="M307 393L345 321L1298 207L1457 573L788 850Z"/>
+    <path fill="#bfbcb1" d="M316 400Q327 359 370 351L663 346L620 384L625 568Q627 609 661 645L802 839L775 836L608 624Q596 606 597 575L600 413Q599 383 573 381L357 376Q326 376 316 400Z"/>
+    <path fill="#e2dccb" d="M322 377L355 339L1136 215L1251 256L1254 280L645 374L605 399Q607 373 571 370L358 365Q340 365 322 377Z"/>
+    <path fill="#f6f0df" d="M333 364Q350 353 380 347L991 252L1156 247L977 266L417 357Z"/>
+    <path fill="#cec8b9" d="M598 420Q596 366 645 354L1227 251L1276 260L1340 446L1549 587L1546 634L804 855L784 843L644 654Q608 610 607 566Z"/>
+    <path fill="#f0e9d7" d="M617 397Q614 357 652 350L1220 251Q1255 242 1268 291L1307 422L1542 593L1549 619L805 828L770 804L642 639Q619 608 616 564Z"/>
+    <path fill="#e5ddcb" d="M770 805L807 813L1526 605L1543 628L821 848Q804 854 785 845Z"/>
+    <path fill="#fbf5e5" d="M790 815L1526 605L1529 609L803 822Z"/>
+    <path fill="#d3cbbb" d="M635 613L790 814L805 850Q790 850 780 843L641 654Q612 619 611 579Z"/>
+    <path fill="#bbb5a9" d="M608 598L637 650L790 848L776 840L616 639Z"/>
+
+    <!-- Keyboard well, return and visor. -->
+    <path fill="#282a2b" d="M632 575L1280 445L1463 576Q1474 584 1460 588L817 768Q798 774 789 762L645 607Z"/>
+    <path fill="#504f4b" d="M643 596L1280 453L1459 577Q1467 582 1454 586L816 765Q799 769 791 758Z"/>
+    <path fill="#424140" d="M643 596L1280 453L1315 478L680 635Z"/>
+    <path fill="#c0b8a6" d="M610 402Q611 360 649 354L1223 257Q1253 251 1261 287L1289 403Q1298 438 1316 464L1279 449L655 599Q622 607 620 567Z"/>
+    <use href="#visor" fill="#16191c" stroke="#303236" stroke-width="7"/>
+    <path fill="#38393d" d="M623 398L636 374L1234 273L1250 289L1241 323L1264 432L1276 446L654 586L638 566Z"/>
+    <path fill="#1a1c1d" d="M627 403Q624 388 649 385L1217 288Q1239 284 1246 310L1272 442Q1274 450 1260 453L665 586Q644 591 639 569Z"/>
+    <path fill="#0c0e10" d="M634 416Q632 396 651 393L1219 295Q1237 292 1240 308L1268 436L647 555Z"/>
+    <path fill="#2e2e2e" d="M637 455L1196 351L1211 411Q1214 424 1200 427L663 539Q646 542 644 528Z"/>
+    <path fill="#1e2022" d="M1186 301L1225 295L1259 425L1218 415Z"/>
+    <path class="detail" fill="#101214" d="M648 363L679 358L682 379L650 384ZM688 357L749 347L752 367L691 377ZM758 345L821 335L824 355L761 365ZM830 333L892 323L896 343L833 353ZM901 322L960 312L964 330L905 341ZM970 310L1023 301L1027 319L974 329ZM1032 300L1086 291L1090 309L1036 318ZM1094 290L1144 281L1148 298L1098 307ZM1153 280L1199 272L1203 289L1157 297Z"/>
+    <path fill="#48484a" d="M640 389L1222 288L1233 291L641 394Z"/>
+
+    <!-- The three register rows and smoked bezel. -->
+    <path fill="#242324" stroke="#101213" stroke-width="5" d="M717 391L1016 337Q1026 335 1028 345L1048 435Q1050 444 1041 446L739 505Z"/>
+    <path fill="#0b241e" d="M717 391L937 351L961 461L739 503Z"/>
+    <path fill="#103127" d="M727 441L948 399L961 460L739 503Z"/>
+    <g class="detail" fill="none" stroke="#84f998" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="matrix(1 -0.180 .2 1 753 403)">
+        <path d="M11 16h.2M138 8h6"/>
+        <use href="#n6" x="0"/><use href="#n6" x="15"/><use href="#n6" x="26"/><use href="#n6" x="37"/><use href="#n6" x="53"/><use href="#n6" x="64"/>
+        <use href="#n6" x="75"/><use href="#n6" x="91"/><use href="#n6" x="102"/><use href="#n6" x="113"/><use href="#n0" x="151"/><use href="#n1" x="162"/>
       </g>
-      <use href="#bank" x="24" fill="#fff1ce"/>
+      <g transform="matrix(1 -0.188 .2 1 759 434)">
+        <path d="M11 16h.2"/>
+        <use href="#n1" x="0"/><use href="#n7" x="15"/><use href="#n3" x="26"/><use href="#n2" x="37"/><use href="#n0" x="53"/><use href="#n5" x="64"/>
+        <use href="#n0" x="75"/><use href="#n8" x="91"/><use href="#n0" x="102"/><use href="#n7" x="113"/><use href="#n0" x="151"/><use href="#n0" x="162"/>
+      </g>
+      <g transform="matrix(1 -0.196 .2 1 765 465)">
+        <path d="M11 16h.2"/>
+        <use href="#n3" x="0"/><use href="#n1" x="15"/><use href="#n4" x="26"/><use href="#n1" x="37"/><use href="#n5" x="53"/><use href="#n9" x="64"/>
+        <use href="#n2" x="75"/><use href="#n6" x="91"/><use href="#n5" x="102"/><use href="#n3" x="113"/><use href="#n0" x="151"/><use href="#n0" x="162"/>
+      </g>
     </g>
-    <use href="#bank" transform="matrix(.86 -.24 .8 .57 819 291)" fill="#c5a57e"/>
-    <path fill="#272b29" d="M889 298L902 294L934 316L922 321Z"/>
-    <path stroke="#e0d2b4" stroke-width="6" d="M896 296L927 318"/>
+    <g class="legends" font-size="10" fill="#d9ae73" transform="matrix(.87 -.165 .21 1 957 377)">
+      <text>z　temporary</text><text y="30">y　accumulator</text><text y="60">x　keyboard</text>
+    </g>
+    <g class="mini">
+      <path fill="#072b24" d="M703 391L955 346L978 456L725 506Z"/>
+      <path class="tiny" stroke="#80ff97" stroke-width="46" d="M728 441L942 400"/>
+      <path class="traces" fill="none" stroke="#80ff97" stroke-width="18" d="M733 412L930 376M740 445L901 414M746 477L883 450"/>
+    </g>
+
+    <path fill="#343539" d="M644 547L1211 427L1263 431L1272 447L657 584Z"/>
+    <path fill="#656465" d="M646 545L1212 424L1213 429L646 550Z"/>
+    <path fill="#17191a" d="M652 562L773 536L788 547L665 575Z"/>
+    <path fill="#478db6" d="M652 562L671 558L684 570L665 575Z"/>
+    <g class="legends" fill="#ede2c9" transform="matrix(1 -.22 .8 .77 665 571)">
+      <text font-size="11" font-weight="bold" font-style="italic">hp</text>
+      <text x="26" font-size="7" font-weight="bold" letter-spacing=".8">HEWLETT-PACKARD</text>
+    </g>
+    <path fill="#17181b" d="M1070 475L1214 442L1231 449L1080 485Z"/>
+    <path fill="#9d9381" d="M1081 472L1207 444L1212 447L1085 475Z"/>
+    <use href="#reader" x="1068" y="469"/><use href="#reader" transform="translate(1204 439) scale(.9)"/>
+    <path fill="#151719" d="M647 589L1267 452L1274 455L652 596Z"/>
+
+    <!-- The four banks of moulded keys and DECIMAL DIGITS wheel. -->
+    <g class="detail">
+      <path fill="#211f1e" d="M682 625L817 594L955 727L802 765ZM853 584L976 555L1115 682L980 721ZM1011 548L1161 513L1301 631L1143 675ZM1187 507L1293 484L1433 591L1325 622Z"/>
+      <g class="legends" transform="matrix(.97 -.218 .87 .69 686 608)" fill="#f6ebcd" font-size="5.5" font-weight="bold">
+        <text>DEGREES</text><text x="69">RADIANS</text>
+        <text x="162">FLOATING</text><text x="234">FIXED POINT</text>
+        <text x="391">OFF</text><text x="438">POWER ON</text>
+        <text x="510">PROGRAM</text><text x="573">RUN</text>
+      </g>
+      <use href="#lever" x="735" y="590"/>
+      <use href="#lever" x="894" y="554"/>
+      <use href="#lever" transform="translate(1092 509) scale(-.9 .94)"/>
+      <use href="#lever" transform="translate(1225 480) scale(-.86 .92)"/>
+      <path fill="#262524" d="M1340 506L1357 501L1408 540L1389 546Z"/>
+      <path fill="#746b58" d="M1340 507Q1342 501 1356 504L1404 538L1391 543Z"/>
+      <path fill="#ccbfa4" d="M1340 507L1351 502L1397 536L1387 540Z"/>
+      <path stroke="#8b7b61" stroke-width="2.5" d="M1347 512L1358 507M1359 521L1370 516M1371 529L1382 524M1383 537L1394 532"/>
+      <!-- Projected key centres and deck axes, with the register lettering from model/keyboard.js. -->
+      <g class="keys">
+        <g class="tan" transform="matrix(2.04 -0.47 1.26 1.23 806.43 590.38)"><use href="#cap0"/><text class="legends" font-size="4.1" y="-0.55">arc<tspan x="0" y="3.5">▼</tspan></text></g>
+        <g class="tan" transform="matrix(2.09 -0.48 1.24 1.25 764.02 600.2)"><use href="#cap0"/><text class="legends" font-size="4.1" y="1.43">|y|</text></g>
+        <g class="tan" transform="matrix(2.14 -0.5 1.23 1.27 720.63 610.26)"><use href="#cap0"/><text class="legends" font-size="2.92" y="-0.55">TO<tspan x="0" y="3.5">POLAR</tspan></text></g>
+        <g class="tan" transform="matrix(2.06 -0.49 1.3 1.26 831.99 615.3)"><use href="#cap0"/><text class="legends" font-size="2.92" y="-0.55">hyper<tspan x="0" y="3.5">▼</tspan></text></g>
+        <g class="tan" transform="matrix(2.11 -0.51 1.28 1.29 789.26 625.55)"><use href="#cap0"/><text class="legends" font-size="2.92" y="1.02">int x</text></g>
+        <g class="tan" transform="matrix(2.16 -0.52 1.26 1.31 745.53 636.05)"><use href="#cap0"/><text class="legends" font-size="3.65" y="-0.55">TO<tspan x="0" y="3.5">RECT</tspan></text></g>
+        <g class="tan" transform="matrix(2.07 -0.52 1.34 1.3 858.29 640.94)"><use href="#cap0"/><text class="legends" font-size="2.92" y="1.02">sin x</text></g>
+        <g class="tan" transform="matrix(2.12 -0.53 1.32 1.33 815.25 651.65)"><use href="#cap0"/><text class="legends" font-size="4.1" y="1.43">eˣ</text></g>
+        <g class="tan" transform="matrix(2.17 -0.54 1.3 1.35 771.17 662.62)"><use href="#cap0"/><text class="legends" font-size="4.1" y="1.43">RCL</text></g>
+        <g class="tan" transform="matrix(2.09 -0.54 1.37 1.34 885.37 667.34)"><use href="#cap0"/><text class="legends" font-size="2.92" y="1.02">cos x</text></g>
+        <g class="tan" transform="matrix(2.14 -0.55 1.36 1.36 842.01 678.53)"><use href="#cap0"/><text class="legends" font-size="3.65" y="1.28">ln x</text></g>
+        <g class="tan" transform="matrix(2.19 -0.57 1.34 1.39 797.59 689.99)"><use href="#cap0"/><text class="legends" font-size="4.1" y="-0.55">ACC<tspan x="0" y="3.5">−</tspan></text></g>
+        <g class="tan" transform="matrix(2.1 -0.56 1.42 1.38 913.26 694.53)"><use href="#cap0"/><text class="legends" font-size="2.92" y="1.02">tan x</text></g>
+        <g class="tan" transform="matrix(2.16 -0.58 1.4 1.41 869.58 706.22)"><use href="#cap0"/><text class="legends" font-size="2.92" y="1.02">log x</text></g>
+        <g class="tan" transform="matrix(2.21 -0.59 1.38 1.43 824.82 718.19)"><use href="#cap0"/><text class="legends" font-size="4.1" y="-0.55">ACC<tspan x="0" y="3.5">+</tspan></text></g>
+        <g class="dark" transform="matrix(1.87 -0.43 1.32 1.15 970.62 552.34)"><use href="#cap1"/><text class="legends" font-size="4.1" y="1.43">x⇄y</text></g>
+        <g class="ivory" transform="matrix(1.91 -0.44 1.3 1.17 931.91 561.31)"><use href="#cap1"/><path class="legends" transform="matrix(.082 0 -.021 .082 0 0)" stroke="currentColor" stroke-width="8" fill="none" d="M-20-44V44H20V-9H-20"/></g>
+        <g class="ivory" transform="matrix(1.95 -0.45 1.29 1.19 892.34 570.47)"><use href="#cap1"/><path class="legends" transform="matrix(.082 0 -.021 .082 0 0)" stroke="currentColor" stroke-width="8" fill="none" d="M-20-27H20V27H-20V0H20"/></g>
+        <g class="dark" transform="matrix(1.88 -0.45 1.35 1.18 997.28 575.61)"><use href="#cap1"/><text class="legends" font-size="3.65" y="-0.55">ROLL<tspan x="0" y="3.5">↓</tspan></text></g>
+        <g class="ivory" transform="matrix(1.92 -0.46 1.34 1.2 958.33 584.97)"><use href="#cap1"/><path class="legends" transform="matrix(.082 0 -.021 .082 0 0)" stroke="currentColor" stroke-width="8" fill="none" d="M20-44V44H-20V-9H20"/></g>
+        <g class="ivory" transform="matrix(1.96 -0.47 1.33 1.22 918.5 594.53)"><use href="#cap1"/><path class="legends" transform="matrix(.082 0 -.021 .082 0 0)" stroke="currentColor" stroke-width="8" fill="none" d="M20-27H-20V27H20"/></g>
+        <g class="dark" transform="matrix(1.89 -0.47 1.39 1.21 1024.67 599.54)"><use href="#cap1"/><text class="legends" font-size="3.65" y="-0.55">↑<tspan x="0" y="3.5">ROLL</tspan></text></g>
+        <g class="ivory" transform="matrix(1.93 -0.48 1.38 1.23 985.48 609.29)"><use href="#cap1"/><path class="legends" transform="matrix(.082 0 -.021 .082 0 0)" stroke="currentColor" stroke-width="8" fill="none" d="M20-44H-8V44M-26-8H11"/></g>
+        <g class="ivory" transform="matrix(1.98 -0.49 1.37 1.26 945.4 619.26)"><use href="#cap1"/><path class="legends" transform="matrix(.082 0 -.021 .082 0 0)" stroke="currentColor" stroke-width="8" fill="none" d="M20 27H-20V-27H20V0H-20"/></g>
+        <g class="dark" transform="matrix(1.9 -0.49 1.43 1.25 1052.84 624.13)"><use href="#cap1"/><text class="legends" font-size="6.9" y="2.42">↓</text></g>
+        <g class="dark" transform="matrix(1.94 -0.5 1.42 1.27 1013.42 634.31)"><use href="#cap1"/><text class="legends" font-size="2.92" y="1.02">y⇄( )</text></g>
+        <g class="dark" transform="matrix(1.99 -0.51 1.4 1.29 973.08 644.71)"><use href="#cap1"/><text class="legends" font-size="2.92" y="1.02">y→( )</text></g>
+        <g class="dark" transform="matrix(1.91 -0.51 1.47 1.28 1081.81 649.43)"><use href="#cap1"/><text class="legends" font-size="6.9" y="2.42">↑</text></g>
+        <g class="dark" transform="matrix(1.96 -0.52 1.46 1.31 1042.15 660.04)"><use href="#cap1"/><text class="legends" font-size="2.92" y="1.02">x←( )</text></g>
+        <g class="dark" transform="matrix(2 -0.54 1.45 1.33 1001.57 670.9)"><use href="#cap1"/><text class="legends" font-size="2.92" y="1.02">x→( )</text></g>
+        <g class="ivory" transform="matrix(1.68 -0.39 1.36 1.06 1153.51 509.96)"><use href="#cap2"/><text class="legends" font-size="2.92" y="-0.55">CLEAR<tspan x="0" y="3.5">x</tspan></text></g>
+        <g class="ivory" transform="matrix(1.71 -0.4 1.36 1.08 1118.72 518.02)"><use href="#cap2"/><text class="legends" font-size="2.92" y="-0.55">ENTER<tspan x="0" y="3.5">EXP</tspan></text></g>
+        <g class="ivory" transform="matrix(1.75 -0.41 1.35 1.1 1083.2 526.25)"><use href="#cap2"/><text class="legends" font-size="3.65" y="-0.55">CHG<tspan x="0" y="3.5">SIGN</tspan></text></g>
+        <g class="dark" transform="matrix(1.79 -0.41 1.34 1.11 1046.92 534.66)"><use href="#cap2"/><text class="legends" font-size="4.1" y="1.43">√x</text></g>
+        <g class="ivory" transform="matrix(1.69 -0.4 1.4 1.09 1181.14 531.47)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">9</text></g>
+        <g class="ivory" transform="matrix(1.72 -0.41 1.39 1.11 1146.19 539.86)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">8</text></g>
+        <g class="ivory" transform="matrix(1.76 -0.42 1.38 1.12 1110.49 548.44)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">7</text></g>
+        <g class="dark" transform="matrix(1.8 -0.43 1.37 1.14 1074.02 557.19)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">÷</text></g>
+        <g class="ivory" transform="matrix(1.69 -0.42 1.44 1.12 1209.5 553.55)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">6</text></g>
+        <g class="ivory" transform="matrix(1.73 -0.43 1.43 1.14 1174.38 562.28)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">5</text></g>
+        <g class="ivory" transform="matrix(1.77 -0.44 1.42 1.15 1138.51 571.21)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">4</text></g>
+        <g class="dark" transform="matrix(1.81 -0.45 1.41 1.17 1101.85 580.33)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">×</text></g>
+        <g class="ivory" transform="matrix(1.7 -0.44 1.48 1.15 1238.62 576.21)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">3</text></g>
+        <g class="ivory" transform="matrix(1.74 -0.45 1.47 1.17 1203.34 585.31)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">2</text></g>
+        <g class="ivory" transform="matrix(1.78 -0.46 1.46 1.19 1167.29 594.61)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">1</text></g>
+        <g class="dark" transform="matrix(1.82 -0.47 1.45 1.21 1130.45 604.11)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">−</text></g>
+        <g class="ivory" transform="matrix(1.71 -0.46 1.52 1.18 1268.52 599.48)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">π</text></g>
+        <g class="ivory" transform="matrix(1.75 -0.47 1.51 1.2 1233.09 608.96)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">•</text></g>
+        <g class="ivory" transform="matrix(1.79 -0.48 1.5 1.22 1196.87 618.65)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">0</text></g>
+        <g class="dark" transform="matrix(1.83 -0.49 1.49 1.24 1159.84 628.56)"><use href="#cap2"/><text class="legends" font-size="6.9" y="2.42">+</text></g>
+        <g class="tan" transform="matrix(1.55 -0.36 1.39 1 1288.53 478.68)"><use href="#cap3"/><text class="legends" font-size="3.65" y="-0.55">SET<tspan x="0" y="3.5">FLAG</tspan></text></g>
+        <g class="tan" transform="matrix(1.58 -0.37 1.39 1.01 1256.49 486.1)"><use href="#cap3"/><text class="legends" font-size="3.65" y="-0.55">IF<tspan x="0" y="3.5">FLAG</tspan></text></g>
+        <g class="tan" transform="matrix(1.61 -0.37 1.38 1.03 1223.82 493.67)"><use href="#cap3"/><text class="legends" font-size="2.92" y="1.02">CLEAR</text></g>
+        <g class="tan" transform="matrix(1.55 -0.37 1.43 1.03 1316.71 498.92)"><use href="#cap3"/><text class="legends" font-size="2.92" y="1.02">PAUSE</text></g>
+        <g class="tan" transform="matrix(1.58 -0.38 1.42 1.04 1284.56 506.64)"><use href="#cap3"/><text class="legends" font-size="4.1" y="-0.55">IF<tspan x="0" y="3.5">x&lt;y</tspan></text></g>
+        <g class="tan" transform="matrix(1.62 -0.39 1.42 1.06 1251.75 514.52)"><use href="#cap3"/><text class="legends" font-size="4.1" y="1.43">FMT</text></g>
+        <g class="tan" transform="matrix(1.56 -0.39 1.46 1.05 1345.61 519.68)"><use href="#cap3"/><text class="legends" font-size="3.65" y="1.28">STOP</text></g>
+        <g class="tan" transform="matrix(1.59 -0.4 1.46 1.07 1313.34 527.71)"><use href="#cap3"/><text class="legends" font-size="4.1" y="-0.55">IF<tspan x="0" y="3.5">x=y</tspan></text></g>
+        <g class="tan" transform="matrix(1.62 -0.4 1.45 1.08 1280.41 535.9)"><use href="#cap3"/><text class="legends" font-size="2.92" y="-0.55">PRINT<tspan x="0" y="3.5">SPACE</tspan></text></g>
+        <g class="tan" transform="matrix(1.56 -0.4 1.5 1.08 1375.25 540.96)"><use href="#cap3"/><text class="legends" font-size="4.1" y="1.43">END</text></g>
+        <g class="tan" transform="matrix(1.59 -0.41 1.5 1.09 1342.87 549.31)"><use href="#cap3"/><text class="legends" font-size="4.1" y="-0.55">IF<tspan x="0" y="3.5">x&gt;y</tspan></text></g>
+        <g class="tan" transform="matrix(1.63 -0.42 1.49 1.11 1309.82 557.84)"><use href="#cap3"/><text class="legends" font-size="2.43" y="-0.55">▲SUB▼<tspan x="0" y="3.5">RETURN</tspan></text></g>
+        <g class="tan" transform="matrix(1.57 -0.42 1.54 1.11 1405.65 562.79)"><use href="#cap3"/><text class="legends" font-size="3.65" y="-0.55">STEP<tspan x="0" y="3.5">PRGM</tspan></text></g>
+        <g class="tan" transform="matrix(1.6 -0.43 1.54 1.12 1373.17 571.48)"><use href="#cap3"/><text class="legends" font-size="2.43" y="-0.55">GO TO<tspan x="0" y="3.5">( )( )</tspan></text></g>
+        <g class="tan" transform="matrix(1.63 -0.44 1.53 1.14 1340 580.36)"><use href="#cap3"/><text class="legends" font-size="3.65" y="1.28">CONT</text></g>
+      </g>
+    </g>
+    <!-- At tab sizes, widen the gaps and consolidate the key colours. -->
+    <g class="mini">
+      <path fill="#292828" d="M655 601L1284 460L1455 582L805 760Z"/>
+      <path fill="#c8a777" d="M680 611L813 580L953 706L806 745ZM1190 493L1290 470L1428 576L1323 604Z"/>
+      <path fill="#716556" d="M845 573L974 543L1116 664L983 699ZM1005 535L1159 500L1297 614L1142 657Z"/>
+      <path fill="#ffefbf" d="M845 573L924 555L1010 627L928 647ZM1051 525L1159 500L1297 614L1185 646Z"/>
+      <path stroke="#373637" stroke-width="10" d="M719 661L1348 507M766 708L1404 545"/>
+    </g>
   </g>
-  <g class="mini">
-    <path fill="#102c28" d="M466 276L748 215L775 279L481 345Z"/>
-    <path stroke="#82ff99" stroke-width="21" d="M497 293L680 253M505 322L630 294"/>
-    <path fill="#cfaf86" d="M477 376L562 354L647 442L559 469ZM800 291L858 276L957 343L888 365Z"/>
-    <path fill="#fff1ce" d="M588 348L656 330L741 412L674 433ZM687 322L775 299L866 374L774 401Z"/>
-    <path stroke="#57524d" stroke-width="10" d="M494 407L899 295M525 441L934 319"/>
-  </g>
-  <use href="#shell" fill="none" stroke="#202c30" stroke-width="8" stroke-linejoin="round"/>
+  <path class="detail" fill="#756b56" d="M433 339L448 337L451 341L431 344ZM991 255L1005 254L1009 258L990 259Z"/>
+  <use class="edge" href="#outline" stroke="#393b38" stroke-width="4" fill="none" stroke-linejoin="round"/>
 </svg>
