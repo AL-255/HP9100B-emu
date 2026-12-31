@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HP 9100B · Interactive model</title>
+<script src="./theme.js"></script>
 <style>
   * { box-sizing:border-box }
   body { margin:0; height:100vh; color:#282e32; font:14px Arial,sans-serif; overflow:hidden;
@@ -30,14 +31,17 @@
   @media(prefers-reduced-motion:no-preference) { #lid svg { transition:transform .25s } }
   #lid[aria-expanded=true] svg { transform:scaleY(-1) }
   @media(max-width:500px) {
-    #save span { display:none }
     #save,#lid { padding:11px }
     .actions { gap:5px }
     h1 { font-size:20px }
     small { font-size:10px; letter-spacing:1px }
   }
   #save:hover { background:white }
-  #mute { padding:10px; display:flex; align-items:center }
+  #mute,.theme { padding:10px; display:flex; align-items:center }
+  .theme { position:relative; pointer-events:auto; border-radius:9px }
+  .theme:hover { background:#dce2e5 }
+  .theme:has(:focus-visible) { outline:3px solid #3185c3 }
+  #theme { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
   #mute[hidden] { display:none }
   #mute[aria-pressed=false] path:last-child, #mute[aria-pressed=true] path:nth-child(2) { display:none }
   #zoom button { font:22px/22px Arial; padding:7px 14px }
@@ -45,6 +49,13 @@
   p { color:#545e61; font-size:13px; margin:0 }
   output { position:fixed; pointer-events:none; background:#16252eee; color:white; font:600 13px Arial;
     padding:7px 11px; border-radius:6px; transform:translate(-50%,-115%) }
+  [data-theme=dark] body { color:#eef1f2;
+    background:radial-gradient(ellipse at 50% 32%,#3c3e40,#222426 77%,#1b1c1e) }
+  [data-theme=dark] :is(small,p) { color:#b8c1c6 }
+  [data-theme=dark] :is(nav,#save) { background:#303337f5; border-color:#fff3 }
+  [data-theme=dark] :is(button,.theme,#save):hover { background:#42464b }
+  [data-theme=dark] :is(button[aria-pressed=true],#lid) { background:#25627a }
+  [data-theme=dark] #lid:hover { background:#317896 }
   @media(max-width:860px) {
     p { display:none }
     #views { position:static; transform:none }
@@ -53,7 +64,13 @@
   }
   @media(max-width:1020px) { #hint { display:none } }
   @media(max-width:575px) { #zoom { display:none } footer {justify-content:center}
+    #save span { display:none }
     #views button { padding:11px 8px; font-size:12px } }
+  @media(max-width:420px) {
+    header { padding-inline:8px }
+    .actions { gap:2px }
+    #mute,.theme,#save,#lid { padding:8px }
+  }
   @media(max-width:390px) { #views button { padding:11px 6px; font-size:11px } }
   @media(max-width:360px) {
     button { padding:11px 8px }

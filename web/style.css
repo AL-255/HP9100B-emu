@@ -1,8 +1,18 @@
 @font-face { font-family:Michroma; src:url('./michroma.woff2') format('woff2'); font-style:normal; font-weight:400; font-display:swap }
-:root { font: 15px/1.4 system-ui, sans-serif; color: #182b32; --ink: #175369; --paper: #fffefaeb; }
+:root {
+  font:15px/1.4 system-ui,sans-serif; color:#182b32;
+  --ink:#175369; --selected:var(--ink); --paper:#fffefaeb; --surface:#fffefa;
+  --hover:white; --line:#233c4529; --muted:#405257; --secondary:#4c5c61;
+  --backdrop:radial-gradient(ellipse at 50% 32%, #fdfcf6, #eaeae5 77%, #dedfdb);
+}
+:root[data-theme=dark] {
+  color:#eef1f2; --ink:#93d8ec; --selected:#25627a; --paper:#303337f5; --surface:#26292c;
+  --hover:#42464b; --line:#fff3; --muted:#c7ced2; --secondary:#b8c1c6;
+  --backdrop:radial-gradient(ellipse at 50% 32%, #3c3e40, #222426 77%, #1b1c1e);
+}
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-body { margin:0; min-height:100svh; background: radial-gradient(ellipse at 50% 32%, #fdfcf6, #eaeae5 77%, #dedfdb) fixed }
+body { margin:0; min-height:100svh; background:var(--backdrop) fixed }
 body { overflow:hidden }
 #machine { width:100%;height:100%;position:fixed;inset:0;touch-action:none;cursor:grab }
 #machine:active { cursor:grabbing }
@@ -10,7 +20,7 @@ header, footer { position:fixed; z-index:1; left:0; right:0; display:flex; justi
 header { top:0 }
 footer { bottom:18px; padding-bottom:16px }
 .credit,.credit-links,.credit-links a { display:flex; align-items:center; justify-content:center; gap:8px }
-.credit { position:fixed; bottom:9px; inset-inline:0; margin:auto; width:fit-content; max-width:100%; font-size:12px; flex-wrap:wrap; row-gap:3px; color:#405257; text-align:center; padding:0 8px }
+.credit { position:fixed; bottom:9px; inset-inline:0; margin:auto; width:fit-content; max-width:100%; font-size:12px; flex-wrap:wrap; row-gap:3px; color:var(--muted); text-align:center; padding:0 8px }
 footer:has(#lid[aria-expanded=true]) + .credit { background:var(--paper); border-radius:6px; box-shadow:0 0 0 3px var(--paper) }
 .credit a { color:var(--ink); text-decoration:none; font-weight:550; gap:5px }
 .credit a:hover,.credit a:focus-visible { text-decoration:underline; text-underline-offset:2px }
@@ -19,19 +29,23 @@ button,select { display:inline-flex; align-items:center; justify-content:center;
 button:focus-visible, a:focus-visible, select:focus-visible { outline:3px solid #3185c3; outline-offset:3px }
 button:hover { background:#1a434c10 }
 button:active { transform:translateY(1px) }
-button[aria-pressed=true] { background:var(--ink); color:white }
+button[aria-pressed=true] { background:var(--selected); color:white }
 svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round }
 .tools,#accessories,.group,.example { display:flex; align-items:center; gap:9px }
 h1 { font:400 30px/1.2 Michroma, sans-serif; margin:0 }
 small { font:600 10px/1.5 monospace; letter-spacing:1.5px; text-transform:uppercase; color:#556164 }
-.group, #accessories button, .tools button { background:var(--paper); border:1px solid #27363d22; box-shadow:0 2px 4px #162d3410,0 6px 18px #162d3407; border-radius:12px; pointer-events:auto }
+.group, #accessories button, .tools button, .theme { background:var(--paper); border:1px solid var(--line); box-shadow:0 2px 4px #162d3410,0 6px 18px #162d3407; border-radius:12px; pointer-events:auto }
 .group { padding:4px; gap:2px }
 #views { position:absolute; left:50%; transform:translateX(-50%) }
 #accessories button { height:47px }
-#accessories button:hover,.tools button:hover { background:white; color:var(--ink) }
+#accessories button:hover,.tools button:hover,.theme:hover { background:var(--hover); color:var(--ink) }
 #zoom button { padding:0 13px; font-size:22px; font-weight:400 }
-#save,.tools button { width:42px; padding:0 }
-.tools button { height:42px; border-radius:50% }
+#save,.tools button,.theme { width:42px; padding:0 }
+.tools button,.theme { height:42px; border-radius:50% }
+.theme { position:relative; display:grid; place-items:center; flex:none }
+.theme svg { width:22px; height:22px }
+#theme { position:absolute; inset:0; width:100%; height:100%; opacity:0; padding:0 }
+.theme:has(:focus-visible) { outline:3px solid #3185c3; outline-offset:3px }
 .tools [aria-haspopup=dialog] svg { width:22px; height:22px }
 #mute[aria-pressed=false] path:last-child, #mute[aria-pressed=true] path:nth-child(2) { display:none }
 .tools #mute[aria-pressed=true] { color:var(--ink); background:#e2eaec }
@@ -45,18 +59,18 @@ output { transform:translate(-50%,-115%) }
 #notice { left:50%; bottom:96px; transform:translateX(-50%); width:max-content; max-width:90vw; padding:11px 16px }
 dialog {
   --pad:clamp(16px,4vw,26px);
-  border:1px solid #2343; border-radius:18px; color:inherit; background:#fffefa;
+  border:1px solid var(--line); border-radius:18px; color:inherit; background:var(--surface);
   max-width:min(90%,470px); padding:0 var(--pad) var(--pad);
   scroll-padding-top:80px; box-shadow:0 18px 90px #1223;
 }
 dialog::backdrop { background:#12262f66 }
 dialog form {
   position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; gap:10px;
-  margin-inline:calc(-1 * var(--pad)); padding:14px var(--pad); background:inherit; border-bottom:1px solid #2343;
+  margin-inline:calc(-1 * var(--pad)); padding:14px var(--pad); background:inherit; border-bottom:1px solid var(--line);
 }
 dialog form button {
   flex:none; height:44px; padding:0 12px 0 16px; gap:6px; border-radius:12px;
-  font-size:15px; color:white; background:var(--ink);
+  font-size:15px; color:white; background:var(--selected);
 }
 dialog form button:hover { background:#103e50 }
 dialog form svg { width:24px; height:24px; stroke-width:2.5 }
@@ -77,10 +91,25 @@ kbd { padding:4px 10px; border-radius:5px; background:#f0efea; border:1px solid 
 .identity strong { font:400 clamp(14px,3.7vw,18px)/1.4 Michroma,sans-serif }
 .identity img { width:clamp(68px,20vw,104px); height:auto }
 .identity a { overflow-wrap:anywhere }
-.saved-machine { margin-top:20px; border-top:1px solid #2343 }
+.saved-machine { margin-top:20px; border-top:1px solid var(--line) }
 .saved-machine div { margin-top:10px; color:#526062; font-size:13px }
 #reset { border:1px solid; color:#99351d; letter-spacing:.05em }
 #reset:hover { color:white; background:#99351d }
+[data-theme=dark] :is(small,.saved-machine div) { color:var(--secondary) }
+[data-theme=dark] .credit img { filter:invert(1) }
+[data-theme=dark] button:hover { background:var(--hover) }
+[data-theme=dark] .tools #mute[aria-pressed=true] { background:#244450 }
+[data-theme=dark] :is(.brand,#status) { text-shadow:0 1px 3px #000,0 0 6px #0009 }
+[data-theme=dark] body:has([data-view=keyboard][aria-pressed=true]) #status {
+  background:var(--paper); box-shadow:0 0 0 7px var(--paper); border-radius:6px
+}
+[data-theme=dark] #status[data-state=ready]::before { background:#6dd7a8; box-shadow:0 0 0 4px #6dd7a820 }
+[data-theme=dark] #status[data-state=error]::before { background:#ff897b }
+[data-theme=dark] :is(output,#notice) { border:1px solid var(--line) }
+[data-theme=dark] dialog::backdrop { background:#0008 }
+[data-theme=dark] kbd { background:#3b4043; border-color:var(--line) }
+[data-theme=dark] #about a:hover { color:#7de3c3 }
+[data-theme=dark] #reset:not(:hover) { color:#ffab98 }
 @media(max-width:420px) {
   dialog form { padding-block:10px }
   dialog form button { width:44px; padding:0 }
@@ -116,7 +145,7 @@ body:not([data-ready]) #notice { top:50%; bottom:auto; transform:translate(-50%,
 }
 @media(max-width:480px) {
   header { padding:12px }
-  .tools button { width:34px;height:34px }
+  .tools button,.theme { width:34px;height:34px }
   #status { font-size:11px; margin-right:4px }
   #views button, #lid { font-size:12px; padding:0 9px; gap:4px }
   #lid svg { display:none }
@@ -127,7 +156,7 @@ body:not([data-ready]) #notice { top:50%; bottom:auto; transform:translate(-50%,
   .tools { gap:4px }
 }
 @media(max-width:360px) {
-  h1 { font-size:19px }
+  h1 { font-size:16px }
   small { font-size:8px; letter-spacing:1px }
   footer { bottom:60px }
 }

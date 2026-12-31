@@ -7,6 +7,7 @@ import { HP9100B } from './machine.js'
 const pixels = (w,h) => ({width:w,height:h,data:new Uint8ClampedArray(Math.floor(w)*Math.floor(h)*4)})
 const ctx = new Proxy({
   createImageData:pixels, getImageData:(x,y,w,h)=>pixels(w,h),
+  measureText:()=>({width:48,actualBoundingBoxAscent:52}),
   createLinearGradient:()=>({addColorStop(){}}),
   createRadialGradient:()=>({addColorStop(){}})
 }, {get:(o,k)=>o[k] ?? (()=>{})})
@@ -17,6 +18,20 @@ const model = new HP9100B()
 await model.setLidOpen(true)
 model.scale.setScalar(1) // Measure the fabrication coordinates in mm.
 model.updateMatrixWorld(true)
+// In the keyboard close-up, the dish spans about 2/3 of the pitch.
+// Measure the crest along the centreline, away from the raised corners.
+const eight = model.controls.get('8').part
+const pitch = eight.position.x - model.controls.get('7').part.position.x
+const cap = eight.geometry.attributes.position
+let crest = -Infinity, halfWidth = 0
+for (let i=0;i<cap.count;i++) {
+  if (Math.abs(cap.getY(i)) > .01 || cap.getZ(i) <= crest) continue
+  crest = cap.getZ(i)
+  halfWidth = Math.abs(cap.getX(i))
+}
+const ratio = 2*halfWidth/pitch
+assert.ok(ratio >= .64 && ratio <= .69,'Key top / pitch: '+ratio)
+
 // Dimensions of the developed outlines, including connector tongues.
 // Allow for small bevels and clipped corners on the finished laminates.
 const sizes = {

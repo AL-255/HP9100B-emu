@@ -47,6 +47,9 @@ export function mountBoardUI() {
     color:#33566b; border:1px solid transparent; background:#edf1f1; border-radius:8px }
   #rail button:hover { border-color:#85a6b4 }
   #rail button[aria-current=true] { background:#d2f0f5; border-color:#14708d; color:#12445a }
+  [data-theme=dark] #rail { background:#26292cf5 }
+  [data-theme=dark] #rail button { background:#373c40; color:#d7e8ef }
+  [data-theme=dark] #rail button[aria-current=true] { background:#24536a; border-color:#93d8ec; color:white }
   #rail>button { font-size:23px; background:none; padding:10px 7px }
   #previews { display:flex; gap:5px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain }
   #previews button { display:block; width:82px }

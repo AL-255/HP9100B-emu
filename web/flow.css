@@ -1,5 +1,5 @@
 .tools #debug { width:auto; padding:0 15px; border-radius:12px; font-size:13px; white-space:nowrap }
-.tools #debug[aria-pressed=true],#next { color:white; background:var(--ink) }
+.tools #debug[aria-pressed=true],#next { color:white; background:var(--selected) }
 #debug:disabled,#stepper button:disabled { cursor:default; opacity:.55 }
 body[data-stepping] { --flow-width:min(48vw,740px) }
 body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
@@ -15,7 +15,7 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 .pace {
   display:grid; grid-template-columns:1fr auto; column-gap:6px; width:clamp(284px,23vw,340px);
   flex:none; container-type:inline-size;
-  color:#405257; font-size:12px; font-weight:550; white-space:nowrap;
+  color:var(--muted); font-size:12px; font-weight:550; white-space:nowrap;
 }
 #frequency {
   grid-area:2 / 1 / 3 / -1; width:calc(100% - 16px); min-width:0; height:20px;
@@ -33,7 +33,7 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 /* Each mark sits on the trajectory of the 16px thumb's centre. */
 #frequency-scale {
   grid-area:3 / 1 / 4 / -1; position:relative; margin-inline:16px; height:16px;
-  color:#4c5c61; font:500 10px/12px system-ui,sans-serif; pointer-events:none; user-select:none;
+  color:var(--secondary); font:500 10px/12px system-ui,sans-serif; pointer-events:none; user-select:none;
 }
 #frequency-scale > span {
   position:absolute; transform:translateX(-50%); min-width:24px; text-align:center;
@@ -53,22 +53,22 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 #stepper a { font-weight:600; font-size:13px; color:var(--ink); gap:5px; text-decoration:none; white-space:nowrap }
 #stepper a:hover { text-decoration:underline; text-underline-offset:3px }
 #stepper a svg { width:16px }
-#step-info { display:flex; align-items:center; justify-content:center; gap:8px; color:#4c5c61; font:12px/1.4 monospace }
+#step-info { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--secondary); font:12px/1.4 monospace }
 #key-polling { display:flex; align-items:center; gap:7px; white-space:nowrap; color:#67767c }
 #key-polling::before { content:""; width:7px; height:7px; border-radius:50%; border:1px solid #78878c }
 #key-polling[data-ready=true] { color:#1c6851 }
 #key-polling[data-ready=true]::before { background:#328469; border-color:#328469; box-shadow:0 0 0 3px #3284691c }
-#finish,#slow,#stride { background:var(--paper); border:1px solid #233c4529 }
+#finish,#slow,#stride { background:var(--paper); border:1px solid var(--line) }
 #stepper .step-buttons button { border-radius:10px; height:42px; padding:0 18px }
 #slow { min-width:9.7em }
-#slow[aria-pressed=true] { color:white; background:var(--ink) }
+#slow[aria-pressed=true] { color:white; background:var(--selected) }
 #slow[aria-pressed=true] path { stroke-width:4 }
 #stride { height:42px; font-size:13px; padding:0 9px }
 #next:enabled:hover { background:#103e50 }
-#finish:enabled:hover { background:white }
+#finish:enabled:hover { background:var(--hover) }
 .rom { min-width:0; min-height:0; display:flex; flex-direction:column; position:relative }
 .rom-title { gap:clamp(9px,1vw,20px); height:44px }
-.rom-zoom { display:flex; border:1px solid #233c4529; border-radius:9px; background:var(--paper) }
+.rom-zoom { display:flex; border:1px solid var(--line); border-radius:9px; background:var(--paper) }
 #stepper .rom-zoom button { height:30px; width:30px; padding:0; font-size:18px; font-weight:500 }
 .rom-title h2 { display:flex; align-items:center; gap:10px; font-size:15px; margin:0 }
 .rom-title b { color:var(--ink); background:#17536910; padding:4px 8px; border-radius:6px }
@@ -91,9 +91,19 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   pointer-events:none; user-select:none;
 }
 .drawing { position:absolute; inset:0; width:100%; height:100% }
+/* Keep the original sheets intact and preserve the cyan route on dark paper. */
+[data-theme=dark] .drawing { filter:invert(.87) hue-rotate(180deg) }
+[data-theme=dark] .rom-title b { background:#93d8ec14 }
+[data-theme=dark] #key-polling { color:var(--secondary) }
+[data-theme=dark] #key-polling[data-ready=true] { color:#83dfb7 }
+[data-theme=dark] #key-polling[data-ready=true]::before { background:#6dd7a8; border-color:#6dd7a8 }
+[data-theme=dark] #main-caption { color:#c9e0e7 }
+[data-theme=dark] :is(#latches dt,#cpu-detail thead,#cpu-detail p) { color:var(--secondary) }
+[data-theme=dark] #cpu-detail tbody tr:nth-child(odd) { background:#ffffff0a }
+[data-theme=dark] :is(#latches,#cpu-detail) .changed { background:#175256; color:#abfff5 }
 .loading { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) }
-.loading { background:#fffefaed; color:#405257; padding:7px 12px; font-size:13px; border-radius:6px }
-#stepper #local-view { height:31px; font-size:12px; padding:0 10px; gap:6px; border:1px solid #233c4529 }
+.loading { background:var(--paper); color:var(--muted); padding:7px 12px; font-size:13px; border-radius:6px }
+#stepper #local-view { height:31px; font-size:12px; padding:0 10px; gap:6px; border:1px solid var(--line) }
 #local-view[aria-pressed=false] { background:var(--paper) }
 #local-view svg { width:16px }
 .whole .rom-zoom { display:none }
@@ -120,12 +130,12 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   .tools #debug svg { width:15px }
   #status { margin-right:4px }
 }
-@media(max-width:580px) {
+@media(max-width:640px) {
   #status { font-size:0; gap:0 }
   .tools #debug { padding:0 8px }
   .tools #debug svg { display:none }
 }
-@media(max-width:360px) {
+@media(max-width:510px) {
   .tools #debug { width:34px; height:34px; padding:0; font-size:0; gap:0; border-radius:50% }
   .tools #debug svg { display:block; width:19px }
 }
@@ -155,8 +165,8 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 #latches div { gap:3px; font:13px/1.4 monospace }
 #latches dt { color:#51636b }
 #latches dd { margin:0; padding:1px 3px; font-weight:bold; border-radius:3px }
-#stepper #inspect { height:28px; font-size:12px; padding:0 8px; border:1px solid #233c4529; gap:3px }
-#inspect[aria-expanded=true] { background:var(--ink); color:white }
+#stepper #inspect { height:28px; font-size:12px; padding:0 8px; border:1px solid var(--line); gap:3px }
+#inspect[aria-expanded=true] { background:var(--selected); color:white }
 #inspect svg { width:14px }
 #inspect[aria-expanded=true] svg { transform:rotate(180deg) }
 #latches .changed,#cpu-detail .changed { background:#c1ecea; color:#005361 }
@@ -169,7 +179,7 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
   position:relative; display:grid; grid-template-columns:minmax(max-content,2fr) minmax(0,3fr);
   gap:18px; width:min(100% - 20px,960px); max-height:clamp(118px,calc(100svh - 508px),240px);
   overflow:auto; padding:8px 12px; background:var(--paper);
-  border:1px solid #233c4529; border-radius:13px; font-size:12px;
+  border:1px solid var(--line); border-radius:13px; font-size:12px;
   scrollbar-width:thin;
 }
 .inspect-title,.core-title { justify-content:space-between; gap:8px; height:26px; margin-bottom:4px }
@@ -178,14 +188,14 @@ body[data-stepping] #machine { width:calc(100% - var(--flow-width)) }
 #stepper #show-core { display:none; color:var(--ink); font-size:11px; height:26px; margin-right:26px }
 #stepper #close-detail { position:absolute; right:6px; top:7px; width:28px; height:28px; padding:0; font-size:18px }
 #cpu-detail table { border-collapse:collapse; width:100%; font:1em/1.45 monospace; text-align:right; white-space:nowrap }
-#cpu-detail thead { color:#496069; position:sticky; top:0; background:#fffefa }
+#cpu-detail thead { color:#496069; position:sticky; top:0; background:var(--surface) }
 #cpu-detail th,#cpu-detail td { padding:0 3px }
 #cpu-detail th:first-child { text-align:left }
 #cpu-detail tbody tr:nth-child(odd) { background:#f2f5f3 }
 #inputs { margin-top:5px; font:1em/1.4 monospace }
-#bank { font-size:12px; height:26px; padding:0 7px; border:1px solid #233c4529 }
+#bank { font-size:12px; height:26px; padding:0 7px; border:1px solid var(--line) }
 .core-scroll { overflow:auto; max-height:13.1em; scrollbar-width:thin }
-#cells :is(th,td):is(:nth-child(12),:nth-child(14),:nth-child(16)) { border-left:1px solid #233c4529 }
+#cells :is(th,td):is(:nth-child(12),:nth-child(14),:nth-child(16)) { border-left:1px solid var(--line) }
 #cpu-detail p { font-size:11px; color:#495c65; margin:5px 0 0 }
 @media(max-width:1200px), (max-height:750px) {
   #cpu-detail { padding:7px 8px; width:calc(100% - 12px); gap:10px; font-size:11px }

@@ -42,7 +42,7 @@ try {
   // Exercise the narrow desktop layout in software-rendered CI and the
   // larger one when checking the deployment. Both show the two ROMs.
   const desktop = process.env.CI ? {width: 1000, height: 600} : {width: 1280, height: 720}
-  const page = await browser.newPage({viewport: desktop, hasTouch: true, reducedMotion: 'reduce'})
+  const page = await browser.newPage({viewport: desktop, hasTouch: true, reducedMotion: 'reduce', colorScheme:'light'})
   const failures = []
   page.on('pageerror', error => failures.push(error.message))
   page.on('console', entry => {
@@ -78,6 +78,25 @@ try {
   assert.ok(lighting.antialias)
   assert.equal(lighting.tabletop,lighting.stencil)
   assert.ok(lighting.continuous)
+  const theme = page.getByRole('combobox',{name:'Theme'})
+  const studio = () => page.evaluate(async () => {
+    const {model} = await import('./viewer.js')
+    const key = model.parent.children.find(part => part.isDirectionalLight && part.castShadow)
+    const shade = model.parent.children.find(part => part.material?.isShadowMaterial)
+    return {background:getComputedStyle(document.body).backgroundImage,
+      angle:key.position.x/key.position.y, opacity:shade?.material.opacity}
+  })
+  assert.equal(await theme.inputValue(),'system')
+  const light = await studio()
+  await page.emulateMedia({colorScheme:'dark'})
+  await page.waitForSelector('html[data-theme=dark]')
+  const dark = await studio()
+  assert.notEqual(dark.background,light.background)
+  assert.ok(dark.angle > light.angle)
+  if (lighting.stencil) assert.ok(dark.opacity > light.opacity)
+  await page.emulateMedia({colorScheme:'light'})
+  await page.waitForSelector('html[data-theme=light]')
+  assert.deepEqual(await studio(),light)
   assert.ok(await page.evaluate(async () => (await document.fonts.load('30px Michroma')).length))
   assert.equal(await page.locator('h1').evaluate(el => getComputedStyle(el).fontSize),'30px')
   assert.equal(await page.locator('.credit').getByText('GitHub').getAttribute('href'), 'https://github.com/AL-255/HP9100B-emu')
@@ -782,8 +801,13 @@ try {
   await page.keyboard.press('7')
   await idle()
   const savedRows = await rows(), savedClocks = await clocks()
+  await theme.selectOption('dark')
   await page.reload()
   await page.locator('body[data-ready]').waitFor({state:'attached',timeout:90000})
+  assert.equal(await theme.inputValue(),'dark')
+  assert.deepEqual(await studio(),dark)
+  await theme.selectOption('system')
+  assert.deepEqual(await studio(),light)
   assert.deepEqual(await rows(),savedRows)
   assert.equal(await clocks(),savedClocks)
   // Refresh within the same task as the keys. No worker reply can reach

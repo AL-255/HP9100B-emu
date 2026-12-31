@@ -11,6 +11,7 @@ for (const name of ['index.html', 'style.css', 'worker.js', 'clock.js', 'simulat
   await copyFile(name, 'dist/' + name)
 }
 await copyFile('../model/memory-policy.js','dist/memory-policy.js')
+await copyFile('../model/theme.js','dist/theme.js')
 await cp('../model/sounds','dist/sounds',{recursive:true})
 // Serve ordinary SVG so the browser can open and zoom each sheet directly.
 await mkdir('dist/charts')

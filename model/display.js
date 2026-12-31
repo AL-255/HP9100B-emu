@@ -135,11 +135,63 @@ function addShelf(model, hood, bezel, black) {
   }
 
   const badge = group(shelf,'Hewlett-Packard',-133,0,.24)
-  const silver = material(0xb5b6b0,.33,.56)
-  box(badge,silver,61,9,.6,0,0,0,.25)
-  box(badge,black,60,8,.3,0,0,.32)
-  box(badge,material(0x246089),7.6,7.6,.3,-26,0,.46)
-  label(badge,'hp',7,7,-26,0,.75,'white',{font:'bold italic 66px serif'})
-  label(badge,'HEWLETT • PACKARD',38,3.4,-2,1.6,.58,'white')
-  label(badge,'9100B    CALCULATOR',38,3,-2,-1.75,.58,'white')
+  box(badge,bezel,61,9.4,1.4,0,0,.16,.5)
+  box(badge,material(0xbfc1c0,.3,.65),58.9,7.4,.48,0,.2,.95,.22)
+  const face = material(0xffffff,.36,.18)
+  face.map = texture(1160,130,badgeArtwork)
+  const print = mesh(badge,new THREE.PlaneGeometry(58,6.5),face,0,.2,1.21)
+  print.castShadow = false
+}
+
+// One opaque print keeps the fine lettering and the split enamel field
+// aligned even when the entire badge is only a few pixels high.
+function badgeArtwork(ctx,w,h) {
+  const silver = '#e1e6ef', ink = '#070c15'
+  ctx.fillStyle = silver
+  ctx.fillRect(0,0,w,h)
+  ctx.fillStyle = '#18202d'
+  ctx.fillRect(0,0,120,h)
+  ctx.fillStyle = '#286ebf'
+  ctx.fillRect(120,0,120,h)
+  ctx.beginPath()
+  ctx.arc(120,65,64,0,Math.PI*2)
+  ctx.fillStyle = silver
+  ctx.fill()
+
+  // The sloping stems run all the way to the edges of the roundel.
+  ctx.fillStyle = ink
+  ctx.save()
+  ctx.transform(1,0,-.42,1,27.3,0)
+  ctx.fill(new Path2D('M90 0H103V40H115Q124 40 124 49V90H111V51H103V90H90Z'))
+  ctx.fill(new Path2D('M129 130V40H154Q163 40 163 49V81Q163 90 154 90H142V130Z M142 51V79H150V51Z'),'evenodd')
+  ctx.restore()
+
+  // Both lines share the same margins, with wider tracking on the maker.
+  function line(text,top,height,tracking) {
+    ctx.save()
+    ctx.font = 'bold 72px Arial, sans-serif'
+    const widths = Array.from(text,c => ctx.measureText(c).width)
+    const width = widths.reduce((a,b) => a+b) + (text.length-1)*tracking
+    const cap = ctx.measureText('H').actualBoundingBoxAscent
+    ctx.translate(264,top+height)
+    ctx.scale((w-284)/width,height/cap)
+    for (let i=0;i<text.length;i++) {
+      ctx.fillText(text[i],0,0)
+      ctx.translate(widths[i]+tracking,0)
+    }
+    ctx.restore()
+  }
+  line('9100B CALCULATOR',17,50,2)
+  line('HEWLETT•PACKARD',84,36,27)
+
+  // Brushed aluminium under the clear coat, shaded by the lower lip.
+  const sheen = ctx.createLinearGradient(0,0,0,h)
+  sheen.addColorStop(0,'#ffffff65')
+  sheen.addColorStop(.16,'#ffffff06')
+  sheen.addColorStop(.66,'#ffffff00')
+  sheen.addColorStop(1,'#15213842')
+  ctx.fillStyle = sheen
+  ctx.fillRect(0,0,w,h)
+  ctx.fillStyle = '#1726380b'
+  for (let y=0;y<h;y+=3) ctx.fillRect(0,y,w,1)
 }

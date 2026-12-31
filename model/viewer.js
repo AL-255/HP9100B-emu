@@ -43,6 +43,8 @@ function bakeStudioLighting() {
   softbox(3,4,1.6,4.2,3.2,0xfff6e9,3.55)
   softbox(-1.9,2.5,-3.5,5,1.2,0xe3eeff,4.5)
   softbox(-3,1.3,2.3,1.25,3,0xf2f6ff,3.3)
+  // A narrow overhead reflection picks out the polished switch strip.
+  softbox(-.4,4,-1.1,.95,1.45,0xf2f6ff,4)
   const pmrem = new THREE.PMREMGenerator(renderer)
   scene.environment = pmrem.fromScene(studio,.03).texture
   pmrem.dispose()
@@ -50,8 +52,7 @@ function bakeStudioLighting() {
   for (const light of studio.children) light.material.dispose()
 }
 bakeStudioLighting()
-scene.environmentIntensity = .38
-const key = new THREE.DirectionalLight(0xfff8ed,2.22)
+const key = new THREE.DirectionalLight(0xfff8ed)
 key.position.set(.62,1.12,.6)
 key.castShadow = true
 key.shadow.mapSize.set(2048,2048)
@@ -63,12 +64,13 @@ key.shadow.camera.updateProjectionMatrix()
 key.shadow.radius = 2
 key.shadow.bias = -.00008
 key.shadow.normalBias = .0012
-const rim = new THREE.DirectionalLight(0xedf2ff,1.04)
+const rim = new THREE.DirectionalLight()
 rim.position.set(-.78,.56,-.92)
 // Light the space sheltered by the display hood when the machine is open.
-const fill = new THREE.DirectionalLight(0xfff8ef,.19)
+const fill = new THREE.DirectionalLight(0xfff8ef)
 fill.position.set(-.74,-.14,1)
-scene.add(key,rim,fill,new THREE.HemisphereLight(0xfffdfb,0xc4bcb0,.23))
+const ambient = new THREE.HemisphereLight(0xfffdfb,0xc4bcb0)
+scene.add(key,rim,fill,ambient)
 
 const shadow = texture(1024,1024, ctx => {
   ctx.fillStyle = '#23201c'
@@ -91,11 +93,12 @@ floor.rotation.x = -Math.PI/2
 floor.renderOrder = -2
 scene.add(floor)
 
+let shade
 if (stencil) {
   // Reuse the key light's depth map. Consume each marked pixel once,
   // without writing floor depth or drawing the electronics a second time.
-  const shade = new THREE.ShadowMaterial({
-    color:0x211e1b, opacity:.32, depthWrite:false,
+  shade = new THREE.ShadowMaterial({
+    depthWrite:false,
     stencilWrite:true, stencilRef:1, stencilFunc:THREE.EqualStencilFunc,
     stencilZPass:THREE.ZeroStencilOp
   })
@@ -238,8 +241,27 @@ async function prepareInterior(interior) {
   }
 }
 
-// Only render on camera changes, input, mechanical travel or CRT decay.
+// Render on demand, including when the system theme changes while idle.
 let pending = false, last = 0
+let dark
+function updateLighting() {
+  dark = document.documentElement.dataset.theme === 'dark'
+  // Rake the key across the keyboard from the right in dark mode.
+  key.position.x = dark ? .92 : .62
+  key.intensity = dark ? 2.12 : 2.22
+  rim.intensity = dark ? .56 : 1.04
+  ambient.intensity = dark ? .09 : .23
+  floor.material.color.setHex(dark ? 0x28313e : 0xffffff)
+  if (shade) {
+    shade.color.setHex(dark ? 0x020305 : 0x211e1b)
+    shade.opacity = dark ? .7 : .32
+  }
+  renderer.shadowMap.needsUpdate = true
+  invalidate()
+}
+addEventListener('themechange',updateLighting)
+updateLighting()
+
 function invalidate() {
   if (pending) return
   // Count real time between animation frames, excluding time spent idle.
@@ -258,12 +280,12 @@ function invalidate() {
     const more = model.update(traveling ? Math.min(elapsed,1/20) : elapsed)
     if (model.lidProgress !== progress && view) frameView(view)
     const opening = THREE.MathUtils.smoothstep(model.lidProgress,0,1)
-    key.position.z = .6+.52*opening
+    key.position.z = (dark ? .48 : .6)+.52*opening
     // Bring the fill under the casting when inspecting the underside.
     const below = THREE.MathUtils.smoothstep(-camera.position.y/camera.position.length(),0,.68)
     fill.position.y = -.14-1.35*below
-    fill.intensity = .19+.52*opening+2.7*below
-    scene.environmentIntensity = .38+.27*opening
+    fill.intensity = (dark ? .1 : .19)+.52*opening+2.7*below
+    scene.environmentIntensity = (dark ? .19 : .38)+.27*opening
     // frameView also emits an orbit change. Coalesce it with this draw.
     pending = false
     last = more ? now : 0

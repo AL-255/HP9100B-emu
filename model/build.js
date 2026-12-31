@@ -13,7 +13,9 @@ const bundle = await build({
 })
 const license = await readFile('node_modules/three/LICENSE','utf8')
 const template = await readFile('index.html','utf8')
+const theme = await readFile('theme.js','utf8')
 const html = template
+  .replace('<script src="./theme.js"></script>', () => '<script>'+theme+'</script>')
   .replace(/<script type="importmap">[\s\S]*?<\/script>/, () => '<!--\n'+license+'-->')
   .replace('<script type="module" src="./viewer.js"></script>',
     () => '<script>'+bundle.outputFiles[0].text+'</script>')
